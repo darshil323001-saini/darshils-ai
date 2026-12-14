@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AUREVIA — Calm Your Mind</title>
   <meta name="description" content="AUREVIA — A calm, privacy-first AI emotional wellness companion for overthinking, clarity flow, breathing, and Tesla frequency beats.">
-<meta name="keywords" content="AUREVIA, AUREVIA AI, emotional wellness AI, calm your mind, clarity flow">
+  <meta name="keywords" content="AUREVIA, AUREVIA AI, emotional wellness AI, calm your mind, clarity flow">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -721,10 +721,10 @@ function getCrisisResponseText() {
   return `It sounds like you're carrying something very heavy right now, and your safety matters most. **AUREVIA is an AI tool and cannot provide emergency help or monitor you in real time.**
 
 Please reach out to a trusted person or a trained human right now:
-• **India Emergency:** 112
-• **Tele-MANAS (24/7 Free, Govt. of India):** 14416 or 1800-891-4416
-• **KIRAN Helpline:** 1800-599-0019
-• **Outside India:** findahelpline.com
+- **India Emergency:** 112
+- **Tele-MANAS (24/7 Free, Govt. of India):** 14416 or 1800-891-4416
+- **KIRAN Helpline:** 1800-599-0019
+- **Outside India:** findahelpline.com
 
 You don't have to face this moment alone—please call or message someone you trust.`;
 }
@@ -1377,7 +1377,8 @@ function deleteAllLocalData() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { setOceanVoiceState('idle', 'Voice ke liye Chrome browser use karein'); return; }
     if (recognition) { try { recognition.abort(); } catch {} }
-    await startMicAnalyser();
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!isMobile) await startMicAnalyser();
     recognition = new SR(); recognition.lang = 'en-IN';
     setOceanVoiceState('listening', 'Listening... aaram se baat bolo');
     recognition.onresult = async (e) => {
@@ -1398,6 +1399,9 @@ function deleteAllLocalData() {
         document.getElementById('unfiltered-transcript').textContent = reply;
         if (modalOpen) speakReply(reply);
       } catch { if (modalOpen) setOceanVoiceState('idle', 'Network issue — Tap Speak again'); }
+    };
+    recognition.onerror = (e) => {
+      if (modalOpen) setOceanVoiceState('idle', 'Mic error (' + e.error + ') — Tap Speak');
     };
     try { recognition.start(); } catch {}
   }
@@ -1538,6 +1542,311 @@ function deleteAllLocalData() {
   window.updateAmbientVol = function(val) { document.getElementById('fp-amb-val').textContent = val + '%'; if (ambGain && fCtx) ambGain.gain.setTargetAtTime((val / 100) * 0.25, fCtx.currentTime, 0.1); };
 
   renderFreqCards();
+})();
+</script>
+
+<!-- ====================================================================== -->
+<!-- AUREVIA LIVING ENGINE: NEURAL PULSE + EMOTIONAL ATMOSPHERE + LIVING UI -->
+<!-- ====================================================================== -->
+<style>
+  :root {
+    --atm-bg-1: rgba(16, 185, 129, 0.10);
+    --atm-bg-2: rgba(15, 36, 29, 0.35);
+    --atm-node: 114, 161, 134;
+    --atm-pulse: 52, 211, 153;
+  }
+
+  #aurevia-living-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; opacity: 0.9;
+    transition: opacity 0.8s ease;
+  }
+  #app { position: relative; z-index: 1; }
+
+  #aurevia-atmosphere-glow {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle at 50% 25%, var(--atm-bg-1) 0%, var(--atm-bg-2) 55%, transparent 100%);
+    transition: background 1.2s ease, opacity 0.8s ease;
+  }
+
+  #brain-cursor, #brain-cursor-ring {
+    position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%); transition: opacity 0.2s ease;
+    display: none;
+  }
+  #brain-cursor { font-size: 18px; filter: drop-shadow(0 0 8px rgba(114, 161, 134, 0.75)); }
+  #brain-cursor-ring {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid rgba(114, 161, 134, 0.45);
+    transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, transform 0.08s ease-out;
+  }
+  #brain-cursor-ring.hovering {
+    width: 46px; height: 46px;
+    border-color: rgba(52, 211, 153, 0.85);
+    background: rgba(52, 211, 153, 0.08);
+  }
+  @media (pointer: fine) {
+    body.brain-cursor-active, body.brain-cursor-active button, body.brain-cursor-active a { cursor: none !important; }
+    body.brain-cursor-active #brain-cursor, body.brain-cursor-active #brain-cursor-ring { display: block; }
+  }
+
+  #breath-circle { position: relative; }
+  #breath-circle.breathing-active::before,
+  #breath-circle.breathing-active::after {
+    content: ''; position: absolute; inset: -10px; border-radius: 9999px;
+    border: 1.5px solid rgba(114, 161, 134, 0.45);
+    animation: calmWave 4s ease-out infinite; pointer-events: none;
+  }
+  #breath-circle.breathing-active::after { animation-delay: 2s; }
+  @keyframes calmWave {
+    0% { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(1.55); opacity: 0; }
+  }
+
+  #dot-1, #dot-2, #dot-3, #dot-4 { position: relative; overflow: hidden; }
+  .clarity-dot-lit { box-shadow: 0 0 12px rgba(114, 161, 134, 0.75); }
+  .mood-btn:hover span:first-child { transform: scale(1.18) translateY(-2px); display: inline-block; transition: transform 0.25s ease; }
+
+  #page-safety .border-red-500\/30, .border-red-500\/50 { animation: none !important; transition: none !important; }
+
+  #aurevia-toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    z-index: 60; opacity: 0; pointer-events: none;
+    background: rgba(18, 27, 40, 0.94); border: 1px solid rgba(114, 161, 134, 0.45);
+    color: #e3ece6; padding: 8px 16px; border-radius: 9999px; font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  #aurevia-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    #aurevia-living-canvas, #brain-cursor, #brain-cursor-ring { display: none !important; }
+    #breath-circle.breathing-active::before, #breath-circle.breathing-active::after { animation: none !important; }
+  }
+</style>
+
+<div id="aurevia-atmosphere-glow" aria-hidden="true"></div>
+<canvas id="aurevia-living-canvas" aria-hidden="true"></canvas>
+<div id="brain-cursor" aria-hidden="true">🧠</div>
+<div id="brain-cursor-ring" aria-hidden="true"></div>
+<div id="aurevia-toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+  function showToast(msg) {
+    const t = document.getElementById('aurevia-toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  if (!reducedMotion && !isTouch) {
+    const cur = document.getElementById('brain-cursor');
+    const ring = document.getElementById('brain-cursor-ring');
+    document.body.classList.add('brain-cursor-active');
+    window.addEventListener('mousemove', (e) => {
+      cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px';
+      ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px';
+    }, { passive: true });
+    document.addEventListener('mouseover', (e) => {
+      if (e.target.closest('button, a, select, input, textarea, [role="button"], .cursor-pointer')) {
+        ring.classList.add('hovering');
+      } else {
+        ring.classList.remove('hovering');
+      }
+    });
+  }
+
+  const MOOD_THEMES = {
+    default:      { bg1: 'rgba(16, 185, 129, 0.10)', bg2: 'rgba(15, 36, 29, 0.35)', node: '114, 161, 134', pulse: '52, 211, 153', speed: 1.0 },
+    Calm:         { bg1: 'rgba(52, 211, 153, 0.14)', bg2: 'rgba(16, 48, 38, 0.40)', node: '110, 231, 183', pulse: '52, 211, 153', speed: 0.85 },
+    Good:         { bg1: 'rgba(163, 230, 53, 0.12)', bg2: 'rgba(20, 46, 30, 0.38)', node: '190, 242, 100', pulse: '132, 204, 22', speed: 1.15 },
+    Overthinking: { bg1: 'rgba(34, 211, 238, 0.12)', bg2: 'rgba(12, 38, 46, 0.40)', node: '103, 232, 249', pulse: '34, 211, 238', speed: 0.9 },
+    Stressed:     { bg1: 'rgba(45, 212, 191, 0.10)', bg2: 'rgba(14, 36, 40, 0.42)', node: '94, 234, 212',  pulse: '45, 212, 191', speed: 0.75 },
+    Low:          { bg1: 'rgba(56, 189, 248, 0.10)', bg2: 'rgba(14, 28, 48, 0.45)', node: '125, 211, 252', pulse: '56, 189, 248', speed: 0.7 }
+  };
+
+  let atmosphereEnabled = localStorage.getItem('aurevia-atmosphere') !== 'off';
+  let currentMoodTheme = MOOD_THEMES.default;
+
+  function applyAtmosphere(moodLabel = 'default', announce = false) {
+    const t = atmosphereEnabled ? (MOOD_THEMES[moodLabel] || MOOD_THEMES.default) : MOOD_THEMES.default;
+    currentMoodTheme = t;
+    const root = document.documentElement.style;
+    root.setProperty('--atm-bg-1', t.bg1);
+    root.setProperty('--atm-bg-2', t.bg2);
+    root.setProperty('--atm-node', t.node);
+    root.setProperty('--atm-pulse', t.pulse);
+    const glow = document.getElementById('aurevia-atmosphere-glow');
+    if (glow) glow.style.opacity = atmosphereEnabled ? '1' : '0.25';
+    if (announce) showToast(moodLabel === 'default' ? '🌿 Atmosphere reset to default' : `✨ Atmosphere adapted: ${moodLabel} (visual only)`);
+  }
+
+  const moodBox = document.getElementById('mood-selector');
+  if (moodBox && moodBox.parentElement) {
+    const bar = document.createElement('div');
+    bar.className = 'flex items-center justify-between flex-wrap gap-2 mb-4 pb-3 border-b border-calm-400/15 text-[11px] text-slate-400';
+    bar.innerHTML = `
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" id="atm-toggle" ${atmosphereEnabled ? 'checked' : ''} class="accent-calm-400">
+        <span>Mood-Responsive Visual Atmosphere (Purely Visual)</span>
+      </label>
+      <button id="atm-reset-btn" class="text-calm-300 hover:text-white underline">Return to Default</button>
+    `;
+    moodBox.parentElement.insertBefore(bar, moodBox);
+    document.getElementById('atm-toggle').addEventListener('change', (e) => {
+      atmosphereEnabled = e.target.checked;
+      localStorage.setItem('aurevia-atmosphere', atmosphereEnabled ? 'on' : 'off');
+      applyAtmosphere(atmosphereEnabled ? (selectedMood?.label || 'default') : 'default');
+      showToast(atmosphereEnabled ? '🌿 Visual Atmosphere enabled' : 'Visual Atmosphere disabled');
+    });
+    document.getElementById('atm-reset-btn').addEventListener('click', () => applyAtmosphere('default', true));
+  }
+
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const lbl = btn.querySelector('span:last-child')?.textContent?.trim();
+      if (lbl && atmosphereEnabled) applyAtmosphere(lbl, true);
+    });
+  });
+
+  let isAiThinking = false;
+  const typingEl = document.getElementById('typing-indicator');
+  if (typingEl) {
+    new MutationObserver(() => {
+      isAiThinking = !typingEl.classList.contains('hidden');
+    }).observe(typingEl, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  if (!reducedMotion) {
+    const canvas = document.getElementById('aurevia-living-canvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth, H = window.innerHeight;
+    const nodeCount = isTouch ? 18 : 34;
+    let nodes = [];
+    let pulses = [];
+    let thinkBlend = 0;
+
+    function initNodes() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W; canvas.height = H;
+      nodes = Array.from({ length: nodeCount }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
+        r: 1.5 + Math.random() * 1.8
+      }));
+    }
+    initNodes();
+    window.addEventListener('resize', initNodes);
+
+    function drawLivingBg() {
+      ctx.clearRect(0, 0, W, H);
+      thinkBlend += ((isAiThinking ? 1 : 0) - thinkBlend) * 0.05;
+      const spd = currentMoodTheme.speed * (1 + thinkBlend * 0.85);
+      const rgb = currentMoodTheme.node;
+      const pulseRgb = currentMoodTheme.pulse;
+
+      if (thinkBlend > 0.02) {
+        const g = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.min(W, H) * 0.45);
+        g.addColorStop(0, `rgba(${pulseRgb}, ${(0.12 * thinkBlend).toFixed(3)})`);
+        g.addColorStop(1, 'transparent');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        n.x += n.vx * spd; n.y += n.vy * spd;
+        if (n.x < 0 || n.x > W) n.vx *= -1;
+        if (n.y < 0 || n.y > H) n.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r + thinkBlend * 0.9, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${(0.22 + thinkBlend * 0.45).toFixed(2)})`;
+        ctx.fill();
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const m = nodes[j];
+          const dist = Math.hypot(n.x - m.x, n.y - m.y);
+          const maxD = isTouch ? 120 : 155;
+          if (dist < maxD) {
+            const alpha = (1 - dist / maxD) * (0.06 + thinkBlend * 0.24);
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
+            ctx.strokeStyle = `rgba(${thinkBlend > 0.2 ? pulseRgb : rgb}, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 0.7 + thinkBlend * 0.6;
+            ctx.stroke();
+
+            if (isAiThinking && pulses.length < 14 && Math.random() < 0.008) {
+              pulses.push({ from: n, to: m, t: 0 });
+            }
+          }
+        }
+      }
+
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i];
+        p.t += 0.025;
+        if (p.t >= 1) { pulses.splice(i, 1); continue; }
+        const px = p.from.x + (p.to.x - p.from.x) * p.t;
+        const py = p.from.y + (p.to.y - p.from.y) * p.t;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${pulseRgb}, 0.85)`;
+        ctx.fill();
+      }
+      requestAnimationFrame(drawLivingBg);
+    }
+    requestAnimationFrame(drawLivingBg);
+  }
+
+  const breathBtn = document.getElementById('breath-start-btn');
+  const breathCircle = document.getElementById('breath-circle');
+  if (breathBtn && breathCircle) {
+    new MutationObserver(() => {
+      breathCircle.classList.toggle('breathing-active', breathBtn.textContent.trim() === 'Pause');
+    }).observe(breathBtn, { childList: true, characterData: true, subtree: true });
+  }
+
+  const origClarity = window.changeClaritySlide;
+  if (typeof origClarity === 'function') {
+    window.changeClaritySlide = function(dir) {
+      origClarity(dir);
+      for (let i = 1; i <= 4; i++) {
+        const d = document.getElementById('dot-' + i);
+        if (d) d.classList.toggle('clarity-dot-lit', d.classList.contains('bg-calm-400'));
+      }
+    };
+  }
+
+  const habitsScore = document.getElementById('habits-score');
+  if (habitsScore) {
+    const ringWrap = document.createElement('span');
+    ringWrap.className = 'inline-flex items-center gap-1.5 ml-2 align-middle';
+    ringWrap.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(114,161,134,0.25)" stroke-width="3"/><circle id="habit-ring-arc" cx="12" cy="12" r="9" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-dasharray="56.5" stroke-dashoffset="56.5" transform="rotate(-90 12 12)" style="transition:stroke-dashoffset 0.4s ease"/></svg>`;
+    habitsScore.after(ringWrap);
+    function updateRing() {
+      const m = habitsScore.textContent.match(/(\d+)\/(\d+)/);
+      const arc = document.getElementById('habit-ring-arc');
+      if (m && arc) {
+        const done = +m[1], total = +m[2] || 1;
+        arc.style.strokeDashoffset = 56.5 * (1 - Math.min(1, done / total));
+      }
+    }
+    new MutationObserver(updateRing).observe(habitsScore, { childList: true, characterData: true, subtree: true });
+    updateRing();
+  }
+
+  const origExport = window.exportLocalData;
+  if (typeof origExport === 'function') {
+    window.exportLocalData = function() { origExport(); showToast('🔒 Local data exported safely as JSON'); };
+  }
+
+  applyAtmosphere('default');
 })();
 </script>
 </body>
