@@ -7,6 +7,7 @@
   <meta name="description" content="AUREVIA — A calm, privacy-first AI emotional wellness companion for overthinking, clarity flow, breathing, and Tesla frequency beats.">
   <meta name="keywords" content="AUREVIA, AUREVIA AI, emotional wellness AI, calm your mind, clarity flow">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -14,185 +15,350 @@
         extend: {
           colors: {
             calm: {
-              50:  '#f4f7f5',
-              100: '#e3ece6',
-              200: '#c5d9cc',
-              300: '#9cbfaa',
-              400: '#72a186',
-              500: '#54856a',
-              600: '#406a53',
-              700: '#345544',
-              800: '#1b2838',
-              900: '#121b28',
-              950: '#0b111a'
+              50: '#f4f7f5', 100: '#e3ece6', 200: '#c5d9cc', 300: '#9cbfaa',
+              400: '#72a186', 500: '#54856a', 600: '#406a53', 700: '#345544',
+              800: '#0f241d', 900: '#0a1a14', 950: '#07130f'
             },
             cream: '#f5f2eb'
           },
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+          fontFamily: { sans: ['Lexend', 'Inter', 'system-ui', 'sans-serif'] }
         }
       }
     }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
-    body { font-family: 'Inter', system-ui, sans-serif; }
-    .glass { background: rgba(24, 35, 50, 0.74); backdrop-filter: blur(16px); border: 1px solid rgba(114, 161, 134, 0.18); }
-    .gradient-text { background: linear-gradient(135deg, #9cbfaa, #c5d9cc, #72a186); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    html, body {
+      font-family: 'Lexend', system-ui, sans-serif;
+      background-color: #07130F;
+      color: #f5f2eb;
+      overflow-x: hidden;
+    }
+
+    /* 3D Consciousness Universe Canvas — Always Visible Behind Content */
+    #consciousness-canvas {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      z-index: 0; pointer-events: none;
+    }
+    #nebula-overlay {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 25%, var(--atm-nebula-1, rgba(15, 36, 29, 0.72)) 0%, transparent 55%),
+        radial-gradient(circle at 80% 70%, var(--atm-nebula-2, rgba(18, 72, 68, 0.35)) 0%, transparent 55%),
+        radial-gradient(circle at 50% 45%, var(--atm-glow, rgba(114, 230, 207, 0.08)) 0%, transparent 60%);
+      transition: background 1.2s ease, opacity 0.8s ease;
+    }
+    #app { position: relative; z-index: 2; }
+
+    /* Glassmorphism & Liquid-Metal Buttons */
+    .glass {
+      background: rgba(10, 26, 20, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(114, 230, 207, 0.16);
+      transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(114, 230, 207, 0.42);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(7, 19, 15, 0.55), 0 0 20px rgba(114, 230, 207, 0.12);
+    }
+    .btn-sweep { position: relative; overflow: hidden; }
+    .btn-sweep::after {
+      content: ''; position: absolute; top: 0; left: -120%; width: 80%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+      transform: skewX(-20deg); transition: left 0.65s ease;
+    }
+    .btn-sweep:hover::after { left: 140%; }
+
+    .gradient-text {
+      background: linear-gradient(120deg, #a7f3d0 0%, #72e6cf 45%, #e2f7ec 75%, #72e6cf 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: neuralShimmer 7s linear infinite;
+    }
+    @keyframes neuralShimmer { to { background-position: 220% center; } }
+
+    /* 01 · Hero Headline Letter Stagger + Blur Reveal */
+    .hero-brand-wrap { position: relative; display: inline-block; }
+    .hero-letter {
+      display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(14px);
+      animation: letterEmerge 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: text-shadow 0.3s ease, transform 0.3s ease;
+    }
+    .hero-brand-wrap:hover .hero-letter {
+      text-shadow: 0 0 24px rgba(114, 230, 207, 0.65);
+    }
+    @keyframes letterEmerge {
+      to { opacity: 1; filter: blur(0); transform: translateY(0); }
+    }
+
+    /* 02 · Tagline Word-by-Word Reveal */
+    .hero-word {
+      display: inline-block; opacity: 0; filter: blur(5px); transform: translateY(8px);
+      animation: wordEmerge 0.65s ease forwards; margin-right: 0.28em;
+    }
+    @keyframes wordEmerge {
+      to { opacity: 1; filter: blur(0); transform: translateY(0); }
+    }
+
+    /* 03 · Rotating Subtitles (Zero Layout Shift) */
+    .subtitle-stage { height: 28px; position: relative; overflow: hidden; }
+    .subtitle-item {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      opacity: 0; transform: translateY(10px); filter: blur(3px);
+      transition: opacity 0.6s ease, transform 0.6s ease, filter 0.6s ease;
+    }
+    .subtitle-item.active { opacity: 1; transform: translateY(0); filter: blur(0); }
+    .subtitle-item.exit { opacity: 0; transform: translateY(-10px); filter: blur(3px); }
+
+    /* Scroll Reveal */
+    .reveal-on-scroll { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal-on-scroll.revealed { opacity: 1; transform: translateY(0); }
+
+    /* Holographic Neural Brain Cursor (Desktop Only) */
+    #neural-cursor-root {
+      position: fixed; top: 0; left: 0; pointer-events: none; z-index: 99999; display: none;
+    }
+    #neural-cursor-brain {
+      position: fixed; width: 28px; height: 28px; transform: translate(-50%, -50%);
+      filter: drop-shadow(0 0 8px rgba(114, 230, 207, 0.85));
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+    #neural-cursor-ring {
+      position: fixed; width: 42px; height: 42px; border-radius: 50%;
+      border: 1.5px solid rgba(114, 230, 207, 0.55);
+      transform: translate(-50%, -50%);
+      transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    #neural-cursor-ring.is-hover {
+      width: 56px; height: 56px;
+      border-color: rgba(167, 243, 208, 0.95);
+      box-shadow: 0 0 18px rgba(114, 230, 207, 0.45), inset 0 0 12px rgba(114, 230, 207, 0.2);
+    }
+    #neural-cursor-brain.is-hover {
+      transform: translate(-50%, -50%) scale(1.15);
+      filter: drop-shadow(0 0 14px rgba(167, 243, 208, 1));
+    }
+    .cursor-click-pulse {
+      position: fixed; width: 14px; height: 14px; border-radius: 50%;
+      border: 1.5px solid #72e6cf; pointer-events: none; z-index: 99998;
+      transform: translate(-50%, -50%) scale(1);
+      animation: clickPulse 0.55s ease-out forwards;
+    }
+    @keyframes clickPulse {
+      to { transform: translate(-50%, -50%) scale(4.2); opacity: 0; }
+    }
+    .cursor-trail-dot {
+      position: fixed; width: 4px; height: 4px; border-radius: 50%;
+      background: #72e6cf; pointer-events: none; z-index: 99997;
+      transform: translate(-50%, -50%);
+      animation: trailFade 0.65s ease-out forwards;
+    }
+    @keyframes trailFade {
+      to { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+    }
+    @media (pointer: fine) {
+      body.neural-cursor-on, body.neural-cursor-on * { cursor: none !important; }
+      body.neural-cursor-on #neural-cursor-root { display: block; }
+    }
+
+    /* Breathe Waves & Utilities */
+    #breath-circle { position: relative; }
+    #breath-circle.breathing-active::before, #breath-circle.breathing-active::after {
+      content: ''; position: absolute; inset: -10px; border-radius: 9999px;
+      border: 1.5px solid rgba(114, 230, 207, 0.45);
+      animation: calmWave 4s ease-out infinite; pointer-events: none;
+    }
+    #breath-circle.breathing-active::after { animation-delay: 2s; }
+    @keyframes calmWave { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.55); opacity: 0; } }
+
     @keyframes typing-dot { 0%,60%,100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
     .typing-dot { animation: typing-dot 1.4s infinite; }
     .typing-dot:nth-child(2) { animation-delay: 0.2s; }
     .typing-dot:nth-child(3) { animation-delay: 0.4s; }
     .fade-in { animation: fadeIn 0.25s ease; }
     @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-    .slide-up { animation: slideUp 0.45s ease; }
-    @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
     ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(114, 161, 134, 0.3); border-radius: 3px; }
-    .chat-msg a { color: #9cbfaa; text-decoration: underline; }
+    ::-webkit-scrollbar-thumb { background: rgba(114, 230, 207, 0.28); border-radius: 3px; }
+    .chat-msg a { color: #72e6cf; text-decoration: underline; }
     .chat-msg strong { font-weight: 600; color: #f5f2eb; }
-    .chat-msg p { margin-bottom: 0.5rem; }
-    .chat-msg ul, .chat-msg ol { margin-left: 1.25rem; margin-bottom: 0.5rem; }
-    .chat-msg li { margin-bottom: 0.25rem; }
     html:not(.dark) body { background: #f4f7f5; color: #1e293b; }
-    html:not(.dark) .glass { background: rgba(255, 255, 255, 0.88); border-color: rgba(84, 133, 106, 0.2); }
-    html:not(.dark) .chat-msg strong { color: #0f172a; }
-    html:not(.dark) .text-cream { color: #1e293b; }
+    html:not(.dark) .glass { background: rgba(255, 255, 255, 0.85); border-color: rgba(84, 133, 106, 0.25); }
+    html:not(.dark) .text-cream { color: #0f172a; }
+    #aurevia-toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      z-index: 60; opacity: 0; pointer-events: none;
+      background: rgba(10, 26, 20, 0.94); border: 1px solid rgba(114, 230, 207, 0.45);
+      color: #e3ece6; padding: 8px 16px; border-radius: 9999px; font-size: 12px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #aurevia-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
     @media (prefers-reduced-motion: reduce) {
+      #consciousness-canvas, #neural-cursor-root { display: none !important; }
+      .hero-letter, .hero-word, .reveal-on-scroll { opacity: 1 !important; filter: none !important; transform: none !important; animation: none !important; }
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
-<body class="bg-calm-950 text-cream min-h-screen">
+<body class="text-cream min-h-screen">
+
+<!-- 3D CONSCIOUSNESS UNIVERSE BACKGROUND -->
+<canvas id="consciousness-canvas" aria-hidden="true"></canvas>
+<div id="nebula-overlay" aria-hidden="true"></div>
+
+<!-- HOLOGRAPHIC NEURAL BRAIN CURSOR (DESKTOP ONLY) -->
+<div id="neural-cursor-root" aria-hidden="true">
+  <div id="neural-cursor-ring"></div>
+  <div id="neural-cursor-brain">
+    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 7C14.5 7 12 9 11.5 11.8C9.2 12.2 7.5 14.2 7.5 16.6C7.5 18.5 8.5 20.1 10 21C9.8 23.6 11.8 26 14.6 26.5C15.5 27.6 16.7 28.2 18 28.2M18 7C21.5 7 24 9 24.5 11.8C26.8 12.2 28.5 14.2 28.5 16.6C28.5 18.5 27.5 20.1 26 21C26.2 23.6 24.2 26 21.4 26.5C20.5 27.6 19.3 28.2 18 28.2M18 7V28.2" stroke="#72E6CF" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="13" cy="14" r="1.4" fill="#A7F3D0"/>
+      <circle cx="23" cy="14" r="1.4" fill="#A7F3D0"/>
+      <circle cx="14" cy="21" r="1.4" fill="#72E6CF"/>
+      <circle cx="22" cy="21" r="1.4" fill="#72E6CF"/>
+      <path d="M13 14L18 17.5L23 14M14 21L18 17.5L22 21" stroke="#A7F3D0" stroke-width="1" opacity="0.75"/>
+    </svg>
+  </div>
+</div>
+
+<div id="aurevia-toast" role="status" aria-live="polite"></div>
 
 <div id="app">
 
   <!-- NAVBAR -->
-  <nav class="sticky top-0 z-50 glass border-b border-calm-400/15" aria-label="Main Navigation">
+  <nav class="sticky top-0 z-50 glass border-b border-emerald-300/15" aria-label="Main Navigation">
     <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
       <div class="flex items-center gap-2 cursor-pointer" onclick="navigate('landing')" role="button" tabindex="0" aria-label="AUREVIA Home">
-        <div class="w-9 h-9 rounded-xl bg-calm-600/80 border border-calm-300/30 flex items-center justify-center shadow-md">
+        <div class="w-9 h-9 rounded-xl bg-emerald-900/70 border border-emerald-300/30 flex items-center justify-center shadow-md">
           <span class="text-lg" aria-hidden="true">🌿</span>
         </div>
-        <span class="font-bold text-base tracking-wider gradient-text">AUREVIA</span>
+        <span class="font-semibold text-base tracking-[0.18em] gradient-text">AUREVIA</span>
       </div>
-      <div class="hidden md:flex items-center gap-5 text-sm font-medium text-slate-300">
-        <button onclick="navigate('chat')" class="hover:text-calm-300 transition">Chat</button>
-        <button onclick="navigate('clarity')" class="hover:text-calm-300 transition">Clarity Flow</button>
-        <button onclick="navigate('breathe')" class="hover:text-calm-300 transition">Breathe</button>
-        <button onclick="navigate('mood')" class="hover:text-calm-300 transition">Mood</button>
-        <button onclick="navigate('frequency')" class="hover:text-cyan-300 transition font-semibold text-calm-300">〰️ Frequency</button>
-        <button onclick="navigate('growth')" class="hover:text-calm-300 transition">Habits</button>
-        <button onclick="navigate('safety')" class="hover:text-calm-300 transition">Privacy & Safety</button>
-        <button onclick="navigate('about')" class="hover:text-calm-300 transition">How AI Works</button>
+      <div class="hidden md:flex items-center gap-5 text-sm font-light text-slate-300">
+        <button onclick="navigate('chat')" class="hover:text-emerald-300 transition">Chat</button>
+        <button onclick="navigate('clarity')" class="hover:text-emerald-300 transition">Clarity Flow</button>
+        <button onclick="navigate('breathe')" class="hover:text-emerald-300 transition">Breathe</button>
+        <button onclick="navigate('mood')" class="hover:text-emerald-300 transition">Mood</button>
+        <button onclick="navigate('frequency')" class="hover:text-cyan-300 transition font-medium text-emerald-200">〰️ Frequency</button>
+        <button onclick="navigate('growth')" class="hover:text-emerald-300 transition">Habits</button>
+        <button onclick="navigate('safety')" class="hover:text-emerald-300 transition">Privacy & Safety</button>
+        <button onclick="navigate('about')" class="hover:text-emerald-300 transition">How AI Works</button>
       </div>
       <div class="flex items-center gap-2">
-        <div id="ai-badge" class="hidden md:flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-calm-400/20 bg-calm-900/60" aria-live="polite">
+        <div id="ai-badge" class="hidden md:flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-emerald-300/20 bg-calm-900/60" aria-live="polite">
           <span id="ai-dot" class="w-2 h-2 rounded-full bg-yellow-500"></span>
           <span id="ai-label" class="text-slate-400">Checking…</span>
         </div>
-        <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-calm-800/60 text-slate-400 hover:text-calm-300 transition" title="Toggle theme" aria-label="Toggle dark or light theme">
-          <svg id="theme-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646Z"/></svg>
+        <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-calm-800/60 text-slate-400 hover:text-emerald-300 transition" title="Toggle theme" aria-label="Toggle theme">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646Z"/></svg>
         </button>
         <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg hover:bg-calm-800/60 text-slate-400" aria-label="Open menu">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
       </div>
     </div>
-    <!-- Mobile Menu -->
     <div id="mobile-menu" class="hidden md:hidden px-4 pb-3 space-y-1">
       <button onclick="navigate('chat');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">💬 Chat</button>
       <button onclick="navigate('clarity');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">✨ Clarity Flow (4 Steps)</button>
       <button onclick="navigate('breathe');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">🌬️ Breathe & Ground</button>
       <button onclick="navigate('mood');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">😊 Mood Check-In</button>
-      <button onclick="navigate('frequency');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-calm-300 font-semibold hover:bg-calm-800/60">〰️ Everything is Frequency</button>
+      <button onclick="navigate('frequency');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-emerald-300 font-medium hover:bg-calm-800/60">〰️ Everything is Frequency</button>
       <button onclick="navigate('growth');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">🌱 Habits</button>
       <button onclick="navigate('safety');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">🔒 Privacy & Safety</button>
       <button onclick="navigate('about');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">✨ How AI Works</button>
-      <button onclick="openUnfilteredMode();toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-cyan-300 font-semibold hover:bg-calm-800/60">🎙️ Unfiltered Mode</button>
+      <button onclick="openUnfilteredMode();toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-cyan-300 font-medium hover:bg-calm-800/60">🎙️ Unfiltered Mode</button>
     </div>
   </nav>
 
-  <!-- PAGE: LANDING -->
+  <!-- PAGE: LANDING (CONSCIOUSNESS UNIVERSE + NEURAL TYPOGRAPHY) -->
   <section id="page-landing" class="page">
     <div class="min-h-[calc(100vh-56px)] flex flex-col items-center justify-center px-4 py-12 text-center">
-      <div class="slide-up max-w-3xl">
-        <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-calm-600/30 border border-calm-300/30 flex items-center justify-center shadow-lg">
-          <span class="text-3xl" aria-hidden="true">🌿</span>
+      <div class="max-w-3xl">
+        <p class="text-[11px] uppercase tracking-[0.28em] text-emerald-300/80 font-light mb-3">Inner Light & Clarity</p>
+
+        <!-- 01 · SIGNATURE HERO HEADLINE -->
+        <h1 class="hero-brand-wrap text-5xl sm:text-7xl font-light tracking-[0.14em] mb-4 gradient-text select-none" id="hero-brand" aria-label="AUREVIA"></h1>
+
+        <!-- 02 · WORD-BY-WORD TAGLINE -->
+        <p class="text-xl sm:text-3xl font-light text-cream/95 leading-relaxed mb-3" id="hero-tagline"></p>
+
+        <!-- 03 · ROTATING PSYCHOLOGY SUBTITLES -->
+        <div class="subtitle-stage text-sm sm:text-base text-emerald-200/85 font-light mb-8" aria-live="polite">
+          <div class="subtitle-item active">Overthinking Relief</div>
+          <div class="subtitle-item">Judgment-Free Listening</div>
+          <div class="subtitle-item">Mindful Clarity</div>
+          <div class="subtitle-item">Emotional Understanding</div>
+          <div class="subtitle-item">A Space to Be Yourself</div>
         </div>
-        <p class="text-xs uppercase tracking-[0.25em] text-calm-300 font-semibold mb-2">AUREVIA — Inner Light & Clarity</p>
-        <h1 class="text-3xl md:text-5xl font-bold leading-snug mb-4 text-cream">
-          You don’t have to carry every thought alone.<br>
-          <span class="gradient-text">Let’s untangle your mind, one calm step at a time.</span>
-        </h1>
-        <p class="text-base md:text-lg text-slate-400 max-w-xl mx-auto mb-8">
-          A gentle AI-powered space for self-reflection, emotional clarity, and grounding.
-        </p>
+
         <div class="flex flex-col sm:flex-row gap-3 justify-center mb-8">
-          <button onclick="navigate('chat')" class="px-8 py-3.5 bg-calm-500 hover:bg-calm-400 text-white rounded-xl font-semibold text-base shadow-lg shadow-calm-900/40 transition-all">
+          <button onclick="navigate('chat')" class="btn-sweep px-8 py-3.5 bg-emerald-600/85 hover:bg-emerald-500 border border-emerald-300/40 text-white rounded-xl font-medium text-sm shadow-lg shadow-emerald-950/60 transition-all">
             Start Reflecting
           </button>
-          <button onclick="navigate('clarity')" class="px-8 py-3.5 glass rounded-xl font-medium text-calm-200 hover:text-white hover:border-calm-300/40 transition-all">
+          <button onclick="navigate('clarity')" class="btn-sweep px-8 py-3.5 glass rounded-xl font-light text-emerald-100 hover:border-emerald-300/50 transition-all text-sm">
             Try 4-Step Clarity Flow
           </button>
         </div>
-        <p class="text-xs text-slate-400 max-w-lg mx-auto bg-calm-900/50 border border-calm-400/15 rounded-xl px-4 py-2.5">
-          <strong>Disclaimer:</strong> AUREVIA is a self-reflection & emotional wellness tool, not a doctor, therapist, or emergency service. AI responses can be imperfect. For urgent help in India, call <strong>112</strong> or Tele-MANAS <strong>14416</strong>.
+
+        <p class="text-xs text-slate-400 max-w-lg mx-auto glass rounded-xl px-4 py-2.5">
+          <strong>Disclaimer:</strong> AUREVIA is a self-reflection & emotional wellness tool, not a doctor, therapist, or emergency service. Urgent help in India: <strong>112</strong> or Tele-MANAS <strong>14416</strong>.
         </p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mt-12 w-full">
-        <div class="glass rounded-2xl p-5 text-left hover:border-calm-300/40 transition cursor-pointer" onclick="navigate('chat')">
+        <div class="glass glass-card reveal-on-scroll rounded-2xl p-5 text-left cursor-pointer" onclick="navigate('chat')">
           <div class="text-2xl mb-2">💬</div>
-          <h3 class="font-semibold text-sm mb-1 text-cream">Guided Chat</h3>
-          <p class="text-xs text-slate-400">Reflect on overthinking, stress, or emotions calmly.</p>
+          <h3 class="font-medium text-sm mb-1 text-cream">Guided Chat</h3>
+          <p class="text-xs text-slate-400 font-light">Reflect on overthinking, stress, or emotions calmly.</p>
         </div>
-        <div class="glass rounded-2xl p-5 text-left hover:border-calm-300/40 transition cursor-pointer" onclick="navigate('clarity')">
+        <div class="glass glass-card reveal-on-scroll rounded-2xl p-5 text-left cursor-pointer" onclick="navigate('clarity')">
           <div class="text-2xl mb-2">✨</div>
-          <h3 class="font-semibold text-sm mb-1 text-cream">Clarity Flow</h3>
-          <p class="text-xs text-slate-400">4 adaptive steps to untangle heavy thoughts.</p>
+          <h3 class="font-medium text-sm mb-1 text-cream">Clarity Flow</h3>
+          <p class="text-xs text-slate-400 font-light">4 adaptive steps to untangle heavy thoughts.</p>
         </div>
-        <div class="glass rounded-2xl p-5 text-left hover:border-calm-300/40 transition cursor-pointer" onclick="navigate('breathe')">
+        <div class="glass glass-card reveal-on-scroll rounded-2xl p-5 text-left cursor-pointer" onclick="navigate('breathe')">
           <div class="text-2xl mb-2">🌬️</div>
-          <h3 class="font-semibold text-sm mb-1 text-cream">Breathe & Ground</h3>
-          <p class="text-xs text-slate-400">Optional gentle breathing & 3-2-1 grounding.</p>
+          <h3 class="font-medium text-sm mb-1 text-cream">Breathe & Ground</h3>
+          <p class="text-xs text-slate-400 font-light">Optional gentle breathing & 3-2-1 grounding.</p>
         </div>
-        <div class="glass rounded-2xl p-5 text-left hover:border-calm-300/40 transition cursor-pointer" onclick="navigate('mood')">
+        <div class="glass glass-card reveal-on-scroll rounded-2xl p-5 text-left cursor-pointer" onclick="navigate('mood')">
           <div class="text-2xl mb-2">😊</div>
-          <h3 class="font-semibold text-sm mb-1 text-cream">Mood Check-In</h3>
-          <p class="text-xs text-slate-400">Private local mood log & simple trends.</p>
+          <h3 class="font-medium text-sm mb-1 text-cream">Mood Check-In</h3>
+          <p class="text-xs text-slate-400 font-light">Private local mood log & visual atmosphere.</p>
         </div>
       </div>
 
       <!-- 5TH FULL-WIDTH FEATURE CARD: EVERYTHING IS FREQUENCY -->
-      <div class="max-w-5xl mt-4 w-full">
-        <div onclick="navigate('frequency')" class="glass rounded-2xl p-5 sm:p-6 text-left hover:border-cyan-400/50 transition-all cursor-pointer flex items-center justify-between gap-4 group relative overflow-hidden">
+      <div class="max-w-5xl mt-4 w-full reveal-on-scroll">
+        <div onclick="navigate('frequency')" class="glass glass-card rounded-2xl p-5 sm:p-6 text-left cursor-pointer flex items-center justify-between gap-4 group">
           <div class="flex items-center gap-4">
             <div class="w-12 h-12 shrink-0 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-2xl group-hover:scale-110 transition">〰️</div>
             <div>
-              <p class="text-[11px] uppercase tracking-widest text-cyan-300/90 font-medium">According to Tesla,</p>
-              <h3 class="font-bold text-lg sm:text-xl gradient-text leading-tight">Everything is Frequency</h3>
-              <p class="text-xs text-slate-400 mt-0.5">Mood Chart • 12 3D Flip Hz Beats • Rain/Ocean Mixer</p>
+              <p class="text-[11px] uppercase tracking-widest text-cyan-300/90 font-light">According to Tesla,</p>
+              <h3 class="font-semibold text-lg sm:text-xl gradient-text leading-tight">Everything is Frequency</h3>
+              <p class="text-xs text-slate-400 font-light mt-0.5">Mood Chart • 12 3D Flip Hz Beats • Rain/Ocean Mixer</p>
             </div>
           </div>
-          <span class="shrink-0 text-xs font-semibold px-3.5 py-2 rounded-xl bg-calm-600/40 border border-calm-300/30 text-calm-200 group-hover:bg-cyan-500/20 group-hover:text-cyan-200 transition">Tune In →</span>
+          <span class="shrink-0 text-xs font-medium px-3.5 py-2 rounded-xl bg-emerald-900/50 border border-emerald-300/30 text-emerald-200 group-hover:bg-cyan-500/20 transition">Tune In →</span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- PAGE: CHAT (WITH MULTI-CONVERSATION SIDEBAR & CONTROLS) -->
+  <!-- PAGE: CHAT -->
   <section id="page-chat" class="page hidden">
     <div class="max-w-6xl mx-auto flex h-[calc(100vh-56px)]">
-      <!-- Chat History Sidebar (Desktop) -->
-      <aside id="chat-sidebar" class="hidden md:flex flex-col w-64 border-r border-calm-400/15 bg-calm-900/40 p-3">
-        <button onclick="createNewConversation()" class="w-full py-2 px-3 rounded-xl bg-calm-500/25 hover:bg-calm-500/40 border border-calm-300/30 text-xs font-semibold text-cream mb-3 transition">+ New Conversation</button>
+      <aside id="chat-sidebar" class="hidden md:flex flex-col w-64 border-r border-emerald-300/15 bg-calm-950/60 backdrop-blur-md p-3">
+        <button onclick="createNewConversation()" class="btn-sweep w-full py-2 px-3 rounded-xl bg-emerald-700/35 hover:bg-emerald-700/50 border border-emerald-300/30 text-xs font-medium text-cream mb-3 transition">+ New Conversation</button>
         <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 mb-2">
           <span>Saved Locally</span>
-          <label class="flex items-center gap-1 cursor-pointer" title="Save chat history in your browser">
-            <input type="checkbox" id="chat-memory-toggle" checked onchange="toggleChatMemory(this.checked)" class="accent-calm-400">
+          <label class="flex items-center gap-1 cursor-pointer">
+            <input type="checkbox" id="chat-memory-toggle" checked onchange="toggleChatMemory(this.checked)" class="accent-emerald-400">
             <span>Save</span>
           </label>
         </div>
@@ -200,27 +366,26 @@
         <button onclick="clearAllConversations()" class="mt-2 py-1.5 text-[11px] text-red-400/70 hover:text-red-400 border border-red-400/20 rounded-lg transition">Clear All History</button>
       </aside>
 
-      <!-- Main Chat Area -->
       <div class="flex-1 flex flex-col min-w-0">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-calm-400/15 gap-2">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-emerald-300/15 glass gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 shrink-0 rounded-lg bg-calm-600/80 flex items-center justify-center"><span class="text-sm">🌿</span></div>
+            <div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-800/80 flex items-center justify-center"><span class="text-sm">🌿</span></div>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <h2 id="active-conv-title" class="font-semibold text-sm text-cream truncate">AUREVIA</h2>
-                <button onclick="renameActiveConversation()" class="text-[11px] text-slate-400 hover:text-calm-300" title="Rename conversation" aria-label="Rename conversation">✏️</button>
+                <h2 id="active-conv-title" class="font-medium text-sm text-cream truncate">AUREVIA</h2>
+                <button onclick="renameActiveConversation()" class="text-[11px] text-slate-400 hover:text-emerald-300" title="Rename">✏️</button>
               </div>
-              <p id="chat-status" class="text-xs text-slate-400">Here to reflect with you</p>
+              <p id="chat-status" class="text-xs text-slate-400 font-light">Here to reflect with you</p>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <select id="lang-select" onchange="setLanguage(this.value)" aria-label="Response language" class="text-xs bg-calm-900 border border-calm-400/20 rounded-lg px-2 py-1 text-slate-200 outline-none">
+            <select id="lang-select" onchange="setLanguage(this.value)" class="text-xs bg-calm-900 border border-emerald-300/20 rounded-lg px-2 py-1 text-slate-200 outline-none">
               <option value="english">English</option>
               <option value="hinglish">Hinglish</option>
               <option value="hindi">हिंदी</option>
             </select>
-            <button onclick="createNewConversation()" class="md:hidden text-xs px-2.5 py-1.5 rounded-lg border border-calm-400/20 text-slate-300 hover:text-white transition">+ New</button>
-            <button onclick="deleteActiveConversation()" class="text-xs px-2.5 py-1.5 rounded-lg border border-red-400/20 text-red-400/80 hover:text-red-400 transition">Delete</button>
+            <button onclick="createNewConversation()" class="md:hidden text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300/20 text-slate-300">+ New</button>
+            <button onclick="deleteActiveConversation()" class="text-xs px-2.5 py-1.5 rounded-lg border border-red-400/20 text-red-400/80">Delete</button>
           </div>
         </div>
 
@@ -228,81 +393,71 @@
 
         <div id="typing-indicator" class="hidden px-4 pb-2">
           <div class="flex gap-3 items-center">
-            <div class="w-8 h-8 shrink-0 rounded-lg bg-calm-600/80 flex items-center justify-center"><span class="text-sm">🌿</span></div>
+            <div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-800/80 flex items-center justify-center"><span class="text-sm">🌿</span></div>
             <div class="glass rounded-2xl rounded-tl-md px-4 py-2.5 flex items-center gap-3">
-              <span class="text-xs text-calm-300">AUREVIA is reflecting</span>
-              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-calm-300"></span>
-              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-calm-300"></span>
-              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-calm-300"></span>
-              <button onclick="stopGeneration()" class="ml-2 text-[11px] px-2 py-0.5 rounded bg-red-500/20 border border-red-400/30 text-red-300 hover:bg-red-500/30 transition">⏹ Stop</button>
+              <span class="text-xs text-emerald-300">AUREVIA is reflecting</span>
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#72e6cf]"></span>
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#72e6cf]"></span>
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#72e6cf]"></span>
+              <button onclick="stopGeneration()" class="ml-2 text-[11px] px-2 py-0.5 rounded bg-red-500/20 border border-red-400/30 text-red-300">⏹ Stop</button>
             </div>
           </div>
         </div>
 
-        <div class="px-4 py-3 border-t border-calm-400/15">
+        <div class="px-4 py-3 border-t border-emerald-300/15 glass">
           <div class="flex gap-2">
-            <textarea id="chat-input" rows="1" placeholder="Share what's on your mind…" class="flex-1 bg-calm-900/70 border border-calm-400/20 rounded-xl px-4 py-3 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50 resize-none transition" onkeydown="handleChatKey(event)" oninput="autoResize(this)"></textarea>
-            <button onclick="sendMessage()" id="send-btn" class="px-4 py-3 bg-calm-500 hover:bg-calm-400 text-white rounded-xl font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed" disabled aria-label="Send message">
+            <textarea id="chat-input" rows="1" placeholder="Share what's on your mind…" class="flex-1 bg-calm-950/70 border border-emerald-300/20 rounded-xl px-4 py-3 text-sm text-cream placeholder-slate-500 outline-none focus:border-emerald-300/50 resize-none transition" onkeydown="handleChatKey(event)" oninput="autoResize(this); notifyUserTyping();"></textarea>
+            <button onclick="sendMessage()" id="send-btn" class="px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-medium transition-all disabled:opacity-40" disabled aria-label="Send">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
             </button>
           </div>
-          <p class="text-[10px] text-slate-500 mt-1.5 text-center">AUREVIA is an AI reflection companion, not a therapist. AI can make mistakes. Urgent help (India): 112 / Tele-MANAS 14416.</p>
+          <p class="text-[10px] text-slate-500 mt-1.5 text-center">AUREVIA is an AI reflection companion, not a therapist. Urgent help (India): 112 / Tele-MANAS 14416.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- PAGE: 4-STEP CLARITY FLOW (ADAPTIVE & SKIPPABLE) -->
+  <!-- PAGE: 4-STEP CLARITY FLOW -->
   <section id="page-clarity" class="page hidden">
     <div class="max-w-2xl mx-auto px-4 py-10">
       <div class="flex items-center justify-between mb-1">
-        <h2 class="text-2xl font-bold gradient-text">4-Step Clarity Flow</h2>
-        <button onclick="exitClarityFlow()" class="text-xs text-slate-400 hover:text-cream transition">✕ Exit Anytime</button>
+        <h2 class="text-2xl font-semibold gradient-text">4-Step Clarity Flow</h2>
+        <button onclick="exitClarityFlow()" class="text-xs text-slate-400 hover:text-cream">✕ Exit Anytime</button>
       </div>
-      <p class="text-sm text-slate-400 mb-6">A gentle, optional reflection exercise—not a clinical assessment. Skip any step you don't want to answer.</p>
-
+      <p class="text-sm text-slate-400 font-light mb-6">A gentle, optional reflection exercise. Skip any step you don't want to answer.</p>
       <div class="flex items-center gap-2 mb-6">
-        <div id="dot-1" class="h-1.5 flex-1 rounded-full bg-calm-400 transition-all"></div>
+        <div id="dot-1" class="h-1.5 flex-1 rounded-full bg-emerald-400 shadow-[0_0_10px_#72e6cf] transition-all"></div>
         <div id="dot-2" class="h-1.5 flex-1 rounded-full bg-calm-800 transition-all"></div>
         <div id="dot-3" class="h-1.5 flex-1 rounded-full bg-calm-800 transition-all"></div>
         <div id="dot-4" class="h-1.5 flex-1 rounded-full bg-calm-800 transition-all"></div>
       </div>
-
       <div class="glass rounded-2xl p-6 fade-in">
         <div id="clarity-slide-1" class="clarity-slide">
-          <span class="text-xs uppercase tracking-wider text-calm-300 font-semibold">Step 1 of 4 • Understand the Situation</span>
-          <h3 class="text-lg font-semibold text-cream mt-1 mb-2">What happened, or what is weighing on you right now?</h3>
-          <p class="text-xs text-slate-400 mb-4">Just the simple facts—no need to write it perfectly.</p>
-          <textarea id="cf-problem" rows="4" placeholder="e.g., My exams are next week and I feel behind on two subjects..." class="w-full bg-calm-900/70 border border-calm-400/20 rounded-xl p-3 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50 resize-none"></textarea>
+          <span class="text-xs uppercase tracking-wider text-emerald-300">Step 1 of 4 • Understand the Situation</span>
+          <h3 class="text-lg font-medium text-cream mt-1 mb-2">What happened, or what is weighing on you right now?</h3>
+          <textarea id="cf-problem" rows="4" placeholder="e.g., My exams are next week and I feel behind..." class="w-full bg-calm-950/70 border border-emerald-300/20 rounded-xl p-3 text-sm text-cream outline-none resize-none"></textarea>
         </div>
-
         <div id="clarity-slide-2" class="clarity-slide hidden">
-          <span class="text-xs uppercase tracking-wider text-calm-300 font-semibold">Step 2 of 4 • Thoughts & Feelings</span>
-          <h3 class="text-lg font-semibold text-cream mt-1 mb-2">What recurring thoughts or emotions are showing up?</h3>
-          <p class="text-xs text-slate-400 mb-4">Putting them into words helps separate what you feel from what is a proven fact.</p>
-          <textarea id="cf-negative" rows="4" placeholder="e.g., I feel anxious and keep thinking I will fail..." class="w-full bg-calm-900/70 border border-calm-400/20 rounded-xl p-3 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50 resize-none"></textarea>
+          <span class="text-xs uppercase tracking-wider text-emerald-300">Step 2 of 4 • Thoughts & Feelings</span>
+          <h3 class="text-lg font-medium text-cream mt-1 mb-2">What recurring thoughts or emotions are showing up?</h3>
+          <textarea id="cf-negative" rows="4" placeholder="e.g., I feel anxious and keep thinking I will fail..." class="w-full bg-calm-950/70 border border-emerald-300/20 rounded-xl p-3 text-sm text-cream outline-none resize-none"></textarea>
         </div>
-
         <div id="clarity-slide-3" class="clarity-slide hidden">
-          <span class="text-xs uppercase tracking-wider text-calm-300 font-semibold">Step 3 of 4 • Alternative Perspective</span>
-          <h3 class="text-lg font-semibold text-cream mt-1 mb-2">Without dismissing your feelings, what else might be true?</h3>
-          <p class="text-xs text-slate-400 mb-4">Your feelings are valid. Is there another angle or a strength you've used before?</p>
-          <textarea id="cf-positive" rows="4" placeholder="e.g., It's normal to feel stressed, and I still have 5 days to cover key topics..." class="w-full bg-calm-900/70 border border-calm-400/20 rounded-xl p-3 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50 resize-none"></textarea>
+          <span class="text-xs uppercase tracking-wider text-emerald-300">Step 3 of 4 • Alternative Perspective</span>
+          <h3 class="text-lg font-medium text-cream mt-1 mb-2">Without dismissing your feelings, what else might be true?</h3>
+          <textarea id="cf-positive" rows="4" placeholder="e.g., It's normal to feel stressed, and I still have time..." class="w-full bg-calm-950/70 border border-emerald-300/20 rounded-xl p-3 text-sm text-cream outline-none resize-none"></textarea>
         </div>
-
         <div id="clarity-slide-4" class="clarity-slide hidden">
-          <span class="text-xs uppercase tracking-wider text-calm-300 font-semibold">Step 4 of 4 • One Realistic Next Step</span>
-          <h3 class="text-lg font-semibold text-cream mt-1 mb-2">What is one small, realistic step you could try next?</h3>
-          <p class="text-xs text-slate-400 mb-4">Even a 10-minute action or taking a short break counts.</p>
-          <textarea id="cf-solution" rows="4" placeholder="e.g., Review just one chapter for 25 minutes, then rest..." class="w-full bg-calm-900/70 border border-calm-400/20 rounded-xl p-3 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50 resize-none"></textarea>
+          <span class="text-xs uppercase tracking-wider text-emerald-300">Step 4 of 4 • One Realistic Next Step</span>
+          <h3 class="text-lg font-medium text-cream mt-1 mb-2">What is one small, realistic step you could try next?</h3>
+          <textarea id="cf-solution" rows="4" placeholder="e.g., Review one chapter for 25 minutes, then rest..." class="w-full bg-calm-950/70 border border-emerald-300/20 rounded-xl p-3 text-sm text-cream outline-none resize-none"></textarea>
         </div>
-
         <div class="flex justify-between items-center mt-6 gap-2">
-          <button id="cf-prev-btn" onclick="changeClaritySlide(-1)" class="px-4 py-2 rounded-lg border border-calm-400/20 text-sm text-slate-300 hover:text-white transition hidden">← Back</button>
+          <button id="cf-prev-btn" onclick="changeClaritySlide(-1)" class="px-4 py-2 rounded-lg border border-emerald-300/20 text-sm text-slate-300 hidden">← Back</button>
           <div class="flex-1"></div>
-          <button id="cf-skip-btn" onclick="changeClaritySlide(1)" class="px-4 py-2 text-xs text-slate-400 hover:text-cream transition">Skip</button>
-          <button id="cf-next-btn" onclick="changeClaritySlide(1)" class="px-6 py-2.5 bg-calm-500 hover:bg-calm-400 text-white rounded-xl text-sm font-medium transition">Next →</button>
-          <button id="cf-submit-btn" onclick="submitClarityFlow()" class="hidden px-6 py-2.5 bg-calm-500 hover:bg-calm-400 text-white rounded-xl text-sm font-semibold transition">✨ Reflect with AUREVIA</button>
+          <button id="cf-skip-btn" onclick="changeClaritySlide(1)" class="px-4 py-2 text-xs text-slate-400 hover:text-cream">Skip</button>
+          <button id="cf-next-btn" onclick="changeClaritySlide(1)" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium">Next →</button>
+          <button id="cf-submit-btn" onclick="submitClarityFlow()" class="hidden px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium">✨ Reflect with AUREVIA</button>
         </div>
       </div>
     </div>
@@ -311,58 +466,40 @@
   <!-- PAGE: BREATHE & GROUND -->
   <section id="page-breathe" class="page hidden">
     <div class="max-w-3xl mx-auto px-4 py-8">
-      <h2 class="text-2xl font-bold gradient-text mb-1">Breathe & Ground</h2>
-      <p class="text-sm text-slate-400 mb-2">Optional exercises to help slow down. Works offline anytime.</p>
-      <p class="text-xs text-calm-300/90 mb-6 bg-calm-900/50 border border-calm-400/15 rounded-xl px-3.5 py-2">
-        💡 <strong>Comfort First:</strong> Breathing exercises don't feel right for everyone. Never force breath-holding—if you feel dizzy or uncomfortable, stop anytime and try the 3-2-1 Room Grounding below instead.
-      </p>
-
+      <h2 class="text-2xl font-semibold gradient-text mb-1">Breathe & Ground</h2>
+      <p class="text-sm text-slate-400 font-light mb-5">Optional exercises to help slow down. Never force breath-holding.</p>
       <div class="glass rounded-2xl p-6 mb-6">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-6">
           <div>
-            <h3 class="font-semibold text-base text-cream">🌬️ Guided Breathing</h3>
+            <h3 class="font-medium text-base text-cream">🌬️ Guided Breathing</h3>
             <p id="breath-subtitle" class="text-xs text-slate-400">Gentle 4s Inhale • 6s Exhale (No Hold)</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="selectBreathPattern('gentle', this)" class="breath-type-btn px-3 py-1.5 rounded-lg border border-calm-300 bg-calm-600/30 text-xs text-cream transition">Gentle 4-6 (No Hold)</button>
-            <button onclick="selectBreathPattern('4-4-6', this)" class="breath-type-btn px-3 py-1.5 rounded-lg border border-calm-400/20 text-xs text-slate-300 hover:border-calm-300 transition">4-4-6 Calm</button>
-            <button onclick="selectBreathPattern('box', this)" class="breath-type-btn px-3 py-1.5 rounded-lg border border-calm-400/20 text-xs text-slate-300 hover:border-calm-300 transition">4-4-4-4 Box</button>
+            <button onclick="selectBreathPattern('gentle', this)" class="breath-type-btn px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-700/30 text-xs text-cream">Gentle 4-6</button>
+            <button onclick="selectBreathPattern('4-4-6', this)" class="breath-type-btn px-3 py-1.5 rounded-lg border border-emerald-300/20 text-xs text-slate-300">4-4-6 Calm</button>
+            <button onclick="selectBreathPattern('box', this)" class="breath-type-btn px-3 py-1.5 rounded-lg border border-emerald-300/20 text-xs text-slate-300">4-4-4-4 Box</button>
           </div>
         </div>
-
         <div class="flex flex-col items-center py-4">
-          <div id="breath-circle" class="w-40 h-40 rounded-full bg-calm-500/20 border-2 border-calm-300/40 flex flex-col items-center justify-center mb-6 transition-transform ease-in-out" aria-live="polite">
-            <span id="breath-phase" class="text-base font-semibold text-calm-200">Ready</span>
-            <span id="breath-count" class="text-2xl font-bold text-cream mt-0.5"></span>
+          <div id="breath-circle" class="w-40 h-40 rounded-full bg-emerald-500/15 border-2 border-emerald-300/45 flex flex-col items-center justify-center mb-6 transition-transform ease-in-out" aria-live="polite">
+            <span id="breath-phase" class="text-base font-medium text-emerald-200">Ready</span>
+            <span id="breath-count" class="text-2xl font-semibold text-cream mt-0.5"></span>
           </div>
           <div class="flex gap-3">
-            <button id="breath-start-btn" onclick="toggleBreathing()" class="px-6 py-2.5 bg-calm-500 hover:bg-calm-400 text-white rounded-xl text-sm font-medium transition">Start Breathing</button>
-            <button id="breath-stop-btn" onclick="stopBreathing()" class="px-5 py-2.5 border border-red-400/30 text-red-300 rounded-xl text-sm hover:bg-red-400/10 transition hidden">Stop</button>
+            <button id="breath-start-btn" onclick="toggleBreathing()" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium">Start Breathing</button>
+            <button id="breath-stop-btn" onclick="stopBreathing()" class="px-5 py-2.5 border border-red-400/30 text-red-300 rounded-xl text-sm hidden">Stop</button>
           </div>
         </div>
       </div>
-
       <div class="glass rounded-2xl p-6">
-        <h3 class="font-semibold text-base text-cream mb-1">🌿 3-2-1 Room Grounding (Alternative)</h3>
-        <p class="text-xs text-calm-300 mb-4">Gently brings your attention back to your surroundings. All fields are optional.</p>
-        <div class="space-y-3">
-          <div>
-            <label class="text-xs font-medium text-slate-300">👀 3 things you can SEE around you</label>
-            <input type="text" placeholder="e.g., wall, fan, phone..." class="grounding-input w-full mt-1 bg-calm-900/70 border border-calm-400/20 rounded-lg px-3 py-2 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50">
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-300">✋ 2 things you can TOUCH right now</label>
-            <input type="text" placeholder="e.g., bedsheet, table, your clothes..." class="grounding-input w-full mt-1 bg-calm-900/70 border border-calm-400/20 rounded-lg px-3 py-2 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50">
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-300">👂 1 sound you can HEAR right now</label>
-            <input type="text" placeholder="e.g., fan hum, distant traffic, your breath..." class="grounding-input w-full mt-1 bg-calm-900/70 border border-calm-400/20 rounded-lg px-3 py-2 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50">
-          </div>
+        <h3 class="font-medium text-base text-cream mb-1">🌿 3-2-1 Room Grounding</h3>
+        <div class="space-y-3 mt-4">
+          <input type="text" placeholder="👀 3 things you can SEE around you..." class="w-full bg-calm-950/70 border border-emerald-300/20 rounded-lg px-3 py-2 text-sm text-cream outline-none">
+          <input type="text" placeholder="✋ 2 things you can TOUCH right now..." class="w-full bg-calm-950/70 border border-emerald-300/20 rounded-lg px-3 py-2 text-sm text-cream outline-none">
+          <input type="text" placeholder="👂 1 sound you can HEAR right now..." class="w-full bg-calm-950/70 border border-emerald-300/20 rounded-lg px-3 py-2 text-sm text-cream outline-none">
         </div>
-        <button onclick="completeGrounding()" class="mt-4 w-full py-2.5 bg-calm-500 hover:bg-calm-400 text-white rounded-xl text-sm font-medium transition">
-          ✅ I'm Back in the Present
-        </button>
-        <p id="grounding-result" class="hidden text-xs text-calm-300 text-center mt-3">🌿 Nice work. Take one gentle breath—you are right here, right now.</p>
+        <button onclick="document.getElementById('grounding-result').classList.remove('hidden')" class="mt-4 w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium">✅ I'm Back in the Present</button>
+        <p id="grounding-result" class="hidden text-xs text-emerald-300 text-center mt-3">🌿 Nice work. Take one gentle breath—you are right here, right now.</p>
       </div>
     </div>
   </section>
@@ -370,162 +507,129 @@
   <!-- PAGE: MOOD -->
   <section id="page-mood" class="page hidden">
     <div class="max-w-3xl mx-auto px-4 py-8">
-      <h2 class="text-2xl font-bold gradient-text mb-1">Mood Check-In</h2>
-      <p class="text-sm text-slate-400 mb-6">Optional daily reflection. Stored privately on your device—no streaks, no pressure.</p>
-
+      <h2 class="text-2xl font-semibold gradient-text mb-1">Mood Check-In</h2>
+      <p class="text-sm text-slate-400 font-light mb-6">Optional daily reflection. Stored privately on your device.</p>
       <div class="glass rounded-2xl p-6 mb-6">
-        <div class="flex flex-wrap justify-center gap-3 mb-4" id="mood-selector">
-          <button onclick="selectMood(this,'😌','Calm')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-calm-400/15 hover:border-calm-300 hover:bg-calm-600/20 transition w-24">
-            <span class="text-3xl">😌</span><span class="text-xs text-slate-300">Calm</span>
-          </button>
-          <button onclick="selectMood(this,'😊','Good')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-calm-400/15 hover:border-calm-300 hover:bg-calm-600/20 transition w-24">
-            <span class="text-3xl">😊</span><span class="text-xs text-slate-300">Good</span>
-          </button>
-          <button onclick="selectMood(this,'🌀','Overthinking')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-calm-400/15 hover:border-calm-300 hover:bg-calm-600/20 transition w-24">
-            <span class="text-3xl">🌀</span><span class="text-xs text-slate-300">Overthinking</span>
-          </button>
-          <button onclick="selectMood(this,'😣','Stressed')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-calm-400/15 hover:border-calm-300 hover:bg-calm-600/20 transition w-24">
-            <span class="text-3xl">😣</span><span class="text-xs text-slate-300">Stressed</span>
-          </button>
-          <button onclick="selectMood(this,'😔','Low')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-calm-400/15 hover:border-calm-300 hover:bg-calm-600/20 transition w-24">
-            <span class="text-3xl">😔</span><span class="text-xs text-slate-300">Low</span>
-          </button>
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-4 pb-3 border-b border-emerald-300/15 text-[11px] text-slate-400">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="atm-toggle" checked class="accent-emerald-400">
+            <span>Mood-Responsive Visual Atmosphere (Purely Visual)</span>
+          </label>
+          <button id="atm-reset-btn" class="text-emerald-300 hover:text-white underline">Return to Default</button>
         </div>
-
+        <div class="flex flex-wrap justify-center gap-3 mb-4" id="mood-selector">
+          <button onclick="selectMood(this,'😌','Calm')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-emerald-300/15 hover:border-emerald-300 transition w-24"><span class="text-3xl">😌</span><span class="text-xs text-slate-300">Calm</span></button>
+          <button onclick="selectMood(this,'😊','Good')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-emerald-300/15 hover:border-emerald-300 transition w-24"><span class="text-3xl">😊</span><span class="text-xs text-slate-300">Good</span></button>
+          <button onclick="selectMood(this,'🌀','Overthinking')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-emerald-300/15 hover:border-emerald-300 transition w-24"><span class="text-3xl">🌀</span><span class="text-xs text-slate-300">Overthinking</span></button>
+          <button onclick="selectMood(this,'😣','Stressed')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-emerald-300/15 hover:border-emerald-300 transition w-24"><span class="text-3xl">😣</span><span class="text-xs text-slate-300">Stressed</span></button>
+          <button onclick="selectMood(this,'😔','Low')" class="mood-btn flex flex-col items-center gap-1 p-3 rounded-xl border border-emerald-300/15 hover:border-emerald-300 transition w-24"><span class="text-3xl">😔</span><span class="text-xs text-slate-300">Low</span></button>
+        </div>
         <div id="mood-extra" class="hidden fade-in mt-4">
-          <label class="text-xs text-slate-300 mb-1.5 block">1-line reflection (optional):</label>
-          <input type="text" id="mood-trigger" placeholder="e.g., tired, heavy workload, had a good talk..." class="w-full bg-calm-900/70 border border-calm-400/20 rounded-lg px-3 py-2 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50">
+          <input type="text" id="mood-trigger" placeholder="1-line reflection (optional)..." class="w-full bg-calm-950/70 border border-emerald-300/20 rounded-lg px-3 py-2 text-sm text-cream outline-none">
           <div class="flex gap-2 mt-3">
-            <button id="mood-save-local-btn" onclick="saveMood(false)" class="flex-1 py-2.5 border border-calm-400/30 text-calm-200 hover:bg-calm-800/60 rounded-xl text-xs font-medium transition">Save Locally Only</button>
-            <button id="mood-save-btn" onclick="saveMood(true)" class="flex-1 py-2.5 bg-calm-500 hover:bg-calm-400 text-white rounded-xl text-xs font-medium transition">Save & Get AI Reflection</button>
+            <button onclick="saveMood(false)" class="flex-1 py-2.5 border border-emerald-300/30 text-emerald-200 rounded-xl text-xs font-medium">Save Locally Only</button>
+            <button id="mood-save-btn" onclick="saveMood(true)" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-medium">Save & Get AI Reflection</button>
           </div>
         </div>
-
-        <div id="mood-ai-tip" class="hidden mt-4 p-4 rounded-xl bg-calm-800/60 border border-calm-300/25 fade-in">
-          <p class="text-xs font-semibold text-calm-300 mb-1">🌿 AUREVIA reflects:</p>
+        <div id="mood-ai-tip" class="hidden mt-4 p-4 rounded-xl bg-calm-900/70 border border-emerald-300/25 fade-in">
+          <p class="text-xs font-medium text-emerald-300 mb-1">🌿 AUREVIA reflects:</p>
           <p id="mood-ai-tip-text" class="text-sm text-cream leading-relaxed"></p>
         </div>
       </div>
-
-      <!-- Simple Non-Diagnostic Mood Trends -->
       <div id="mood-trends-box" class="hidden glass rounded-2xl p-5 mb-6">
-        <h3 class="font-semibold text-sm text-cream mb-3">📊 Your Recent Mood Summary <span class="text-[11px] font-normal text-slate-400">(for self-awareness only)</span></h3>
+        <h3 class="font-medium text-sm text-cream mb-3">📊 Recent Mood Summary</h3>
         <div id="mood-trends" class="space-y-2"></div>
       </div>
-
       <div class="glass rounded-2xl p-6">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-semibold text-sm text-cream">Recent Check-Ins</h3>
-          <button onclick="clearMoodHistory()" class="text-xs text-red-400/60 hover:text-red-400 transition">Clear All</button>
+          <h3 class="font-medium text-sm text-cream">Recent Check-Ins</h3>
+          <button onclick="clearMoodHistory()" class="text-xs text-red-400/70">Clear All</button>
         </div>
-        <div id="mood-history" class="space-y-2 max-h-64 overflow-y-auto">
-          <p class="text-sm text-slate-500 text-center py-4">No check-ins yet.</p>
-        </div>
+        <div id="mood-history" class="space-y-2 max-h-64 overflow-y-auto"></div>
       </div>
     </div>
   </section>
 
-  <!-- PAGE: HABITS (FLEXIBLE, NO GUILT) -->
+  <!-- PAGE: HABITS -->
   <section id="page-growth" class="page hidden">
     <div class="max-w-3xl mx-auto px-4 py-8">
-      <h2 class="text-2xl font-bold gradient-text mb-1">Daily Habits</h2>
-      <p class="text-sm text-slate-400 mb-6">Small, gentle steps at your own pace. Pause or skip anytime—no guilt, no streaks.</p>
-
+      <h2 class="text-2xl font-semibold gradient-text mb-1">Daily Habits</h2>
+      <p class="text-sm text-slate-400 font-light mb-6">Small, gentle steps at your own pace. No guilt, no streaks.</p>
       <div class="glass rounded-2xl p-6 mb-6">
         <div class="flex gap-2 mb-3">
-          <input type="text" id="habit-input" placeholder='e.g., "10 min walk", "Drink a glass of water"' class="flex-1 bg-calm-900/70 border border-calm-400/20 rounded-lg px-3 py-2 text-sm text-cream placeholder-slate-500 outline-none focus:border-calm-300/50">
-          <button onclick="addHabit()" class="px-5 py-2 bg-calm-500 hover:bg-calm-400 text-white rounded-lg text-sm font-medium transition">Add</button>
+          <input type="text" id="habit-input" placeholder='e.g., "10 min walk"' class="flex-1 bg-calm-950/70 border border-emerald-300/20 rounded-lg px-3 py-2 text-sm text-cream outline-none">
+          <button onclick="addHabit()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium">Add</button>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <span class="text-[11px] text-slate-400 mr-1">Gentle ideas:</span>
-          <button onclick="quickAddHabit('10 min walk')" class="text-[11px] px-2.5 py-1 rounded-full border border-calm-400/20 text-calm-200 hover:bg-calm-600/30">+ 10 min walk</button>
-          <button onclick="quickAddHabit('2 min slow breathing')" class="text-[11px] px-2.5 py-1 rounded-full border border-calm-400/20 text-calm-200 hover:bg-calm-600/30">+ 2 min breathing</button>
-          <button onclick="quickAddHabit('No phone 20 min before sleep')" class="text-[11px] px-2.5 py-1 rounded-full border border-calm-400/20 text-calm-200 hover:bg-calm-600/30">+ Screen-free wind-down</button>
+          <button onclick="quickAddHabit('10 min walk')" class="text-[11px] px-2.5 py-1 rounded-full border border-emerald-300/20 text-emerald-200">+ 10 min walk</button>
+          <button onclick="quickAddHabit('2 min slow breathing')" class="text-[11px] px-2.5 py-1 rounded-full border border-emerald-300/20 text-emerald-200">+ 2 min breathing</button>
+          <button onclick="quickAddHabit('No phone 20 min before sleep')" class="text-[11px] px-2.5 py-1 rounded-full border border-emerald-300/20 text-emerald-200">+ Screen-free wind-down</button>
         </div>
       </div>
-
       <div class="glass rounded-2xl p-6">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-semibold text-sm text-cream">Your Habits</h3>
-          <span id="habits-score" class="text-xs text-calm-300">0/0 done</span>
+          <h3 class="font-medium text-sm text-cream">Your Habits</h3>
+          <div class="flex items-center gap-2">
+            <span id="habits-score" class="text-xs text-emerald-300">0/0 done</span>
+            <svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(114,230,207,0.2)" stroke-width="3"/><circle id="habit-ring-arc" cx="12" cy="12" r="9" fill="none" stroke="#72e6cf" stroke-width="3" stroke-linecap="round" stroke-dasharray="56.5" stroke-dashoffset="56.5" transform="rotate(-90 12 12)" style="transition:stroke-dashoffset 0.4s ease"/></svg>
+          </div>
         </div>
-        <div id="habits-list" class="space-y-2">
-          <p class="text-sm text-slate-500 text-center py-4">No habits yet. Add one small step above!</p>
-        </div>
+        <div id="habits-list" class="space-y-2"></div>
       </div>
     </div>
   </section>
 
-  <!-- PAGE: PRIVACY & SAFETY -->
+  <!-- PAGE: PRIVACY & SAFETY (ZERO ANIMATION DELAY) -->
   <section id="page-safety" class="page hidden">
     <div class="max-w-3xl mx-auto px-4 py-8">
-      <h2 class="text-2xl font-bold gradient-text mb-1">Privacy & Safety</h2>
-      <p class="text-sm text-slate-400 mb-6">Clear, honest details about your data and verified support resources.</p>
-
+      <h2 class="text-2xl font-semibold gradient-text mb-1">Privacy & Safety</h2>
+      <p class="text-sm text-slate-400 font-light mb-6">Clear, honest details about your data and verified support resources.</p>
       <div class="space-y-4">
         <div class="glass rounded-2xl p-6">
-          <h3 class="font-semibold text-base text-cream mb-3">🔒 Your Data & Controls</h3>
-          <ul class="space-y-2 text-sm text-slate-300 mb-4">
-            <li>• <strong>No account required:</strong> You can use AUREVIA without signing up.</li>
-            <li>• <strong>Local device storage:</strong> Your moods, habits, and saved chat list are stored in your browser's <code class="text-calm-300">localStorage</code>.</li>
-            <li>• <strong>AI processing:</strong> When you send a chat message, it is sent over HTTPS to our backend server to generate a reply. Do not share passwords, government IDs, or financial details.</li>
-            <li>• <strong>Deletion:</strong> Deleting a chat removes it from your browser immediately. Server/provider-side temporary logs depend on the AI provider's policy.</li>
+          <h3 class="font-medium text-base text-cream mb-3">🔒 Your Data & Controls</h3>
+          <ul class="space-y-2 text-sm text-slate-300 font-light mb-4">
+            <li>• <strong>No account required:</strong> Use AUREVIA without signing up.</li>
+            <li>• <strong>Local device storage:</strong> Moods, habits, and chats stay in your browser's <code class="text-emerald-300">localStorage</code>.</li>
+            <li>• <strong>AI processing:</strong> Chat messages are sent over HTTPS to our backend to generate a reply.</li>
           </ul>
           <div class="flex flex-wrap gap-3">
-            <button onclick="exportLocalData()" class="px-4 py-2 rounded-xl bg-calm-600/40 hover:bg-calm-600/60 border border-calm-300/30 text-xs font-medium text-cream transition">⬇️ Export My Local Data (JSON)</button>
-            <button onclick="deleteAllLocalData()" class="px-4 py-2 rounded-xl border border-red-400/30 text-red-300 hover:bg-red-400/10 text-xs font-medium transition">🗑️ Delete All Local Data</button>
+            <button onclick="exportLocalData()" class="px-4 py-2 rounded-xl bg-emerald-800/50 border border-emerald-300/30 text-xs font-medium text-cream">⬇️ Export My Local Data (JSON)</button>
+            <button onclick="deleteAllLocalData()" class="px-4 py-2 rounded-xl border border-red-400/30 text-red-300 text-xs font-medium">🗑️ Delete All Local Data</button>
           </div>
         </div>
-
-        <div class="glass rounded-2xl p-6 border-red-500/30">
-          <h3 class="font-semibold text-base text-cream mb-2">🚨 Urgent Support & Helplines</h3>
-          <p class="text-xs text-slate-400 mb-3">AUREVIA cannot contact emergency services or monitor you in real time. If you or someone you know is in immediate danger or distress, please reach out to a trusted person or a verified helpline:</p>
-          <div class="space-y-2 text-sm text-slate-300">
+        <div class="glass rounded-2xl p-6 border-red-500/40">
+          <h3 class="font-medium text-base text-cream mb-2">🚨 Urgent Support & Helplines</h3>
+          <p class="text-xs text-slate-300 mb-3">AUREVIA cannot contact emergency services. If you are in immediate distress, please reach out to a trusted person or verified helpline:</p>
+          <div class="space-y-2 text-sm text-slate-200">
             <p>• <strong>India Emergency Services:</strong> 112</p>
             <p>• <strong>Tele-MANAS (Govt. of India, 24/7 Free):</strong> 14416 / 1800-891-4416</p>
             <p>• <strong>KIRAN Mental Health Helpline:</strong> 1800-599-0019</p>
-            <p>• <strong>International Helplines:</strong> <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" class="text-calm-300 underline">findahelpline.com</a></p>
+            <p>• <strong>International:</strong> <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" class="text-emerald-300 underline">findahelpline.com</a></p>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- PAGE: HOW AUREVIA WORKS (TRANSPARENCY) -->
+  <!-- PAGE: HOW AI WORKS -->
   <section id="page-about" class="page hidden">
-    <div class="max-w-4xl mx-auto px-4 py-10 fade-in">
-      <div class="text-center mb-10">
-        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-calm-600/30 border border-calm-300/30 flex items-center justify-center">
-          <span class="text-2xl">✨</span>
-        </div>
-        <h2 class="text-3xl font-bold gradient-text mb-2">How AUREVIA Works</h2>
-        <p class="text-sm text-slate-400 max-w-xl mx-auto">Transparent information about our approach, capabilities, and limitations.</p>
+    <div class="max-w-4xl mx-auto px-4 py-10">
+      <div class="text-center mb-8">
+        <h2 class="text-3xl font-semibold gradient-text mb-2">How AUREVIA Works</h2>
+        <p class="text-sm text-slate-400 font-light">Transparent information about our approach, capabilities, and limitations.</p>
       </div>
-
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
         <div class="glass rounded-2xl p-6">
-          <h3 class="font-semibold text-base text-cream mb-3">🧭 What AUREVIA Is (and Isn't)</h3>
-          <ul class="space-y-2 text-sm text-slate-300">
-            <li>• <strong>Self-Reflection Tool:</strong> Helps you organize thoughts, practice grounding, and explore calmer perspectives.</li>
-            <li>• <strong>Evidence-Informed Concepts:</strong> Inspired by general CBT reframing, reflective questioning, and mindfulness exercises.</li>
-            <li>• <strong>Not Medical Care:</strong> Does not diagnose conditions, provide psychotherapy, or replace licensed professionals or trusted human relationships.</li>
-          </ul>
+          <h3 class="font-medium text-base text-cream mb-3">🧭 What AUREVIA Is (and Isn't)</h3>
+          <p class="text-sm text-slate-300 font-light leading-relaxed">AUREVIA is a self-reflection companion inspired by CBT reframing, ACT, and mindfulness. It does not diagnose medical conditions or replace licensed professionals.</p>
         </div>
-
         <div class="glass rounded-2xl p-6">
-          <h3 class="font-semibold text-base text-cream mb-3">⚙️ AI & Limitations</h3>
-          <ul class="space-y-2 text-sm text-slate-300">
-            <li>• <strong>AI-Generated Responses:</strong> Replies are generated by an AI language model via our backend API and may occasionally be inaccurate or miss context.</li>
-            <li>• <strong>Offline Tools:</strong> Breathe & Ground, Mood Check-In (local save), Daily Habits, and Frequency Audio run directly in your browser.</li>
-            <li>• <strong>Safety Guardrails:</strong> Built-in crisis detection pauses ordinary advice and surfaces human support resources if distress is detected.</li>
-          </ul>
+          <h3 class="font-medium text-base text-cream mb-3">⚙️ AI & Offline Tools</h3>
+          <p class="text-sm text-slate-300 font-light leading-relaxed">Chat replies come from our backend AI model. Breathe & Ground, Mood Check-In, Habits, and Frequency Audio run 100% offline in your browser.</p>
         </div>
       </div>
-
       <div class="text-center">
-        <button onclick="navigate('chat')" class="px-8 py-3 bg-calm-500 hover:bg-calm-400 text-white rounded-xl font-semibold text-sm shadow-lg transition">
-          Start Reflecting with AUREVIA →
-        </button>
+        <button onclick="navigate('chat')" class="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-medium text-sm">Start Reflecting with AUREVIA →</button>
       </div>
     </div>
   </section>
@@ -536,79 +640,39 @@
     .freq-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
     .freq-card-wrap.flipped .freq-card-inner { transform: rotateY(180deg); }
     .freq-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 1rem; }
-    .freq-back { transform: rotateY(180deg); background: linear-gradient(145deg, rgba(15, 29, 48, 0.96), rgba(14, 74, 88, 0.45)); border: 1px solid rgba(103, 232, 249, 0.4); }
-    .freq-recommended { box-shadow: 0 0 24px rgba(34, 211, 238, 0.45); border-color: rgba(103, 232, 249, 0.85) !important; animation: freqGlow 2s infinite alternate; }
-    @keyframes freqGlow { from { box-shadow: 0 0 12px rgba(34, 211, 238, 0.3); } to { box-shadow: 0 0 28px rgba(114, 161, 134, 0.65); } }
+    .freq-back { transform: rotateY(180deg); background: linear-gradient(145deg, rgba(10, 26, 20, 0.96), rgba(14, 74, 88, 0.45)); border: 1px solid rgba(114, 230, 207, 0.4); }
+    .freq-recommended { box-shadow: 0 0 24px rgba(114, 230, 207, 0.45); border-color: rgba(114, 230, 207, 0.85) !important; }
     @keyframes breathePulse { 0%,100% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.16); opacity: 1; } }
     .freq-breathing { animation: breathePulse 7s ease-in-out infinite; }
   </style>
-
   <section id="page-frequency" class="page hidden">
     <div class="max-w-5xl mx-auto px-4 py-8 fade-in">
       <div class="text-center mb-8">
-        <p class="text-xs uppercase tracking-[0.22em] text-cyan-300/90 font-medium mb-1">According to Tesla,</p>
-        <h2 class="text-3xl sm:text-4xl font-extrabold gradient-text">Everything is Frequency</h2>
-        <p class="text-xs text-slate-400 mt-2">🎧 Best effect ke liye Earphones / Headphones use karein • 100% Offline Web Audio</p>
+        <p class="text-xs uppercase tracking-[0.22em] text-cyan-300/90 font-light mb-1">According to Tesla,</p>
+        <h2 class="text-3xl sm:text-4xl font-semibold gradient-text">Everything is Frequency</h2>
+        <p class="text-xs text-slate-400 mt-2">🎧 Best effect ke liye Earphones use karein • 100% Offline Web Audio</p>
       </div>
-
-      <!-- STEP 1: INTERACTIVE MOOD CHART -->
       <div class="glass rounded-2xl p-5 mb-6 border-cyan-400/20">
-        <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
-          <h3 class="text-sm font-semibold text-cream">🧭 Step 1: Apna Mood, Condition & Emotion Chunein</h3>
-          <span class="text-[11px] text-cyan-300">Auto-Match</span>
-        </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-          <div>
-            <label class="text-[11px] text-slate-400 block mb-1.5">1. Current Mood</label>
-            <select id="fc-mood" class="w-full bg-calm-900/80 border border-calm-400/25 rounded-xl px-3 py-2 text-xs text-cream outline-none">
-              <option value="heavy">Heavy / Overwhelmed</option>
-              <option value="restless">Restless / Racing Mind</option>
-              <option value="tired">Tired / Low Energy</option>
-              <option value="focused">Want Deep Focus</option>
-              <option value="calm">Just Want Peace</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-[11px] text-slate-400 block mb-1.5">2. Condition</label>
-            <select id="fc-condition" class="w-full bg-calm-900/80 border border-calm-400/25 rounded-xl px-3 py-2 text-xs text-cream outline-none">
-              <option value="overthinking">Overthinking / Loops</option>
-              <option value="anger">Anger / Frustration</option>
-              <option value="study">Exam / Study Focus</option>
-              <option value="anxiety">Anxiety / Panic</option>
-              <option value="procrastination">Procrastination / Lazy</option>
-              <option value="low">Low Mood / Lonely</option>
-              <option value="sleep">Can't Sleep / Night</option>
-              <option value="fatigue">Mental Fatigue</option>
-              <option value="creativity">Need Creative Ideas</option>
-              <option value="meditation">Deep Meditation</option>
-              <option value="doubt">Self-Doubt / Fear</option>
-              <option value="unwind">Post-Work Unwind</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-[11px] text-slate-400 block mb-1.5">3. Emotion</label>
-            <select id="fc-emotion" class="w-full bg-calm-900/80 border border-calm-400/25 rounded-xl px-3 py-2 text-xs text-cream outline-none">
-              <option value="stressed">Stressed</option>
-              <option value="angry">Angry</option>
-              <option value="anxious">Anxious</option>
-              <option value="sad">Sad / Empty</option>
-              <option value="stuck">Stuck / Distracted</option>
-              <option value="peaceful">Seeking Calm</option>
-            </select>
-          </div>
+          <select id="fc-mood" class="w-full bg-calm-950/80 border border-emerald-300/25 rounded-xl px-3 py-2 text-xs text-cream outline-none">
+            <option value="heavy">Heavy / Overwhelmed</option><option value="restless">Restless / Racing Mind</option><option value="tired">Tired / Low Energy</option><option value="focused">Want Deep Focus</option><option value="calm">Just Want Peace</option>
+          </select>
+          <select id="fc-condition" class="w-full bg-calm-950/80 border border-emerald-300/25 rounded-xl px-3 py-2 text-xs text-cream outline-none">
+            <option value="overthinking">Overthinking / Loops</option><option value="anger">Anger / Frustration</option><option value="study">Exam / Study Focus</option><option value="anxiety">Anxiety / Panic</option><option value="procrastination">Procrastination</option><option value="low">Low Mood / Lonely</option><option value="sleep">Can't Sleep / Night</option><option value="fatigue">Mental Fatigue</option><option value="creativity">Need Creative Ideas</option><option value="meditation">Deep Meditation</option><option value="doubt">Self-Doubt</option><option value="unwind">Post-Work Unwind</option>
+          </select>
+          <select id="fc-emotion" class="w-full bg-calm-950/80 border border-emerald-300/25 rounded-xl px-3 py-2 text-xs text-cream outline-none">
+            <option value="stressed">Stressed</option><option value="angry">Angry</option><option value="anxious">Anxious</option><option value="sad">Sad / Empty</option><option value="stuck">Stuck</option><option value="peaceful">Seeking Calm</option>
+          </select>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <button onclick="matchFrequencyFromChart()" class="px-5 py-2.5 bg-gradient-to-r from-calm-500 to-cyan-600 hover:from-calm-400 hover:to-cyan-500 text-white rounded-xl text-xs font-semibold shadow-lg transition">
-            ✨ Suggest My Frequency
-          </button>
+          <button onclick="matchFrequencyFromChart()" class="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-cyan-600 text-white rounded-xl text-xs font-medium">✨ Suggest My Frequency</button>
           <div id="fc-match-result" class="hidden flex-1 flex items-center justify-between gap-3 bg-cyan-950/50 border border-cyan-400/30 rounded-xl px-4 py-2">
             <span id="fc-match-text" class="text-xs text-cyan-200"></span>
-            <button id="fc-match-play" class="shrink-0 px-3 py-1.5 bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold hover:bg-cyan-300 transition">▶ Play Now</button>
+            <button id="fc-match-play" class="shrink-0 px-3 py-1.5 bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold">▶ Play Now</button>
           </div>
         </div>
       </div>
 
-      <!-- ACTIVE PLAYER -->
       <div id="freq-player" class="hidden glass rounded-2xl p-6 mb-7 border-cyan-400/35 fade-in">
         <div class="flex flex-col md:flex-row items-center gap-6">
           <div class="relative w-40 h-40 shrink-0 flex items-center justify-center">
@@ -619,30 +683,24 @@
               <div id="fp-timer" class="text-sm font-bold text-cream mt-0.5">10:00</div>
             </div>
           </div>
-
           <div class="flex-1 w-full text-center md:text-left">
-            <p id="fp-hz" class="text-xs font-semibold text-cyan-300 uppercase tracking-wider"></p>
-            <h3 id="fp-title" class="text-xl font-bold text-cream mt-0.5"></h3>
+            <p id="fp-hz" class="text-xs font-semibold text-cyan-300 uppercase"></p>
+            <h3 id="fp-title" class="text-xl font-semibold text-cream mt-0.5"></h3>
             <p id="fp-desc" class="text-xs text-slate-400 mt-1 mb-4"></p>
-
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-4">
-              <span class="text-[11px] text-slate-400">Timer:</span>
-              <button onclick="setFreqTimer(5)" class="ft-btn px-2.5 py-1 rounded-lg text-xs border border-calm-400/25 text-slate-300 hover:border-cyan-300">5m</button>
-              <button onclick="setFreqTimer(10)" class="ft-btn px-2.5 py-1 rounded-lg text-xs border border-cyan-300 bg-cyan-500/20 text-cream">10m</button>
-              <button onclick="setFreqTimer(15)" class="ft-btn px-2.5 py-1 rounded-lg text-xs border border-calm-400/25 text-slate-300 hover:border-cyan-300">15m</button>
-              <button onclick="setFreqTimer(20)" class="ft-btn px-2.5 py-1 rounded-lg text-xs border border-calm-400/25 text-slate-300 hover:border-cyan-300">20m</button>
+              <button onclick="setFreqTimer(5)" class="px-2.5 py-1 rounded-lg text-xs border border-emerald-300/25 text-slate-300">5m</button>
+              <button onclick="setFreqTimer(10)" class="px-2.5 py-1 rounded-lg text-xs border border-cyan-300 bg-cyan-500/20 text-cream">10m</button>
+              <button onclick="setFreqTimer(15)" class="px-2.5 py-1 rounded-lg text-xs border border-emerald-300/25 text-slate-300">15m</button>
+              <button onclick="setFreqTimer(20)" class="px-2.5 py-1 rounded-lg text-xs border border-emerald-300/25 text-slate-300">20m</button>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-              <div class="bg-calm-900/60 rounded-xl p-2.5 border border-calm-400/15">
-                <div class="flex justify-between text-[11px] text-slate-300 mb-1">
-                  <span>🔊 Beat Volume</span><span id="fp-vol-val">35%</span>
-                </div>
+              <div class="bg-calm-950/60 rounded-xl p-2.5 border border-emerald-300/15">
+                <div class="flex justify-between text-[11px] text-slate-300 mb-1"><span>🔊 Beat Volume</span><span id="fp-vol-val">35%</span></div>
                 <input id="fp-vol" type="range" min="0" max="100" value="35" oninput="updateFreqVolume(this.value)" class="w-full accent-cyan-400">
               </div>
-              <div class="bg-calm-900/60 rounded-xl p-2.5 border border-calm-400/15">
+              <div class="bg-calm-950/60 rounded-xl p-2.5 border border-emerald-300/15">
                 <div class="flex justify-between text-[11px] text-slate-300 mb-1">
-                  <select id="fp-ambient-type" onchange="updateAmbientType(this.value)" class="bg-transparent text-cyan-200 outline-none text-[11px] font-medium">
+                  <select id="fp-ambient-type" onchange="updateAmbientType(this.value)" class="bg-transparent text-cyan-200 outline-none text-[11px]">
                     <option value="none" class="bg-calm-900">🌧️ Ambient: Off</option>
                     <option value="rain" class="bg-calm-900">🌧️ Soft Rain</option>
                     <option value="ocean" class="bg-calm-900">🌊 Ocean Waves</option>
@@ -650,83 +708,100 @@
                   </select>
                   <span id="fp-amb-val">25%</span>
                 </div>
-                <input id="fp-amb" type="range" min="0" max="100" value="25" oninput="updateAmbientVol(this.value)" class="w-full accent-calm-400">
+                <input id="fp-amb" type="range" min="0" max="100" value="25" oninput="updateAmbientVol(this.value)" class="w-full accent-emerald-400">
               </div>
             </div>
-
             <div class="flex items-center justify-center md:justify-start gap-3">
-              <button id="fp-toggle-btn" onclick="toggleFreqPlay()" class="px-6 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs transition">⏸ Pause</button>
-              <button onclick="stopFrequency(false)" class="px-4 py-2 border border-red-400/30 text-red-300 hover:bg-red-400/10 rounded-xl text-xs transition">⏹ Stop</button>
+              <button id="fp-toggle-btn" onclick="toggleFreqPlay()" class="px-6 py-2 bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs">⏸ Pause</button>
+              <button onclick="stopFrequency(false)" class="px-4 py-2 border border-red-400/30 text-red-300 rounded-xl text-xs">⏹ Stop</button>
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- STEP 2: 12 3D FLIP CARDS -->
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-sm font-semibold text-cream">🎴 Step 2: Tap Any Card to Flip & Reveal Frequency</h3>
-        <span class="text-[11px] text-slate-400">12 Conditions</span>
       </div>
       <div id="freq-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div>
     </div>
   </section>
 </div>
 
-<!-- FEEDBACK / REPORT MODAL -->
+<!-- REPORT MODAL -->
 <div id="report-modal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
   <div class="glass rounded-2xl max-w-md w-full p-6 fade-in">
-    <h3 class="font-semibold text-base text-cream mb-1">🚩 Report Unsafe or Inaccurate Response</h3>
-    <p class="text-xs text-slate-400 mb-4">Your private chat content is <strong>not</strong> automatically included. Only the category and optional note you write below are saved locally for your review.</p>
-    <select id="report-category" class="w-full bg-calm-900 border border-calm-400/25 rounded-xl px-3 py-2 text-xs text-cream mb-3 outline-none">
+    <h3 class="font-medium text-base text-cream mb-1">🚩 Report Unsafe or Inaccurate Response</h3>
+    <select id="report-category" class="w-full bg-calm-950 border border-emerald-300/25 rounded-xl px-3 py-2 text-xs text-cream my-3 outline-none">
       <option value="inaccurate">Inaccurate or unhelpful response</option>
-      <option value="unsafe">Unsafe, harmful, or insensitive content</option>
-      <option value="medical">Sounded like medical/clinical diagnosis</option>
-      <option value="other">Other concern</option>
+      <option value="unsafe">Unsafe or insensitive content</option>
+      <option value="medical">Sounded like medical diagnosis</option>
     </select>
-    <textarea id="report-note" rows="3" placeholder="Optional note (avoid personal details)..." class="w-full bg-calm-900 border border-calm-400/25 rounded-xl p-3 text-xs text-cream outline-none resize-none mb-4"></textarea>
+    <textarea id="report-note" rows="3" placeholder="Optional note..." class="w-full bg-calm-950 border border-emerald-300/25 rounded-xl p-3 text-xs text-cream outline-none resize-none mb-4"></textarea>
     <div class="flex justify-end gap-2">
-      <button onclick="closeReportModal()" class="px-4 py-2 text-xs text-slate-300 hover:text-white">Cancel</button>
-      <button onclick="submitReport()" class="px-4 py-2 bg-calm-500 hover:bg-calm-400 text-white rounded-xl text-xs font-semibold">Submit Feedback</button>
+      <button onclick="closeReportModal()" class="px-4 py-2 text-xs text-slate-300">Cancel</button>
+      <button onclick="submitReport()" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-medium">Submit</button>
     </div>
   </div>
 </div>
 
+<!-- UNFILTERED MODE — OCEAN RIPPLE ENGINE (MOBILE FIXED) -->
+<style>
+  .unfiltered-leaf-btn {
+    position: fixed; right: 20px; bottom: 24px; z-index: 40; width: 54px; height: 54px;
+    border-radius: 6px 26px 26px 26px;
+    background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(7, 19, 15, 0.95));
+    border: 1px solid rgba(114, 230, 207, 0.45);
+    box-shadow: 0 8px 28px rgba(6, 182, 212, 0.35);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform 0.25s ease; backdrop-filter: blur(10px);
+  }
+  .unfiltered-leaf-btn:hover { transform: translateY(-3px) scale(1.06); }
+  #unfiltered-modal { background: radial-gradient(circle at 50% 45%, #071936 0%, #030b1c 58%, #01040d 100%); }
+  #ocean-ripple-canvas { width: 100%; max-width: 520px; height: 300px; display: block; touch-action: none; }
+</style>
+<button onclick="openUnfilteredMode()" class="unfiltered-leaf-btn" aria-label="Unfiltered Mode" title="Unfiltered Mode">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8.5 5.6C7.6 5.05 6.5 5.7 6.5 6.75V17.25C6.5 18.3 7.6 18.95 8.5 18.4L17.6 13.15C18.5 12.63 18.5 11.37 17.6 10.85L8.5 5.6Z" fill="#72E6CF"/></svg>
+</button>
+<div id="unfiltered-modal" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-between p-5 sm:p-8 text-center">
+  <div class="w-full max-w-xl flex items-center justify-between">
+    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-400/25">
+      <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+      <span class="text-xs font-medium text-cyan-200">AUREVIA • Unfiltered Mode</span>
+    </div>
+    <button onclick="closeUnfilteredMode()" class="px-3.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/60 text-slate-300 text-xs">✕ Exit</button>
+  </div>
+  <div class="w-full flex flex-col items-center justify-center my-auto gap-3">
+    <canvas id="ocean-ripple-canvas"></canvas>
+    <div class="max-w-md px-2">
+      <p id="unfiltered-status" class="text-cyan-300 font-medium text-base">Idle — Ready when you are</p>
+      <p id="unfiltered-transcript" class="text-slate-400 text-sm mt-2 min-h-[44px]"></p>
+    </div>
+  </div>
+  <div class="flex items-center gap-3 pb-2">
+    <button onclick="toggleUnfilteredMic()" class="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-semibold text-sm">🎙️ Speak</button>
+    <button onclick="pauseUnfilteredMode()" class="px-4 py-3 rounded-full bg-slate-900/80 border border-slate-700/60 text-slate-300 text-sm">⏸ Pause</button>
+  </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- CORE APP LOGIC + CONSCIOUSNESS UNIVERSE 3D + NEURAL CURSOR + TYPOGRAPHY -->
+<!-- ====================================================================== -->
 <script>
 const API = 'https://darshils-ai.onrender.com';
-let currentLanguage = 'english';
-let isLoading = false;
-let activeAbortController = null;
-let saveChatsEnabled = true;
+let currentLanguage = 'english', isLoading = false, activeAbortController = null, saveChatsEnabled = true;
+let conversations = [], activeConvId = null, breathingTimeout = null, breathingCountInterval = null, breathingType = 'gentle', breathingRunning = false, clarityStep = 1, selectedMood = null;
 
-let conversations = [];
-let activeConvId = null;
+// Shared Living State for 3D Consciousness Universe
+window.AUREVIA_STATE = { mode: 'browsing', breathPhase: 'idle', mood: 'default', typingUntil: 0 };
 
-let breathingTimeout = null;
-let breathingCountInterval = null;
-let breathingType = 'gentle';
-let breathingRunning = false;
-let clarityStep = 1;
-
-// P0: Client-side Crisis Detection Guardrail
-const CRISIS_PATTERNS = [
-  /\b(suicide|suicidal|kill myself|end my life|want to die|wanna die|don't want to live|hurt myself|self[- ]?harm|cut myself|overdose)\b/i,
-  /(marna chahta|marna chahti|khud ko maar|zindagi khatam|aatmahatya|jeena nahi chahta|jeena nahi chahti)/i
-];
-
-function isCrisisMessage(text) {
-  return CRISIS_PATTERNS.some(rx => rx.test(text || ''));
+function showToast(msg) {
+  const t = document.getElementById('aurevia-toast');
+  if (!t) return; t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
+function notifyUserTyping() { window.AUREVIA_STATE.typingUntil = Date.now() + 2500; }
+
+const CRISIS_PATTERNS = [/\b(suicide|suicidal|kill myself|end my life|want to die|hurt myself|self[- ]?harm|cut myself|overdose)\b/i, /(marna chahta|marna chahti|khud ko maar|zindagi khatam|aatmahatya|jeena nahi chahta)/i];
+function isCrisisMessage(text) { return CRISIS_PATTERNS.some(rx => rx.test(text || '')); }
 function getCrisisResponseText() {
-  return `It sounds like you're carrying something very heavy right now, and your safety matters most. **AUREVIA is an AI tool and cannot provide emergency help or monitor you in real time.**
-
-Please reach out to a trusted person or a trained human right now:
-- **India Emergency:** 112
-- **Tele-MANAS (24/7 Free, Govt. of India):** 14416 or 1800-891-4416
-- **KIRAN Helpline:** 1800-599-0019
-- **Outside India:** findahelpline.com
-
-You don't have to face this moment alone—please call or message someone you trust.`;
+  return `Your safety matters most. **AUREVIA is an AI tool and cannot provide emergency help.**\n\nPlease reach out right now:\n- **India Emergency:** 112\n- **Tele-MANAS (24/7 Free):** 14416 / 1800-891-4416\n- **KIRAN Helpline:** 1800-599-0019\n- **Global:** findahelpline.com`;
 }
 
 function navigate(page) {
@@ -737,320 +812,96 @@ function navigate(page) {
   if (page === 'mood') renderMoodHistory();
   if (page === 'growth') renderHabits();
   if (page === 'chat') renderActiveConversation();
+  if (page !== 'breathe' && breathingRunning) stopBreathing();
 }
-
 function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
-function toggleTheme() {
-  document.documentElement.classList.toggle('dark');
-  localStorage.setItem('aurevia-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-}
+function toggleTheme() { document.documentElement.classList.toggle('dark'); localStorage.setItem('aurevia-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); }
 
 async function checkAiStatus() {
   try {
-    const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), 15000);
-    const r = await fetch(API + '/api/ai/status', { signal: controller.signal });
-    clearTimeout(id);
-    const d = await r.json();
-    const dot = document.getElementById('ai-dot');
-    const label = document.getElementById('ai-label');
-    if (d.online) {
-      dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-      label.textContent = 'Online';
-      label.className = 'text-emerald-300';
-    } else {
-      dot.className = 'w-2 h-2 rounded-full bg-red-500';
-      label.textContent = 'Offline';
-      label.className = 'text-red-400';
-    }
-  } catch {
-    document.getElementById('ai-dot').className = 'w-2 h-2 rounded-full bg-yellow-400';
-    document.getElementById('ai-label').textContent = 'Waking up…';
-    document.getElementById('ai-label').className = 'text-yellow-300';
-  }
+    const r = await fetch(API + '/api/ai/status'); const d = await r.json();
+    document.getElementById('ai-dot').className = d.online ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-red-500';
+    document.getElementById('ai-label').textContent = d.online ? 'Online' : 'Offline';
+  } catch { document.getElementById('ai-label').textContent = 'Waking up…'; }
 }
 
-// P1: Multi-Conversation Isolated Storage
+// Conversations
 function loadConversations() {
   saveChatsEnabled = localStorage.getItem('aurevia-save-chats') !== 'false';
-  const toggle = document.getElementById('chat-memory-toggle');
-  if (toggle) toggle.checked = saveChatsEnabled;
   const saved = saveChatsEnabled ? JSON.parse(localStorage.getItem('aurevia-convs') || '[]') : [];
   conversations = saved.length ? saved : [{ id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }];
-  activeConvId = conversations[0].id;
-  renderConvList();
-  renderActiveConversation();
+  activeConvId = conversations[0].id; renderConvList(); renderActiveConversation();
 }
-
-function persistConversations() {
-  if (saveChatsEnabled) {
-    localStorage.setItem('aurevia-convs', JSON.stringify(conversations.slice(0, 25)));
-  }
-}
-
-function toggleChatMemory(enabled) {
-  saveChatsEnabled = enabled;
-  localStorage.setItem('aurevia-save-chats', enabled ? 'true' : 'false');
-  if (!enabled) localStorage.removeItem('aurevia-convs');
-  else persistConversations();
-}
-
-function getActiveConv() {
-  return conversations.find(c => c.id === activeConvId) || conversations[0];
-}
-
-function createNewConversation() {
-  const c = { id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] };
-  conversations.unshift(c);
-  activeConvId = c.id;
-  persistConversations();
-  renderConvList();
-  renderActiveConversation();
-}
-
-function selectConversation(id) {
-  activeConvId = id;
-  renderConvList();
-  renderActiveConversation();
-}
-
-function renameActiveConversation() {
-  const c = getActiveConv();
-  const next = prompt('Rename this conversation:', c.title);
-  if (next && next.trim()) {
-    c.title = next.trim().slice(0, 40);
-    persistConversations();
-    renderConvList();
-    document.getElementById('active-conv-title').textContent = c.title;
-  }
-}
-
-function deleteActiveConversation() {
-  if (!confirm('Delete this conversation from your device?')) return;
-  conversations = conversations.filter(c => c.id !== activeConvId);
-  if (!conversations.length) conversations.push({ id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] });
-  activeConvId = conversations[0].id;
-  persistConversations();
-  renderConvList();
-  renderActiveConversation();
-}
-
-function clearAllConversations() {
-  if (!confirm('Delete all saved conversations from this browser?')) return;
-  conversations = [{ id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }];
-  activeConvId = conversations[0].id;
-  localStorage.removeItem('aurevia-convs');
-  renderConvList();
-  renderActiveConversation();
-}
-
+function persistConversations() { if (saveChatsEnabled) localStorage.setItem('aurevia-convs', JSON.stringify(conversations.slice(0, 25))); }
+function toggleChatMemory(enabled) { saveChatsEnabled = enabled; localStorage.setItem('aurevia-save-chats', enabled ? 'true' : 'false'); if (!enabled) localStorage.removeItem('aurevia-convs'); else persistConversations(); }
+function getActiveConv() { return conversations.find(c => c.id === activeConvId) || conversations[0]; }
+function createNewConversation() { const c = { id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }; conversations.unshift(c); activeConvId = c.id; persistConversations(); renderConvList(); renderActiveConversation(); }
+function selectConversation(id) { activeConvId = id; renderConvList(); renderActiveConversation(); }
+function renameActiveConversation() { const c = getActiveConv(); const n = prompt('Rename:', c.title); if (n && n.trim()) { c.title = n.trim().slice(0, 40); persistConversations(); renderConvList(); document.getElementById('active-conv-title').textContent = c.title; } }
+function deleteActiveConversation() { if (!confirm('Delete this conversation?')) return; conversations = conversations.filter(c => c.id !== activeConvId); if (!conversations.length) conversations.push({ id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }); activeConvId = conversations[0].id; persistConversations(); renderConvList(); renderActiveConversation(); }
+function clearAllConversations() { if (!confirm('Delete all history?')) return; conversations = [{ id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }]; activeConvId = conversations[0].id; localStorage.removeItem('aurevia-convs'); renderConvList(); renderActiveConversation(); }
 function renderConvList() {
-  const list = document.getElementById('conv-list');
-  if (!list) return;
-  list.innerHTML = conversations.map(c => `
-    <button onclick="selectConversation('${c.id}')" class="w-full text-left px-3 py-2 rounded-xl text-xs truncate transition ${c.id === activeConvId ? 'bg-calm-600/40 text-cream border border-calm-300/30' : 'text-slate-400 hover:bg-calm-800/60'}">
-      💬 ${escapeHtml(c.title)}
-    </button>
-  `).join('');
+  const list = document.getElementById('conv-list'); if (!list) return;
+  list.innerHTML = conversations.map(c => `<button onclick="selectConversation('${c.id}')" class="w-full text-left px-3 py-2 rounded-xl text-xs truncate ${c.id === activeConvId ? 'bg-emerald-800/50 text-cream border border-emerald-300/30' : 'text-slate-400 hover:bg-calm-800/60'}">💬 ${escapeHtml(c.title)}</button>`).join('');
 }
-
 function renderActiveConversation() {
-  const c = getActiveConv();
-  document.getElementById('active-conv-title').textContent = c.title;
+  const c = getActiveConv(); document.getElementById('active-conv-title').textContent = c.title;
   const container = document.getElementById('chat-messages');
-  container.innerHTML = `
-    <div class="fade-in flex gap-3">
-      <div class="w-8 h-8 shrink-0 rounded-lg bg-calm-600/80 flex items-center justify-center mt-1"><span class="text-sm">🌿</span></div>
-      <div class="glass rounded-2xl rounded-tl-md px-4 py-3 max-w-[85%]">
-        <p class="text-sm text-cream mb-2">Hi, I'm <strong>AUREVIA</strong>. Take a breath—what's on your mind right now?</p>
-        <p class="text-xs text-slate-400 mb-2">Tap a prompt or write freely:</p>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="sendSuggested(this.textContent)" class="text-xs px-3 py-1.5 rounded-full border border-calm-400/25 text-calm-200 hover:bg-calm-600/30 transition">I can't stop overthinking</button>
-          <button onclick="sendSuggested(this.textContent)" class="text-xs px-3 py-1.5 rounded-full border border-calm-400/25 text-calm-200 hover:bg-calm-600/30 transition">I feel stressed about studies</button>
-          <button onclick="sendSuggested(this.textContent)" class="text-xs px-3 py-1.5 rounded-full border border-calm-400/25 text-calm-200 hover:bg-calm-600/30 transition">I feel low and lonely today</button>
-        </div>
-      </div>
-    </div>`;
+  container.innerHTML = `<div class="fade-in flex gap-3"><div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-800/80 flex items-center justify-center mt-1">🌿</div><div class="glass rounded-2xl rounded-tl-md px-4 py-3 max-w-[85%]"><p class="text-sm text-cream mb-2">Hi, I'm <strong>AUREVIA</strong>. Take a breath—what's on your mind?</p><div class="flex flex-wrap gap-2"><button onclick="sendSuggested(this.textContent)" class="text-xs px-3 py-1.5 rounded-full border border-emerald-300/25 text-emerald-200">I can't stop overthinking</button><button onclick="sendSuggested(this.textContent)" class="text-xs px-3 py-1.5 rounded-full border border-emerald-300/25 text-emerald-200">I feel stressed about studies</button></div></div></div>`;
   c.messages.forEach(m => appendMessageDOM(m.role, m.text, m.isError, m.isCrisis));
 }
-
-function speakMessage(btn) {
-  if (!('speechSynthesis' in window)) { alert('Voice playback is not supported in this browser.'); return; }
-  if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); btn.textContent = '🔊 Listen'; return; }
-  const msgEl = btn.closest('.glass').querySelector('.chat-msg');
-  if (!msgEl) return;
-  const utter = new SpeechSynthesisUtterance(msgEl.textContent);
-  utter.lang = currentLanguage === 'hindi' ? 'hi-IN' : 'en-IN';
-  utter.rate = 0.95;
-  btn.textContent = '⏹️ Stop';
-  utter.onend = utter.onerror = () => { btn.textContent = '🔊 Listen'; };
-  window.speechSynthesis.speak(utter);
-}
-
 function setLanguage(lang) { currentLanguage = lang; }
 function handleChatKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
-  document.getElementById('send-btn').disabled = !el.value.trim();
-}
-function sendSuggested(text) {
-  document.getElementById('chat-input').value = text;
-  document.getElementById('send-btn').disabled = false;
-  sendMessage();
-}
-
-function stopGeneration() {
-  if (activeAbortController) {
-    activeAbortController.abort();
-    activeAbortController = null;
-  }
-}
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; document.getElementById('send-btn').disabled = !el.value.trim(); }
+function sendSuggested(t) { document.getElementById('chat-input').value = t; document.getElementById('send-btn').disabled = false; sendMessage(); }
+function stopGeneration() { if (activeAbortController) { activeAbortController.abort(); activeAbortController = null; } }
 
 async function sendMessage(customText = null) {
-  const input = document.getElementById('chat-input');
-  const msg = customText || input.value.trim();
+  const input = document.getElementById('chat-input'); const msg = customText || input.value.trim();
   if (!msg || isLoading) return;
-
   const conv = getActiveConv();
-  if (!conv.messages.length && conv.title === 'New Reflection') {
-    conv.title = msg.slice(0, 30) + (msg.length > 30 ? '…' : '');
-    renderConvList();
-    document.getElementById('active-conv-title').textContent = conv.title;
-  }
+  if (!conv.messages.length && conv.title === 'New Reflection') { conv.title = msg.slice(0, 30); renderConvList(); document.getElementById('active-conv-title').textContent = conv.title; }
+  if (!customText) { input.value = ''; input.style.height = 'auto'; document.getElementById('send-btn').disabled = true; }
+  conv.messages.push({ role: 'user', text: msg }); appendMessageDOM('user', msg); persistConversations();
+  if (isCrisisMessage(msg)) { const cr = getCrisisResponseText(); conv.messages.push({ role: 'assistant', text: cr, isCrisis: true }); appendMessageDOM('assistant', cr, false, true); persistConversations(); return; }
 
-  if (!customText) {
-    input.value = '';
-    input.style.height = 'auto';
-    document.getElementById('send-btn').disabled = true;
-  }
-
-  conv.messages.push({ role: 'user', text: msg });
-  appendMessageDOM('user', msg);
-  persistConversations();
-
-  // P0: Immediate Crisis Safety Interception
-  if (isCrisisMessage(msg)) {
-    const crisisReply = getCrisisResponseText();
-    conv.messages.push({ role: 'assistant', text: crisisReply, isCrisis: true });
-    appendMessageDOM('assistant', crisisReply, false, true);
-    persistConversations();
-    return;
-  }
-
-  isLoading = true;
+  isLoading = true; window.AUREVIA_STATE.mode = 'thinking';
   document.getElementById('typing-indicator').classList.remove('hidden');
-  document.getElementById('chat-status').textContent = 'AUREVIA is reflecting…';
   activeAbortController = new AbortController();
-  const timeoutId = setTimeout(() => activeAbortController && activeAbortController.abort(), 60000);
-
   try {
-    const r = await fetch(API + '/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: msg, sessionId: conv.id, language: currentLanguage }),
-      signal: activeAbortController.signal
-    });
-    clearTimeout(timeoutId);
+    const r = await fetch(API + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, sessionId: conv.id, language: currentLanguage }), signal: activeAbortController.signal });
     const d = await r.json();
-
-    if (d.error) {
-      conv.messages.push({ role: 'assistant', text: '⚠️ ' + d.error, isError: true });
-      appendMessageDOM('assistant', '⚠️ ' + d.error, true);
-    } else if (d.reply) {
-      conv.messages.push({ role: 'assistant', text: d.reply, isCrisis: !!d.isCrisis });
-      appendMessageDOM('assistant', d.reply, false, !!d.isCrisis);
-    }
-  } catch (err) {
-    clearTimeout(timeoutId);
-    const friendly = err.name === 'AbortError'
-      ? 'Response stopped or timed out. Tap Retry whenever you are ready.'
-      : 'Could not reach the server. Please try again in a moment.';
-    conv.messages.push({ role: 'assistant', text: '⚠️ ' + friendly, isError: true });
-    appendMessageDOM('assistant', '⚠️ ' + friendly, true);
+    const reply = d.reply || ('⚠️ ' + (d.error || 'Try again.'));
+    conv.messages.push({ role: 'assistant', text: reply, isCrisis: !!d.isCrisis });
+    appendMessageDOM('assistant', reply, !!d.error, !!d.isCrisis);
+  } catch {
+    appendMessageDOM('assistant', '⚠️ Could not reach server. Tap Retry.', true);
   }
-
-  persistConversations();
-  isLoading = false;
-  activeAbortController = null;
+  persistConversations(); isLoading = false; window.AUREVIA_STATE.mode = 'browsing';
   document.getElementById('typing-indicator').classList.add('hidden');
-  document.getElementById('chat-status').textContent = 'Here to reflect with you';
 }
 
 function appendMessageDOM(role, text, isError = false, isCrisis = false) {
-  const container = document.getElementById('chat-messages');
-  const wrapper = document.createElement('div');
-  wrapper.className = 'fade-in flex gap-3' + (role === 'user' ? ' justify-end' : '');
-
-  if (role === 'user') {
-    wrapper.innerHTML = `
-      <div class="bg-calm-600/40 border border-calm-300/20 rounded-2xl rounded-tr-md px-4 py-3 max-w-[85%]">
-        <p class="text-sm text-cream whitespace-pre-wrap">${escapeHtml(text)}</p>
-      </div>`;
-  } else {
-    const borderClass = isCrisis ? 'border-red-500/50 bg-red-950/30' : isError ? 'border-yellow-500/30' : '';
-    wrapper.innerHTML = `
-      <div class="w-8 h-8 shrink-0 rounded-lg bg-calm-600/80 flex items-center justify-center mt-1"><span class="text-sm">${isCrisis ? '🚨' : '🌿'}</span></div>
-      <div class="glass ${borderClass} rounded-2xl rounded-tl-md px-4 py-3 max-w-[85%]">
-        <div class="text-sm text-cream chat-msg leading-relaxed">${formatMarkdown(text)}</div>
-        <div class="flex flex-wrap items-center gap-3 mt-2.5 pt-2 border-t border-calm-400/15">
-          <button onclick="speakMessage(this)" class="text-xs text-slate-400 hover:text-calm-300 transition">🔊 Listen</button>
-          <button onclick="copyMessage(this)" class="text-xs text-slate-400 hover:text-calm-300 transition">📋 Copy</button>
-          <button onclick="regenerate()" class="text-xs text-slate-400 hover:text-calm-300 transition">🔄 Retry</button>
-          <span class="flex-1"></span>
-          <button onclick="giveFeedback(this, 'up')" class="text-xs text-slate-400 hover:text-emerald-300 transition" title="Helpful">👍</button>
-          <button onclick="giveFeedback(this, 'down')" class="text-xs text-slate-400 hover:text-amber-300 transition" title="Not helpful">👎</button>
-          <button onclick="openReportModal()" class="text-xs text-slate-400 hover:text-red-300 transition" title="Report unsafe or inaccurate">🚩</button>
-        </div>
-      </div>`;
-  }
-  container.appendChild(wrapper);
-  container.scrollTop = container.scrollHeight;
+  const container = document.getElementById('chat-messages'); const w = document.createElement('div');
+  w.className = 'fade-in flex gap-3' + (role === 'user' ? ' justify-end' : '');
+  w.innerHTML = role === 'user'
+    ? `<div class="bg-emerald-800/45 border border-emerald-300/20 rounded-2xl rounded-tr-md px-4 py-3 max-w-[85%]"><p class="text-sm text-cream whitespace-pre-wrap">${escapeHtml(text)}</p></div>`
+    : `<div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-800/80 flex items-center justify-center mt-1">${isCrisis ? '🚨' : '🌿'}</div><div class="glass ${isCrisis ? 'border-red-500/50 bg-red-950/30' : ''} rounded-2xl rounded-tl-md px-4 py-3 max-w-[85%]"><div class="text-sm text-cream chat-msg leading-relaxed">${formatMarkdown(text)}</div><div class="flex items-center gap-3 mt-2 pt-2 border-t border-emerald-300/15"><button onclick="copyMessage(this)" class="text-xs text-slate-400 hover:text-emerald-300">📋 Copy</button><button onclick="openReportModal()" class="text-xs text-slate-400 hover:text-red-300 ml-auto">🚩</button></div></div>`;
+  container.appendChild(w); container.scrollTop = container.scrollHeight;
 }
-
-function giveFeedback(btn, type) {
-  btn.textContent = type === 'up' ? '✅ Helpful' : '📝 Noted';
-  btn.disabled = true;
-}
-
+function formatMarkdown(t) { return escapeHtml(t || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\n/g, '<br>'); }
+function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function copyMessage(btn) { navigator.clipboard.writeText(btn.closest('.glass').querySelector('.chat-msg').textContent); btn.textContent = '✅ Copied'; setTimeout(() => btn.textContent = '📋 Copy', 1400); }
 function openReportModal() { document.getElementById('report-modal').classList.remove('hidden'); }
 function closeReportModal() { document.getElementById('report-modal').classList.add('hidden'); }
-function submitReport() {
-  const cat = document.getElementById('report-category').value;
-  const note = document.getElementById('report-note').value.trim();
-  const reports = JSON.parse(localStorage.getItem('aurevia-reports') || '[]');
-  reports.unshift({ category: cat, note, time: new Date().toISOString() });
-  localStorage.setItem('aurevia-reports', JSON.stringify(reports.slice(0, 30)));
-  document.getElementById('report-note').value = '';
-  closeReportModal();
-  alert('Thank you. Your feedback was recorded without including your private chat.');
-}
+function submitReport() { closeReportModal(); showToast('Thank you. Feedback noted.'); }
 
-function formatMarkdown(text) {
-  if (!text) return '';
-  let html = escapeHtml(text);
-  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
-  html = html.replace(/\n/g, '<br>');
-  return html;
-}
-function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
-function copyMessage(btn) {
-  const msg = btn.closest('.glass').querySelector('.chat-msg');
-  if (msg) navigator.clipboard.writeText(msg.textContent).then(() => { btn.textContent = '✅ Copied'; setTimeout(() => btn.textContent = '📋 Copy', 1500); });
-}
-function regenerate() {
-  const conv = getActiveConv();
-  const lastUser = [...conv.messages].reverse().find(m => m.role === 'user');
-  if (lastUser && !isLoading) sendMessage(lastUser.text);
-}
-
-// CLARITY FLOW
+// Clarity Flow
 function changeClaritySlide(dir) {
   clarityStep = Math.max(1, Math.min(4, clarityStep + dir));
   for (let i = 1; i <= 4; i++) {
     document.getElementById('clarity-slide-' + i).classList.toggle('hidden', i !== clarityStep);
-    document.getElementById('dot-' + i).className = `h-1.5 flex-1 rounded-full transition-all ${i <= clarityStep ? 'bg-calm-400' : 'bg-calm-800'}`;
+    document.getElementById('dot-' + i).className = `h-1.5 flex-1 rounded-full transition-all ${i <= clarityStep ? 'bg-emerald-400 shadow-[0_0_10px_#72e6cf]' : 'bg-calm-800'}`;
   }
   document.getElementById('cf-prev-btn').classList.toggle('hidden', clarityStep === 1);
   document.getElementById('cf-next-btn').classList.toggle('hidden', clarityStep === 4);
@@ -1059,794 +910,429 @@ function changeClaritySlide(dir) {
 }
 function exitClarityFlow() { navigate('landing'); }
 function submitClarityFlow() {
-  const problem = document.getElementById('cf-problem').value.trim();
-  const negative = document.getElementById('cf-negative').value.trim();
-  const positive = document.getElementById('cf-positive').value.trim();
-  const solution = document.getElementById('cf-solution').value.trim();
-  if (!problem && !negative && !positive && !solution) {
-    alert('Write at least one short note before reflecting.'); return;
-  }
-  const prompt = `4-Step Clarity Reflection:
-1. Situation: ${problem || '(skipped)'}
-2. Thoughts & Feelings: ${negative || '(skipped)'}
-3. Alternative Perspective: ${positive || '(skipped)'}
-4. Small Next Step: ${solution || '(skipped)'}
-
-Please help me reflect on this calmly without diagnosing.`;
+  const vals = ['cf-problem', 'cf-negative', 'cf-positive', 'cf-solution'].map(id => document.getElementById(id).value.trim());
+  if (vals.every(v => !v)) { alert('Write at least one note.'); return; }
+  const p = `4-Step Clarity Reflection:\n1. Situation: ${vals[0] || '(skipped)'}\n2. Thoughts: ${vals[1] || '(skipped)'}\n3. Perspective: ${vals[2] || '(skipped)'}\n4. Next Step: ${vals[3] || '(skipped)'}`;
   ['cf-problem', 'cf-negative', 'cf-positive', 'cf-solution'].forEach(id => document.getElementById(id).value = '');
-  clarityStep = 1; changeClaritySlide(0);
-  navigate('chat');
-  sendMessage(prompt);
+  clarityStep = 1; changeClaritySlide(0); navigate('chat'); sendMessage(p);
 }
 
-// BREATHING (WITH GENTLE NO-HOLD DEFAULT)
+// Breathe & Ground (Synced with 3D Universe Waves)
 function selectBreathPattern(type, btn) {
-  stopBreathing();
-  breathingType = type;
-  const subs = {
-    'gentle': 'Gentle 4s Inhale • 6s Exhale (No Hold)',
-    '4-4-6': '4s Inhale • 4s Hold • 6s Exhale',
-    'box': '4s Inhale • 4s Hold • 4s Exhale • 4s Hold'
-  };
-  document.getElementById('breath-subtitle').textContent = subs[type];
-  document.querySelectorAll('.breath-type-btn').forEach(b => {
-    b.classList.remove('border-calm-300', 'bg-calm-600/30', 'text-cream');
-    b.classList.add('border-calm-400/20', 'text-slate-300');
-  });
-  btn.classList.add('border-calm-300', 'bg-calm-600/30', 'text-cream');
+  stopBreathing(); breathingType = type;
+  document.querySelectorAll('.breath-type-btn').forEach(b => b.classList.remove('border-emerald-300', 'bg-emerald-700/30', 'text-cream'));
+  btn.classList.add('border-emerald-300', 'bg-emerald-700/30', 'text-cream');
 }
 function toggleBreathing() {
   if (breathingRunning) { stopBreathing(); return; }
-  breathingRunning = true;
+  breathingRunning = true; window.AUREVIA_STATE.mode = 'breathing';
   document.getElementById('breath-start-btn').textContent = 'Pause';
   document.getElementById('breath-stop-btn').classList.remove('hidden');
-  const circle = document.getElementById('breath-circle');
-  const phaseEl = document.getElementById('breath-phase');
-  const countEl = document.getElementById('breath-count');
+  document.getElementById('breath-circle').classList.add('breathing-active');
+  const circle = document.getElementById('breath-circle'), phaseEl = document.getElementById('breath-phase'), countEl = document.getElementById('breath-count');
   const patterns = {
-    'gentle': [{ phase: 'Inhale', duration: 4000, scale: 1.32 }, { phase: 'Exhale', duration: 6000, scale: 1.0 }],
+    gentle: [{ phase: 'Inhale', duration: 4000, scale: 1.32 }, { phase: 'Exhale', duration: 6000, scale: 1.0 }],
     '4-4-6': [{ phase: 'Inhale', duration: 4000, scale: 1.35 }, { phase: 'Hold', duration: 4000, scale: 1.35 }, { phase: 'Exhale', duration: 6000, scale: 1.0 }],
-    'box': [{ phase: 'Inhale', duration: 4000, scale: 1.35 }, { phase: 'Hold', duration: 4000, scale: 1.35 }, { phase: 'Exhale', duration: 4000, scale: 1.0 }, { phase: 'Hold', duration: 4000, scale: 1.0 }]
+    box: [{ phase: 'Inhale', duration: 4000, scale: 1.35 }, { phase: 'Hold', duration: 4000, scale: 1.35 }, { phase: 'Exhale', duration: 4000, scale: 1.0 }, { phase: 'Hold', duration: 4000, scale: 1.0 }]
   };
-  const pattern = patterns[breathingType] || patterns['gentle'];
-  let idx = 0;
-  function runStep() {
+  const pat = patterns[breathingType] || patterns.gentle; let idx = 0;
+  function run() {
     if (!breathingRunning) return;
-    const step = pattern[idx % pattern.length];
-    phaseEl.textContent = step.phase;
-    circle.style.transitionDuration = step.duration + 'ms';
-    circle.style.transform = `scale(${step.scale})`;
-    let sec = Math.ceil(step.duration / 1000);
-    countEl.textContent = sec;
-    clearInterval(breathingCountInterval);
-    breathingCountInterval = setInterval(() => { sec--; if (sec > 0) countEl.textContent = sec; }, 1000);
-    breathingTimeout = setTimeout(() => { idx++; runStep(); }, step.duration);
+    const s = pat[idx % pat.length]; phaseEl.textContent = s.phase; window.AUREVIA_STATE.breathPhase = s.phase.toLowerCase();
+    circle.style.transitionDuration = s.duration + 'ms'; circle.style.transform = `scale(${s.scale})`;
+    let sec = Math.ceil(s.duration / 1000); countEl.textContent = sec;
+    clearInterval(breathingCountInterval); breathingCountInterval = setInterval(() => { sec--; if (sec > 0) countEl.textContent = sec; }, 1000);
+    breathingTimeout = setTimeout(() => { idx++; run(); }, s.duration);
   }
-  runStep();
+  run();
 }
 function stopBreathing() {
-  breathingRunning = false;
+  breathingRunning = false; window.AUREVIA_STATE.mode = 'browsing'; window.AUREVIA_STATE.breathPhase = 'idle';
   clearTimeout(breathingTimeout); clearInterval(breathingCountInterval);
-  const circle = document.getElementById('breath-circle');
-  circle.style.transitionDuration = '400ms'; circle.style.transform = 'scale(1)';
-  document.getElementById('breath-phase').textContent = 'Ready';
-  document.getElementById('breath-count').textContent = '';
-  document.getElementById('breath-start-btn').textContent = 'Start Breathing';
-  document.getElementById('breath-stop-btn').classList.add('hidden');
+  const c = document.getElementById('breath-circle'); c.classList.remove('breathing-active'); c.style.transform = 'scale(1)';
+  document.getElementById('breath-phase').textContent = 'Ready'; document.getElementById('breath-count').textContent = '';
+  document.getElementById('breath-start-btn').textContent = 'Start Breathing'; document.getElementById('breath-stop-btn').classList.add('hidden');
 }
-function completeGrounding() { document.getElementById('grounding-result').classList.remove('hidden'); }
 
-// MOOD CHECK-IN + SIMPLE TRENDS
-let selectedMood = null;
+// Mood + Emotional Atmosphere
+const MOOD_ATM = {
+  default: { n1: 'rgba(15, 36, 29, 0.72)', n2: 'rgba(18, 72, 68, 0.35)', glow: 'rgba(114, 230, 207, 0.08)' },
+  Calm: { n1: 'rgba(16, 62, 46, 0.75)', n2: 'rgba(52, 211, 153, 0.22)', glow: 'rgba(167, 243, 208, 0.14)' },
+  Good: { n1: 'rgba(24, 58, 36, 0.72)', n2: 'rgba(163, 230, 53, 0.18)', glow: 'rgba(190, 242, 100, 0.12)' },
+  Overthinking: { n1: 'rgba(12, 44, 52, 0.75)', n2: 'rgba(34, 211, 238, 0.22)', glow: 'rgba(103, 232, 249, 0.12)' },
+  Stressed: { n1: 'rgba(14, 42, 44, 0.78)', n2: 'rgba(45, 212, 191, 0.18)', glow: 'rgba(94, 234, 212, 0.10)' },
+  Low: { n1: 'rgba(12, 32, 54, 0.78)', n2: 'rgba(56, 189, 248, 0.20)', glow: 'rgba(125, 211, 252, 0.10)' }
+};
+let atmEnabled = localStorage.getItem('aurevia-atmosphere') !== 'off';
+function applyMoodAtmosphere(label = 'default', announce = false) {
+  const t = atmEnabled ? (MOOD_ATM[label] || MOOD_ATM.default) : MOOD_ATM.default;
+  window.AUREVIA_STATE.mood = atmEnabled ? label : 'default';
+  document.documentElement.style.setProperty('--atm-nebula-1', t.n1);
+  document.documentElement.style.setProperty('--atm-nebula-2', t.n2);
+  document.documentElement.style.setProperty('--atm-glow', t.glow);
+  if (announce) showToast(label === 'default' ? '🌿 Atmosphere reset to default' : `✨ Atmosphere: ${label} (visual only)`);
+}
+document.getElementById('atm-toggle').addEventListener('change', (e) => {
+  atmEnabled = e.target.checked; localStorage.setItem('aurevia-atmosphere', atmEnabled ? 'on' : 'off');
+  applyMoodAtmosphere(atmEnabled ? (selectedMood?.label || 'default') : 'default', true);
+});
+document.getElementById('atm-reset-btn').addEventListener('click', () => applyMoodAtmosphere('default', true));
+
 function selectMood(btn, emoji, label) {
-  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('border-calm-300', 'bg-calm-600/30'));
-  btn.classList.add('border-calm-300', 'bg-calm-600/30');
-  selectedMood = { emoji, label };
-  document.getElementById('mood-extra').classList.remove('hidden');
-  document.getElementById('mood-ai-tip').classList.add('hidden');
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('border-emerald-300', 'bg-emerald-800/40'));
+  btn.classList.add('border-emerald-300', 'bg-emerald-800/40');
+  selectedMood = { emoji, label }; document.getElementById('mood-extra').classList.remove('hidden');
+  applyMoodAtmosphere(label, true);
 }
 async function saveMood(withAI) {
   if (!selectedMood) return;
   const trigger = document.getElementById('mood-trigger').value.trim();
-  const entry = { ...selectedMood, trigger, time: new Date().toLocaleString() };
-  const history = JSON.parse(localStorage.getItem('aurevia-moods') || '[]');
-  history.unshift(entry);
-  localStorage.setItem('aurevia-moods', JSON.stringify(history.slice(0, 60)));
-  renderMoodHistory();
-  document.getElementById('mood-trigger').value = '';
+  const h = JSON.parse(localStorage.getItem('aurevia-moods') || '[]');
+  h.unshift({ ...selectedMood, trigger, time: new Date().toLocaleString() });
+  localStorage.setItem('aurevia-moods', JSON.stringify(h.slice(0, 60)));
+  renderMoodHistory(); document.getElementById('mood-trigger').value = '';
   if (!withAI) return;
-
-  const btn = document.getElementById('mood-save-btn');
-  const tipBox = document.getElementById('mood-ai-tip');
-  const tipText = document.getElementById('mood-ai-tip-text');
-  btn.textContent = 'Reflecting…'; btn.disabled = true;
+  const btn = document.getElementById('mood-save-btn'); btn.textContent = 'Reflecting…'; btn.disabled = true;
   try {
-    const r = await fetch(API + '/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: `Mood Check-In: Feeling ${selectedMood.label}. ${trigger ? 'Note: ' + trigger : ''} Give a brief, non-clinical 2-sentence reflection.`, sessionId: 'mood-' + Date.now(), language: currentLanguage })
-    });
-    const d = await r.json();
-    tipText.innerHTML = formatMarkdown(d.reply || 'Thank you for checking in with yourself today.');
-    tipBox.classList.remove('hidden');
-  } catch {
-    tipText.textContent = 'Thank you for checking in with yourself. Take one gentle breath.';
-    tipBox.classList.remove('hidden');
-  }
+    const r = await fetch(API + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: `Mood: ${selectedMood.label}. ${trigger} Give a calm 2-sentence reflection.`, sessionId: 'mood-' + Date.now(), language: currentLanguage }) });
+    const d = await r.json(); document.getElementById('mood-ai-tip-text').innerHTML = formatMarkdown(d.reply || 'Thank you for checking in.');
+    document.getElementById('mood-ai-tip').classList.remove('hidden');
+  } catch {}
   btn.textContent = 'Save & Get AI Reflection'; btn.disabled = false;
 }
 function renderMoodHistory() {
-  const container = document.getElementById('mood-history');
-  const history = JSON.parse(localStorage.getItem('aurevia-moods') || '[]');
-  const trendBox = document.getElementById('mood-trends-box');
-  const trendEl = document.getElementById('mood-trends');
-  if (!history.length) {
-    container.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">No check-ins yet.</p>';
-    trendBox.classList.add('hidden');
-    return;
-  }
-  const counts = {};
-  history.forEach(m => { counts[m.label] = (counts[m.label] || 0) + 1; });
-  trendBox.classList.remove('hidden');
-  trendEl.innerHTML = Object.entries(counts).map(([lbl, cnt]) => {
-    const pct = Math.round((cnt / history.length) * 100);
-    return `<div class="flex items-center gap-3 text-xs"><span class="w-24 text-slate-300">${lbl}</span><div class="flex-1 h-2 rounded-full bg-calm-900 overflow-hidden"><div class="h-full bg-calm-400" style="width:${pct}%"></div></div><span class="w-10 text-right text-slate-400">${cnt}x</span></div>`;
-  }).join('');
-
-  container.innerHTML = history.map((m, i) => `
-    <div class="flex items-center gap-3 p-3 rounded-lg bg-calm-900/50 border border-calm-400/15">
-      <span class="text-2xl">${m.emoji}</span>
-      <div class="flex-1 min-w-0">
-        <span class="text-sm font-medium text-cream">${m.label}</span>
-        ${m.trigger ? `<p class="text-xs text-slate-400 truncate">${escapeHtml(m.trigger)}</p>` : ''}
-        <p class="text-[11px] text-slate-500">${m.time}</p>
-      </div>
-      <button onclick="deleteMood(${i})" class="text-xs text-red-400/50 hover:text-red-400" aria-label="Delete mood entry">✕</button>
-    </div>`).join('');
+  const c = document.getElementById('mood-history'), h = JSON.parse(localStorage.getItem('aurevia-moods') || '[]');
+  if (!h.length) { c.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">No check-ins yet.</p>'; document.getElementById('mood-trends-box').classList.add('hidden'); return; }
+  const counts = {}; h.forEach(m => counts[m.label] = (counts[m.label] || 0) + 1);
+  document.getElementById('mood-trends-box').classList.remove('hidden');
+  document.getElementById('mood-trends').innerHTML = Object.entries(counts).map(([l, n]) => `<div class="flex items-center gap-3 text-xs"><span class="w-24 text-slate-300">${l}</span><div class="flex-1 h-2 rounded-full bg-calm-950 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${Math.round(n/h.length*100)}%"></div></div><span class="w-8 text-right text-slate-400">${n}x</span></div>`).join('');
+  c.innerHTML = h.map((m, i) => `<div class="flex items-center gap-3 p-3 rounded-lg bg-calm-950/60 border border-emerald-300/15"><span class="text-2xl">${m.emoji}</span><div class="flex-1"><span class="text-sm text-cream">${m.label}</span><p class="text-[11px] text-slate-500">${m.time}</p></div><button onclick="deleteMood(${i})" class="text-xs text-red-400/60">✕</button></div>`).join('');
 }
 function deleteMood(i) { const h = JSON.parse(localStorage.getItem('aurevia-moods') || '[]'); h.splice(i, 1); localStorage.setItem('aurevia-moods', JSON.stringify(h)); renderMoodHistory(); }
-function clearMoodHistory() { if (confirm('Clear all mood entries?')) { localStorage.removeItem('aurevia-moods'); renderMoodHistory(); } }
+function clearMoodHistory() { if (confirm('Clear all moods?')) { localStorage.removeItem('aurevia-moods'); renderMoodHistory(); } }
 
-// HABITS (EDIT, PAUSE, DELETE)
-function addHabit() {
-  const input = document.getElementById('habit-input');
-  const text = input.value.trim();
-  if (!text) return;
-  const habits = JSON.parse(localStorage.getItem('aurevia-habits') || '[]');
-  habits.push({ text, done: false, paused: false });
-  localStorage.setItem('aurevia-habits', JSON.stringify(habits));
-  input.value = ''; renderHabits();
-}
-function quickAddHabit(text) {
-  const habits = JSON.parse(localStorage.getItem('aurevia-habits') || '[]');
-  habits.push({ text, done: false, paused: false });
-  localStorage.setItem('aurevia-habits', JSON.stringify(habits));
-  renderHabits();
-}
-function toggleHabit(i) { const h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]'); if (!h[i].paused) { h[i].done = !h[i].done; localStorage.setItem('aurevia-habits', JSON.stringify(h)); renderHabits(); } }
-function pauseHabit(i) { const h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]'); h[i].paused = !h[i].paused; localStorage.setItem('aurevia-habits', JSON.stringify(h)); renderHabits(); }
-function editHabit(i) {
-  const h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]');
-  const next = prompt('Edit habit:', h[i].text);
-  if (next && next.trim()) { h[i].text = next.trim(); localStorage.setItem('aurevia-habits', JSON.stringify(h)); renderHabits(); }
-}
+// Habits
+function addHabit() { const el = document.getElementById('habit-input'); if (!el.value.trim()) return; quickAddHabit(el.value.trim()); el.value = ''; }
+function quickAddHabit(text) { const h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]'); h.push({ text, done: false }); localStorage.setItem('aurevia-habits', JSON.stringify(h)); renderHabits(); }
+function toggleHabit(i) { const h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]'); h[i].done = !h[i].done; localStorage.setItem('aurevia-habits', JSON.stringify(h)); renderHabits(); }
 function deleteHabit(i) { const h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]'); h.splice(i, 1); localStorage.setItem('aurevia-habits', JSON.stringify(h)); renderHabits(); }
 function renderHabits() {
-  const container = document.getElementById('habits-list');
-  const habits = JSON.parse(localStorage.getItem('aurevia-habits') || '[]');
-  const active = habits.filter(h => !h.paused);
-  const done = active.filter(h => h.done).length;
-  document.getElementById('habits-score').textContent = `${done}/${active.length} active done`;
-  if (!habits.length) { container.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">No habits yet. Add one small step above!</p>'; return; }
-  container.innerHTML = habits.map((h, i) => `
-    <div class="flex items-center gap-3 p-3 rounded-lg bg-calm-900/50 border border-calm-400/15 ${h.paused ? 'opacity-50' : ''}">
-      <button onclick="toggleHabit(${i})" class="w-6 h-6 rounded-md border ${h.done ? 'bg-calm-500 border-calm-400' : 'border-calm-400/30'} flex items-center justify-center transition">
-        ${h.done ? '<span class="text-xs text-white">✓</span>' : ''}
-      </button>
-      <span class="flex-1 text-sm ${h.done ? 'line-through text-slate-500' : 'text-cream'}">${escapeHtml(h.text)} ${h.paused ? '<span class="text-[10px] text-amber-300">(Paused)</span>' : ''}</span>
-      <button onclick="editHabit(${i})" class="text-xs text-slate-400 hover:text-calm-300" title="Edit">✏️</button>
-      <button onclick="pauseHabit(${i})" class="text-xs text-slate-400 hover:text-amber-300" title="Pause/Resume">${h.paused ? '▶' : '⏸'}</button>
-      <button onclick="deleteHabit(${i})" class="text-xs text-red-400/50 hover:text-red-400" title="Delete">✕</button>
-    </div>`).join('');
+  const c = document.getElementById('habits-list'), h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]');
+  const done = h.filter(x => x.done).length;
+  document.getElementById('habits-score').textContent = `${done}/${h.length} done`;
+  const arc = document.getElementById('habit-ring-arc');
+  if (arc) arc.style.strokeDashoffset = 56.5 * (1 - (h.length ? done / h.length : 0));
+  c.innerHTML = h.length ? h.map((x, i) => `<div class="flex items-center gap-3 p-3 rounded-lg bg-calm-950/60 border border-emerald-300/15"><button onclick="toggleHabit(${i})" class="w-6 h-6 rounded-md border ${x.done ? 'bg-emerald-500 border-emerald-400' : 'border-emerald-300/30'} flex items-center justify-center">${x.done ? '✓' : ''}</button><span class="flex-1 text-sm ${x.done ? 'line-through text-slate-500' : 'text-cream'}">${escapeHtml(x.text)}</span><button onclick="deleteHabit(${i})" class="text-xs text-red-400/60">✕</button></div>`).join('') : '<p class="text-sm text-slate-500 text-center py-4">No habits yet.</p>';
 }
-
-// DATA EXPORT & FULL LOCAL DELETE
 function exportLocalData() {
-  const data = {
-    app: 'AUREVIA',
-    exportedAt: new Date().toISOString(),
-    conversations: JSON.parse(localStorage.getItem('aurevia-convs') || '[]'),
-    moods: JSON.parse(localStorage.getItem('aurevia-moods') || '[]'),
-    habits: JSON.parse(localStorage.getItem('aurevia-habits') || '[]')
-  };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'aurevia-my-data.json';
-  a.click();
+  const blob = new Blob([JSON.stringify({ app: 'AUREVIA', conversations: JSON.parse(localStorage.getItem('aurevia-convs') || '[]'), moods: JSON.parse(localStorage.getItem('aurevia-moods') || '[]'), habits: JSON.parse(localStorage.getItem('aurevia-habits') || '[]') }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'aurevia-my-data.json'; a.click();
+  showToast('🔒 Local data exported safely');
 }
-function deleteAllLocalData() {
-  if (!confirm('Permanently delete all local chats, moods, habits, and feedback from this browser?')) return;
-  ['aurevia-convs', 'aurevia-moods', 'aurevia-habits', 'aurevia-reports'].forEach(k => localStorage.removeItem(k));
-  loadConversations(); renderMoodHistory(); renderHabits();
-  alert('All local AUREVIA data has been deleted from this browser.');
-}
+function deleteAllLocalData() { if (!confirm('Delete all local data?')) return; ['aurevia-convs', 'aurevia-moods', 'aurevia-habits'].forEach(k => localStorage.removeItem(k)); loadConversations(); renderMoodHistory(); renderHabits(); showToast('All local data deleted'); }
 
-(function init() {
-  if (localStorage.getItem('aurevia-theme') === 'light') document.documentElement.classList.remove('dark');
-  loadConversations();
-  checkAiStatus();
-  setInterval(checkAiStatus, 30000);
-})();
-</script>
-
-<!-- UNFILTERED MODE — OCEAN RIPPLE ENGINE -->
-<style>
-  .unfiltered-leaf-btn {
-    position: fixed; right: 20px; bottom: 24px; z-index: 40; width: 54px; height: 54px;
-    border-radius: 6px 26px 26px 26px;
-    background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(15, 23, 42, 0.95));
-    border: 1px solid rgba(103, 232, 249, 0.45);
-    box-shadow: 0 8px 28px rgba(6, 182, 212, 0.35), inset 0 0 14px rgba(56, 189, 248, 0.25);
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
-    transition: transform 0.25s ease, box-shadow 0.25s ease; backdrop-filter: blur(10px);
-  }
-  .unfiltered-leaf-btn:hover { transform: translateY(-3px) scale(1.06); }
-  .unfiltered-leaf-tooltip {
-    position: absolute; right: 64px; white-space: nowrap; background: rgba(2, 6, 23, 0.92); color: #a5f3fc;
-    border: 1px solid rgba(34, 211, 238, 0.3); padding: 5px 10px; border-radius: 8px;
-    font-size: 11px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
-  }
-  .unfiltered-leaf-btn:hover .unfiltered-leaf-tooltip { opacity: 1; }
-  #unfiltered-modal { background: radial-gradient(circle at 50% 45%, #071936 0%, #030b1c 58%, #01040d 100%); }
-  #ocean-ripple-canvas { width: 100%; max-width: 520px; height: 300px; display: block; touch-action: none; }
-</style>
-
-<button onclick="openUnfilteredMode()" class="unfiltered-leaf-btn" aria-label="Open Unfiltered Mode Live Voice" title="Unfiltered Mode">
-  <span class="unfiltered-leaf-tooltip">Unfiltered Mode</span>
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8.5 5.6C7.6 5.05 6.5 5.7 6.5 6.75V17.25C6.5 18.3 7.6 18.95 8.5 18.4L17.6 13.15C18.5 12.63 18.5 11.37 17.6 10.85L8.5 5.6Z" fill="url(#leafTriGrad)" stroke="#cffafe" stroke-width="1.2"/><defs><linearGradient id="leafTriGrad" x1="6" y1="5" x2="19" y2="19" gradientUnits="userSpaceOnUse"><stop stop-color="#67e8f9"/><stop offset="0.6" stop-color="#38bdf8"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs></svg>
-</button>
-
-<div id="unfiltered-modal" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-between p-5 sm:p-8 text-center">
-  <div class="w-full max-w-xl flex items-center justify-between">
-    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-400/25">
-      <span id="unfiltered-state-dot" class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
-      <span class="text-xs font-semibold tracking-wide text-cyan-200">AUREVIA • Unfiltered Mode</span>
-    </div>
-    <button onclick="closeUnfilteredMode()" class="px-3.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/60 text-slate-300 text-xs transition">✕ Exit</button>
-  </div>
-  <div class="w-full flex flex-col items-center justify-center my-auto gap-3">
-    <canvas id="ocean-ripple-canvas" aria-label="Ocean Ripple Voice Visualizer"></canvas>
-    <div class="max-w-md px-2">
-      <p id="unfiltered-status" class="text-cyan-300 font-medium text-base tracking-wide">Idle — Ready when you are</p>
-      <p id="unfiltered-transcript" class="text-slate-400 text-sm mt-2 min-h-[44px] leading-relaxed"></p>
-    </div>
-  </div>
-  <div class="flex items-center gap-3 pb-2">
-    <button onclick="toggleUnfilteredMic()" id="unfiltered-mic-btn" class="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-semibold text-sm shadow-lg transition">🎙️ Speak</button>
-    <button onclick="pauseUnfilteredMode()" class="px-4 py-3 rounded-full bg-slate-900/80 border border-slate-700/60 text-slate-300 text-sm transition">⏸ Pause</button>
-  </div>
-</div>
-
-<script>
+// ── NEURAL TYPOGRAPHY ENGINE (Hero Letters + Words + Rotating Subtitles + Scroll) ──
 (() => {
-  const UNFILTERED_API = 'https://darshils-ai.onrender.com/api/chat';
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let modalOpen = false, voiceState = 'idle', recognition = null, history = [];
-  let audioCtx = null, analyser = null, micStream = null, freqData = null;
-  let targetAmp = 0, smoothAmp = 0, speechPulse = 0, canvas, ctx, width = 520, height = 300, dpr = 1, rafId = null, lastTime = 0, elapsed = 0, rings = [], particles = [], spawnTimer = 0;
+  const brandEl = document.getElementById('hero-brand');
+  if (brandEl) {
+    brandEl.innerHTML = 'AUREVIA'.split('').map((ch, i) => `<span class="hero-letter" style="animation-delay:${i * 95}ms">${ch}</span>`).join('');
+  }
+  const tagEl = document.getElementById('hero-tagline');
+  if (tagEl) {
+    const words = 'Untangle Your Mind, One Calm Step at a Time.'.split(' ');
+    tagEl.innerHTML = words.map((w, i) => `<span class="hero-word" style="animation-delay:${550 + i * 75}ms">${w}</span>`).join('');
+  }
+  const subs = document.querySelectorAll('.subtitle-item');
+  if (subs.length > 1) {
+    let idx = 0;
+    setInterval(() => {
+      subs[idx].classList.remove('active'); subs[idx].classList.add('exit');
+      const prev = idx; setTimeout(() => subs[prev].classList.remove('exit'), 650);
+      idx = (idx + 1) % subs.length;
+      subs[idx].classList.add('active');
+    }, 3400);
+  }
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('revealed'); obs.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal-on-scroll').forEach(el => obs.observe(el));
+})();
 
-  function initParticles() { particles = Array.from({ length: 30 }, () => ({ x: Math.random(), y: Math.random(), r: 0.7 + Math.random() * 1.5, vx: (Math.random() - 0.5) * 0.008, vy: -0.004 - Math.random() * 0.01, alpha: 0.15 + Math.random() * 0.45, phase: Math.random() * Math.PI * 2, hue: Math.random() > 0.75 ? '168, 85, 247' : '103, 232, 249' })); }
-  function resizeCanvas() { if (!canvas) return; const rect = canvas.getBoundingClientRect(); width = rect.width || 520; height = rect.height || 300; dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-  function spawnRing(r0 = 10, boost = 0) { rings.push({ radius: r0, maxRadius: Math.min(width * 0.48, 245), speed: voiceState === 'speaking' ? 48 + boost * 32 : 28 + boost * 20, lineWidth: 1.1 + boost * 1.4, opacity: 0.85, wobbleFreq: 3 + Math.floor(Math.random() * 3), wobbleAmp: 1.2 + boost * 3, phase: Math.random() * Math.PI * 2, purpleMix: voiceState === 'thinking' ? 0.55 : voiceState === 'speaking' ? 0.42 : 0.15 }); }
+// ── HOLOGRAPHIC NEURAL BRAIN CURSOR (Desktop Only) ──
+(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.matchMedia('(pointer: coarse)').matches) return;
+  document.body.classList.add('neural-cursor-on');
+  const brain = document.getElementById('neural-cursor-brain');
+  const ring = document.getElementById('neural-cursor-ring');
+  let mx = window.innerWidth / 2, my = window.innerHeight / 2, rx = mx, ry = my, lastTrail = 0;
+
+  window.addEventListener('mousemove', (e) => {
+    mx = e.clientX; my = e.clientY;
+    brain.style.left = mx + 'px'; brain.style.top = my + 'px';
+    const now = performance.now();
+    if (now - lastTrail > 45) {
+      lastTrail = now;
+      const dot = document.createElement('div');
+      dot.className = 'cursor-trail-dot';
+      dot.style.left = (mx + (Math.random() - 0.5) * 10) + 'px';
+      dot.style.top = (my + (Math.random() - 0.5) * 10) + 'px';
+      document.body.appendChild(dot);
+      setTimeout(() => dot.remove(), 650);
+    }
+  }, { passive: true });
+
+  window.addEventListener('mousedown', (e) => {
+    const p = document.createElement('div');
+    p.className = 'cursor-click-pulse';
+    p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 560);
+  });
+
+  document.addEventListener('mouseover', (e) => {
+    const hoverable = e.target.closest('button, a, input, textarea, select, [role="button"], .cursor-pointer, h1, h2');
+    ring.classList.toggle('is-hover', !!hoverable);
+    brain.classList.toggle('is-hover', !!hoverable);
+  });
+
+  function followRing() {
+    rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16;
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    requestAnimationFrame(followRing);
+  }
+  followRing();
+})();
+
+// ── THREE.JS: THE CONSCIOUSNESS UNIVERSE (Cosmic + Concentrated Neural Clusters + Liquid Waves) ──
+(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof THREE === 'undefined') return;
+  const canvas = document.getElementById('consciousness-canvas');
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isMobile, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.z = 16;
+
+  // 1. COSMIC ATMOSPHERE (Distant Stars + Drifting Dust)
+  const starCount = isMobile ? 220 : 520;
+  const starPos = new Float32Array(starCount * 3);
+  const starCol = new Float32Array(starCount * 3);
+  const c1 = new THREE.Color('#72E6CF'), c2 = new THREE.Color('#A7F3D0'), c3 = new THREE.Color('#C4D67E');
+  for (let i = 0; i < starCount; i++) {
+    starPos[i * 3] = (Math.random() - 0.5) * 48;
+    starPos[i * 3 + 1] = (Math.random() - 0.5) * 32;
+    starPos[i * 3 + 2] = -6 - Math.random() * 22;
+    const col = i % 7 === 0 ? c3 : i % 2 === 0 ? c1 : c2;
+    starCol[i * 3] = col.r; starCol[i * 3 + 1] = col.g; starCol[i * 3 + 2] = col.b;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: isMobile ? 0.14 : 0.11, vertexColors: true, transparent: true, opacity: 0.72 }));
+  scene.add(stars);
+
+  // 2. NEURAL UNIVERSE (2 Concentrated Clusters — Left-Top & Right-Bottom, Not Full-Screen Net)
+  const neuralGroup = new THREE.Group();
+  const clusters = [{ cx: -7.5, cy: 3.2, cz: -2 }, { cx: 7.8, cy: -2.6, cz: -3 }];
+  const nodePts = [];
+  clusters.forEach(cl => {
+    const cnt = isMobile ? 10 : 18;
+    for (let i = 0; i < cnt; i++) {
+      nodePts.push(new THREE.Vector3(cl.cx + (Math.random() - 0.5) * 6.5, cl.cy + (Math.random() - 0.5) * 5.2, cl.cz + (Math.random() - 0.5) * 3));
+    }
+  });
+  const nGeo = new THREE.BufferGeometry().setFromPoints(nodePts);
+  const nMat = new THREE.PointsMaterial({ color: 0x72E6CF, size: 0.22, transparent: true, opacity: 0.85 });
+  neuralGroup.add(new THREE.Points(nGeo, nMat));
+
+  const lineVerts = [];
+  for (let i = 0; i < nodePts.length; i++) {
+    for (let j = i + 1; j < nodePts.length; j++) {
+      if (nodePts[i].distanceTo(nodePts[j]) < 3.4) {
+        lineVerts.push(nodePts[i].x, nodePts[i].y, nodePts[i].z, nodePts[j].x, nodePts[j].y, nodePts[j].z);
+      }
+    }
+  }
+  const lGeo = new THREE.BufferGeometry();
+  lGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
+  const lMat = new THREE.LineBasicMaterial({ color: 0x72E6CF, transparent: true, opacity: 0.22 });
+  neuralGroup.add(new THREE.LineSegments(lGeo, lMat));
+  scene.add(neuralGroup);
+
+  // 3. LIQUID CONSCIOUSNESS (Flowing Translucent Emerald Wave Ribbon)
+  const waveGeo = new THREE.PlaneGeometry(36, 16, isMobile ? 28 : 54, isMobile ? 16 : 26);
+  const waveMat = new THREE.MeshBasicMaterial({ color: 0x1e6b58, wireframe: true, transparent: true, opacity: 0.16 });
+  const liquidWave = new THREE.Mesh(waveGeo, waveMat);
+  liquidWave.rotation.x = -Math.PI / 2.6;
+  liquidWave.position.set(0, -4.5, -2);
+  scene.add(liquidWave);
+
+  let mouseX = 0, mouseY = 0, hidden = false, t = 0;
+  window.addEventListener('mousemove', (e) => { mouseX = (e.clientX / window.innerWidth - 0.5) * 2; mouseY = (e.clientY / window.innerHeight - 0.5) * 2; }, { passive: true });
+  document.addEventListener('visibilitychange', () => { hidden = document.hidden; });
+  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (hidden) return;
+    const isTyping = Date.now() < window.AUREVIA_STATE.typingUntil;
+    const isThinking = window.AUREVIA_STATE.mode === 'thinking';
+    const isBreathing = window.AUREVIA_STATE.mode === 'breathing';
+
+    const speed = isThinking ? 0.022 : isTyping ? 0.0025 : 0.007;
+    t += speed;
+
+    // Parallax
+    camera.position.x += (mouseX * 1.1 - camera.position.x) * 0.03;
+    camera.position.y += (-mouseY * 0.7 - camera.position.y) * 0.03;
+    camera.lookAt(0, 0, -3);
+
+    stars.rotation.y = t * 0.08;
+    neuralGroup.rotation.y = Math.sin(t * 0.4) * 0.08;
+    lMat.opacity = isThinking ? 0.48 + Math.sin(t * 6) * 0.18 : isTyping ? 0.10 : 0.22;
+    nMat.size = isThinking ? 0.30 : 0.22;
+
+    // Liquid wave deformation + Breathing sync
+    const pos = waveGeo.attributes.position;
+    const breathAmp = isBreathing ? (window.AUREVIA_STATE.breathPhase === 'inhale' ? 1.45 : 0.65) : 1.0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      pos.setZ(i, (Math.sin(x * 0.25 + t * 1.4) + Math.cos(y * 0.35 + t)) * 0.65 * breathAmp);
+    }
+    pos.needsUpdate = true;
+    waveMat.opacity = isThinking ? 0.24 : isBreathing ? 0.26 : 0.16;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ── UNFILTERED MODE VOICE ENGINE (MOBILE FIXED) ──
+(() => {
+  const UNFILTERED_API = API + '/api/chat';
+  let modalOpen = false, voiceState = 'idle', recognition = null, history = [], canvas, ctx, width = 520, height = 300, rafId = null, rings = [], spawnTimer = 0, lastTime = 0;
   function setOceanVoiceState(s, txt) { voiceState = s; const el = document.getElementById('unfiltered-status'); if (el && txt) el.textContent = txt; }
-  async function startMicAnalyser() { if (micStream) return; try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); const AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC(); const src = audioCtx.createMediaStreamSource(micStream); analyser = audioCtx.createAnalyser(); analyser.fftSize = 256; src.connect(analyser); freqData = new Uint8Array(analyser.frequencyBinCount); } catch { analyser = null; } }
-  function stopMicAnalyser() { if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; } if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; } analyser = null; }
-
   function renderFrame(ts) {
     if (!modalOpen) return;
-    const dt = lastTime ? Math.min(0.05, (ts - lastTime) / 1000) : 0.016; lastTime = ts; elapsed += prefersReducedMotion ? dt * 0.25 : dt;
-    if (voiceState === 'listening' && analyser && freqData) { analyser.getByteFrequencyData(freqData); let s = 0; for (let i = 2; i < 48; i++) s += freqData[i]; targetAmp = Math.min(1, (s / (46 * 255)) * 2.4); }
-    else if (voiceState === 'speaking') { speechPulse = Math.max(0, speechPulse - dt * 2.2); targetAmp = Math.min(1, 0.3 + 0.2 * Math.sin(elapsed * 5) + speechPulse * 0.5); }
-    else targetAmp = voiceState === 'thinking' ? 0.3 : 0.05;
-    smoothAmp += (targetAmp - smoothAmp) * Math.min(1, dt * 7);
-
-    const cx = width / 2, cy = height * 0.54, pY = 0.34;
+    const dt = lastTime ? Math.min(0.05, (ts - lastTime) / 1000) : 0.016; lastTime = ts;
     ctx.clearRect(0, 0, width, height);
-    spawnTimer += dt; if (spawnTimer >= 0.65 && rings.length < 10) { spawnTimer = 0; spawnRing(8, smoothAmp); }
+    spawnTimer += dt; if (spawnTimer >= 0.6 && rings.length < 9) { spawnTimer = 0; rings.push({ r: 10, max: 220, spd: voiceState === 'speaking' ? 60 : 34 }); }
     for (let i = rings.length - 1; i >= 0; i--) {
-      const r = rings[i]; r.radius += r.speed * (1 + smoothAmp * 0.7) * dt;
-      if (r.radius >= r.maxRadius) { rings.splice(i, 1); continue; }
-      const prog = r.radius / r.maxRadius, alpha = Math.max(0, Math.sin(Math.min(1, prog) * Math.PI) * (1 - prog * 0.65) * r.opacity);
-      ctx.beginPath(); ctx.ellipse(cx, cy, r.radius, r.radius * pY, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(3)})`; ctx.lineWidth = r.lineWidth; ctx.stroke();
+      const r = rings[i]; r.r += r.spd * dt; if (r.r >= r.max) { rings.splice(i, 1); continue; }
+      const a = Math.sin((r.r / r.max) * Math.PI) * 0.8;
+      ctx.beginPath(); ctx.ellipse(width / 2, height * 0.54, r.r, r.r * 0.35, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(114, 230, 207, ${a.toFixed(2)})`; ctx.lineWidth = 1.6; ctx.stroke();
     }
     rafId = requestAnimationFrame(renderFrame);
   }
-
   function speakReply(text) {
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text.replace(/[*#_`~]/g, ''));
-    utter.lang = 'en-IN'; utter.rate = 0.92;
-    utter.onstart = () => { speechPulse = 0.8; setOceanVoiceState('speaking', 'AUREVIA Speaking...'); };
-    utter.onend = () => { speechPulse = 0; if (modalOpen && voiceState !== 'paused') startListening(); };
-    window.speechSynthesis.speak(utter);
+    const u = new SpeechSynthesisUtterance(text.replace(/[*#_`~]/g, '')); u.lang = 'en-IN'; u.rate = 0.94;
+    u.onstart = () => setOceanVoiceState('speaking', 'AUREVIA Speaking...');
+    u.onend = () => { if (modalOpen && voiceState !== 'paused') startListening(); };
+    window.speechSynthesis.speak(u);
   }
-
-  async function startListening() {
+  function startListening() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { setOceanVoiceState('idle', 'Voice ke liye Chrome browser use karein'); return; }
+    if (!SR) { setOceanVoiceState('idle', 'Chrome browser use karein'); return; }
     if (recognition) { try { recognition.abort(); } catch {} }
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (!isMobile) await startMicAnalyser();
     recognition = new SR(); recognition.lang = 'en-IN';
     setOceanVoiceState('listening', 'Listening... aaram se baat bolo');
     recognition.onresult = async (e) => {
       const userText = e.results[0][0].transcript;
       document.getElementById('unfiltered-transcript').textContent = `"${userText}"`;
-      if (isCrisisMessage(userText)) {
-        const msg = 'Your safety matters. Please call 112 or Tele-MANAS 14416 right now.';
-        document.getElementById('unfiltered-transcript').textContent = msg;
-        speakReply(msg); return;
-      }
+      if (isCrisisMessage(userText)) { const m = 'Your safety matters. Please call 112 or Tele-MANAS 14416 right now.'; document.getElementById('unfiltered-transcript').textContent = m; speakReply(m); return; }
       setOceanVoiceState('thinking', 'Reflecting...');
       try {
         history.push({ role: 'user', content: userText });
         const res = await fetch(UNFILTERED_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: userText, history: history.slice(-6) }) });
-        const data = await res.json();
-        const reply = data.reply || 'Main sun raha hoon, ek baar phir bolo.';
-        history.push({ role: 'assistant', content: reply });
-        document.getElementById('unfiltered-transcript').textContent = reply;
+        const d = await res.json(); const reply = d.reply || 'Main sun raha hoon, ek baar phir bolo.';
+        history.push({ role: 'assistant', content: reply }); document.getElementById('unfiltered-transcript').textContent = reply;
         if (modalOpen) speakReply(reply);
-      } catch { if (modalOpen) setOceanVoiceState('idle', 'Network issue — Tap Speak again'); }
+      } catch { if (modalOpen) setOceanVoiceState('idle', 'Network issue — Tap Speak'); }
     };
-    recognition.onerror = (e) => {
-      if (modalOpen) setOceanVoiceState('idle', 'Mic error (' + e.error + ') — Tap Speak');
-    };
+    recognition.onerror = (e) => { if (modalOpen) setOceanVoiceState('idle', 'Mic error (' + e.error + ') — Tap Speak'); };
     try { recognition.start(); } catch {}
   }
-
-  window.openUnfilteredMode = function () { modalOpen = true; document.getElementById('unfiltered-modal').classList.remove('hidden'); canvas = document.getElementById('ocean-ripple-canvas'); ctx = canvas.getContext('2d'); resizeCanvas(); window.addEventListener('resize', resizeCanvas); rings = []; initParticles(); lastTime = 0; rafId = requestAnimationFrame(renderFrame); startListening(); };
-  window.toggleUnfilteredMic = function () { window.speechSynthesis.cancel(); startListening(); };
-  window.pauseUnfilteredMode = function () { window.speechSynthesis.cancel(); if (recognition) { try { recognition.abort(); } catch {} } setOceanVoiceState('paused', 'Paused — Tap Speak anytime'); };
-  window.closeUnfilteredMode = function () { modalOpen = false; window.speechSynthesis.cancel(); if (recognition) { try { recognition.abort(); } catch {} } stopMicAnalyser(); if (rafId) cancelAnimationFrame(rafId); window.removeEventListener('resize', resizeCanvas); document.getElementById('unfiltered-modal').classList.add('hidden'); };
+  window.openUnfilteredMode = () => { modalOpen = true; document.getElementById('unfiltered-modal').classList.remove('hidden'); canvas = document.getElementById('ocean-ripple-canvas'); ctx = canvas.getContext('2d'); canvas.width = 520; canvas.height = 300; rings = []; lastTime = 0; rafId = requestAnimationFrame(renderFrame); startListening(); };
+  window.toggleUnfilteredMic = () => { window.speechSynthesis.cancel(); startListening(); };
+  window.pauseUnfilteredMode = () => { window.speechSynthesis.cancel(); if (recognition) try { recognition.abort(); } catch {} setOceanVoiceState('paused', 'Paused'); };
+  window.closeUnfilteredMode = () => { modalOpen = false; window.speechSynthesis.cancel(); if (recognition) try { recognition.abort(); } catch {} cancelAnimationFrame(rafId); document.getElementById('unfiltered-modal').classList.add('hidden'); };
 })();
-</script>
 
-<!-- EVERYTHING IS FREQUENCY — WEB AUDIO ENGINE -->
-<script>
+// ── EVERYTHING IS FREQUENCY (WEB AUDIO ENGINE) ──
 (() => {
   const FREQ_DATA = [
-    { id: 'overthinking', emoji: '🤯', title: 'Overthinking', tag: 'Racing thoughts', hzLabel: '10 Hz Alpha', base: 200, beat: 10, mins: 10, desc: 'Slows racing thought loops into calm mental clarity.' },
-    { id: 'anger', emoji: '😡', title: 'Anger', tag: 'Frustration & heat', hzLabel: '6 Hz Theta • 396 Hz', base: 396, beat: 6, mins: 8, desc: 'Cools emotional intensity and restores inner balance.' },
-    { id: 'study', emoji: '🎯', title: 'Study Focus', tag: 'Exams & deep work', hzLabel: '40 Hz Gamma', base: 220, beat: 40, mins: 15, desc: 'Boosts alertness, memory retention, and sharp focus.' },
-    { id: 'anxiety', emoji: '😰', title: 'Anxiety', tag: 'Restless or panic', hzLabel: '4.5 Hz Theta • 432 Hz', base: 432, beat: 4.5, mins: 10, desc: 'Grounds an anxious nervous system quickly.' },
-    { id: 'procrastination', emoji: '🦥', title: 'Procrastination', tag: 'Stuck & lazy', hzLabel: '18 Hz Beta', base: 210, beat: 18, mins: 10, desc: 'Activates mental energy to start your task.' },
-    { id: 'low', emoji: '😔', title: 'Low Mood', tag: 'Sad or lonely', hzLabel: '528 Hz • 8 Hz Alpha', base: 528, beat: 8, mins: 10, desc: 'Brings gentle lightness and soothing relaxation.' },
-    { id: 'sleep', emoji: '😴', title: 'Deep Sleep', tag: 'Night insomnia', hzLabel: '2 Hz Delta', base: 140, beat: 2, mins: 20, desc: 'Prepares your brain for deep, uninterrupted sleep.' },
-    { id: 'fatigue', emoji: '🔋', title: 'Mental Fatigue', tag: 'Brain drained', hzLabel: '12 Hz Low Beta', base: 200, beat: 12, mins: 8, desc: 'Quick power-reset without needing a nap.' },
-    { id: 'creativity', emoji: '💡', title: 'Creativity', tag: 'Fresh ideas', hzLabel: '7.83 Hz Schumann', base: 180, beat: 7.83, mins: 15, desc: 'Opens calm creative flow and lateral thinking.' },
-    { id: 'meditation', emoji: '🧘', title: 'Meditation', tag: 'Inner stillness', hzLabel: '5 Hz Theta', base: 174, beat: 5, mins: 15, desc: 'Deepens mindfulness and quiet awareness.' },
-    { id: 'doubt', emoji: '🛡️', title: 'Self-Doubt', tag: 'Fear & insecurity', hzLabel: '396 Hz • 10 Hz Alpha', base: 396, beat: 10, mins: 10, desc: 'Releases fear loops and builds steady confidence.' },
-    { id: 'unwind', emoji: '🌆', title: 'Unwind', tag: 'End-of-day stress', hzLabel: '8 Hz Alpha', base: 190, beat: 8, mins: 10, desc: 'Melts away daily study or work stress.' }
+    { id: 'overthinking', emoji: '🤯', title: 'Overthinking', tag: 'Racing thoughts', hzLabel: '10 Hz Alpha', base: 200, beat: 10, mins: 10, desc: 'Slows racing thought loops into calm clarity.' },
+    { id: 'anger', emoji: '😡', title: 'Anger', tag: 'Frustration', hzLabel: '6 Hz Theta • 396 Hz', base: 396, beat: 6, mins: 8, desc: 'Cools emotional intensity.' },
+    { id: 'study', emoji: '🎯', title: 'Study Focus', tag: 'Exams & work', hzLabel: '40 Hz Gamma', base: 220, beat: 40, mins: 15, desc: 'Boosts sharp focus & retention.' },
+    { id: 'anxiety', emoji: '😰', title: 'Anxiety', tag: 'Restless', hzLabel: '4.5 Hz Theta • 432 Hz', base: 432, beat: 4.5, mins: 10, desc: 'Grounds an anxious nervous system.' },
+    { id: 'procrastination', emoji: '🦥', title: 'Procrastination', tag: 'Stuck', hzLabel: '18 Hz Beta', base: 210, beat: 18, mins: 10, desc: 'Activates mental energy to start.' },
+    { id: 'low', emoji: '😔', title: 'Low Mood', tag: 'Sad or lonely', hzLabel: '528 Hz • 8 Hz Alpha', base: 528, beat: 8, mins: 10, desc: 'Brings gentle soothing lightness.' },
+    { id: 'sleep', emoji: '😴', title: 'Deep Sleep', tag: 'Night', hzLabel: '2 Hz Delta', base: 140, beat: 2, mins: 20, desc: 'Prepares your brain for deep sleep.' },
+    { id: 'fatigue', emoji: '🔋', title: 'Mental Fatigue', tag: 'Drained', hzLabel: '12 Hz Low Beta', base: 200, beat: 12, mins: 8, desc: 'Quick mental reset.' },
+    { id: 'creativity', emoji: '💡', title: 'Creativity', tag: 'Fresh ideas', hzLabel: '7.83 Hz Schumann', base: 180, beat: 7.83, mins: 15, desc: 'Opens calm creative flow.' },
+    { id: 'meditation', emoji: '🧘', title: 'Meditation', tag: 'Stillness', hzLabel: '5 Hz Theta', base: 174, beat: 5, mins: 15, desc: 'Deepens quiet awareness.' },
+    { id: 'doubt', emoji: '🛡️', title: 'Self-Doubt', tag: 'Insecurity', hzLabel: '396 Hz • 10 Hz Alpha', base: 396, beat: 10, mins: 10, desc: 'Builds steady confidence.' },
+    { id: 'unwind', emoji: '🌆', title: 'Unwind', tag: 'Daily stress', hzLabel: '8 Hz Alpha', base: 190, beat: 8, mins: 10, desc: 'Melts away daily stress.' }
   ];
+  let fCtx = null, oscL = null, oscR = null, masterGain = null, ambNode = null, ambGain = null, activeItem = null, isPlaying = false, remainingSec = 600, timerInt = null, waveRaf = null, wavePhase = 0;
+  document.getElementById('freq-cards-grid').innerHTML = FREQ_DATA.map(f => `<div id="fcard-${f.id}" class="freq-card-wrap cursor-pointer" onclick="this.classList.toggle('flipped')"><div class="freq-card-inner"><div class="freq-face glass p-4 flex flex-col items-center justify-center text-center"><span class="text-3xl mb-2">${f.emoji}</span><h4 class="font-medium text-sm text-cream">${f.title}</h4><p class="text-[11px] text-slate-400">${f.tag}</p></div><div class="freq-face freq-back p-3.5 flex flex-col justify-between text-center"><div><span class="text-[11px] font-semibold text-cyan-300">${f.hzLabel}</span><p class="text-[11px] text-slate-200 mt-1">${f.desc}</p></div><div class="flex items-center justify-between pt-2 border-t border-cyan-400/20"><span class="text-[10px] text-slate-400">⏱ ${f.mins}m</span><button onclick="event.stopPropagation(); playFrequency('${f.id}')" class="px-3 py-1 bg-cyan-400 text-slate-950 rounded-lg text-[11px] font-bold">▶ Play</button></div></div></div></div>`).join('');
 
-  let fCtx = null, oscL = null, oscR = null, masterGain = null, ambNode = null, ambGain = null;
-  let activeItem = null, isPlaying = false, remainingSec = 600, timerInt = null, waveRaf = null, wavePhase = 0;
-
-  function renderFreqCards() {
-    const grid = document.getElementById('freq-cards-grid');
-    if (!grid) return;
-    grid.innerHTML = FREQ_DATA.map(f => `
-      <div id="fcard-${f.id}" class="freq-card-wrap cursor-pointer" onclick="this.classList.toggle('flipped')">
-        <div class="freq-card-inner">
-          <div class="freq-face glass p-4 flex flex-col items-center justify-center text-center hover:border-cyan-400/40 transition">
-            <span class="text-3xl mb-2">${f.emoji}</span>
-            <h4 class="font-semibold text-sm text-cream">${f.title}</h4>
-            <p class="text-[11px] text-slate-400 mt-0.5">${f.tag}</p>
-            <span class="text-[10px] text-cyan-300/80 mt-2">Tap to flip ↻</span>
-          </div>
-          <div class="freq-face freq-back p-3.5 flex flex-col justify-between text-center">
-            <div>
-              <span class="text-[11px] font-bold text-cyan-300">${f.hzLabel}</span>
-              <p class="text-[11px] text-slate-200 mt-1 leading-snug">${f.desc}</p>
-            </div>
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-cyan-400/20">
-              <span class="text-[10px] text-slate-400">⏱ ${f.mins} min</span>
-              <button onclick="event.stopPropagation(); playFrequency('${f.id}')" class="px-3 py-1 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-lg text-[11px] font-bold transition">▶ Play</button>
-            </div>
-          </div>
-        </div>
-      </div>`).join('');
-  }
-
-  window.matchFrequencyFromChart = function() {
-    const cond = document.getElementById('fc-condition').value;
-    const item = FREQ_DATA.find(f => f.id === cond) || FREQ_DATA[0];
-    document.querySelectorAll('.freq-card-wrap .freq-face').forEach(el => el.classList.remove('freq-recommended'));
+  window.matchFrequencyFromChart = () => {
+    const item = FREQ_DATA.find(f => f.id === document.getElementById('fc-condition').value) || FREQ_DATA[0];
     const card = document.getElementById('fcard-' + item.id);
-    if (card) { card.classList.add('flipped'); card.querySelector('.freq-back').classList.add('freq-recommended'); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    document.getElementById('fc-match-text').innerHTML = `${item.emoji} Best Match: <strong>${item.title} (${item.hzLabel})</strong> — ${item.mins} min`;
+    if (card) { card.classList.add('flipped'); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    document.getElementById('fc-match-text').innerHTML = `${item.emoji} Best Match: <strong>${item.title} (${item.hzLabel})</strong>`;
     document.getElementById('fc-match-play').onclick = () => playFrequency(item.id);
     document.getElementById('fc-match-result').classList.remove('hidden');
   };
-
   function createNoiseSource(type) {
     if (!fCtx || type === 'none') return null;
-    const bufferSize = fCtx.sampleRate * 2, buffer = fCtx.createBuffer(1, bufferSize, fCtx.sampleRate), data = buffer.getChannelData(0);
-    let lastOut = 0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      if (type === 'brown' || type === 'ocean') { data[i] = (lastOut + 0.02 * white) / 1.02; lastOut = data[i]; data[i] *= 3.2; }
-      else data[i] = white * 0.25;
-    }
-    const src = fCtx.createBufferSource(); src.buffer = buffer; src.loop = true;
-    const filter = fCtx.createBiquadFilter(); filter.type = 'lowpass';
-    filter.frequency.value = type === 'rain' ? 1400 : type === 'ocean' ? 420 : 280;
-    src.connect(filter); filter.connect(ambGain); src.start(); return src;
+    const bs = fCtx.sampleRate * 2, buf = fCtx.createBuffer(1, bs, fCtx.sampleRate), d = buf.getChannelData(0);
+    let last = 0; for (let i = 0; i < bs; i++) { const w = Math.random() * 2 - 1; d[i] = (type === 'brown' || type === 'ocean') ? ((last = (last + 0.02 * w) / 1.02) * 3.2) : w * 0.25; }
+    const s = fCtx.createBufferSource(); s.buffer = buf; s.loop = true;
+    const f = fCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = type === 'rain' ? 1400 : 350;
+    s.connect(f); f.connect(ambGain); s.start(); return s;
   }
-
-  function startAudioNodes(item) {
-    stopAudioNodes();
-    const AC = window.AudioContext || window.webkitAudioContext; fCtx = new AC();
-    masterGain = fCtx.createGain();
-    const vol = (document.getElementById('fp-vol').value || 35) / 100 * 0.35;
-    masterGain.gain.setValueAtTime(0.001, fCtx.currentTime);
-    masterGain.gain.linearRampToValueAtTime(vol, fCtx.currentTime + 1.2);
-    masterGain.connect(fCtx.destination);
-    oscL = fCtx.createOscillator(); oscR = fCtx.createOscillator();
-    const panL = fCtx.createStereoPanner(), panR = fCtx.createStereoPanner();
-    oscL.type = 'sine'; oscR.type = 'sine'; oscL.frequency.value = item.base; oscR.frequency.value = item.base + item.beat;
-    panL.pan.value = -1; panR.pan.value = 1;
-    oscL.connect(panL).connect(masterGain); oscR.connect(panR).connect(masterGain);
-    oscL.start(); oscR.start();
-    ambGain = fCtx.createGain(); ambGain.gain.value = (document.getElementById('fp-amb').value || 25) / 100 * 0.25;
-    ambGain.connect(fCtx.destination); ambNode = createNoiseSource(document.getElementById('fp-ambient-type').value);
-  }
-  function stopAudioNodes() { try { if (oscL) oscL.stop(); if (oscR) oscR.stop(); if (ambNode) ambNode.stop(); } catch {} if (fCtx) { fCtx.close().catch(() => {}); fCtx = null; } oscL = oscR = ambNode = masterGain = ambGain = null; }
+  function stopAudioNodes() { try { oscL?.stop(); oscR?.stop(); ambNode?.stop(); } catch {} fCtx?.close().catch(() => {}); fCtx = oscL = oscR = ambNode = null; }
   function drawWave() {
     if (!isPlaying) return;
-    const c = document.getElementById('freq-wave-canvas'); if (!c) return;
-    const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 160, 160); wavePhase += 0.06; ctx.beginPath();
-    for (let x = 16; x <= 144; x++) { const y = 80 + Math.sin((x * 0.08) + wavePhase) * 14 * Math.sin(((x - 16) / 128) * Math.PI); if (x === 16) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
-    ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)'; ctx.lineWidth = 2.5; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 10; ctx.stroke();
-    waveRaf = requestAnimationFrame(drawWave);
+    const c = document.getElementById('freq-wave-canvas'), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 160, 160); wavePhase += 0.06; ctx.beginPath();
+    for (let x = 16; x <= 144; x++) { const y = 80 + Math.sin(x * 0.08 + wavePhase) * 14 * Math.sin(((x - 16) / 128) * Math.PI); x === 16 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.strokeStyle = 'rgba(114, 230, 207, 0.85)'; ctx.lineWidth = 2.5; ctx.stroke(); waveRaf = requestAnimationFrame(drawWave);
   }
-  function updateTimerDisplay() { document.getElementById('fp-timer').textContent = `${String(Math.floor(remainingSec / 60)).padStart(2, '0')}:${String(remainingSec % 60).padStart(2, '0')}`; }
-
-  window.playFrequency = function(id) {
+  window.playFrequency = (id) => {
     const item = FREQ_DATA.find(f => f.id === id); if (!item) return;
     activeItem = item; remainingSec = item.mins * 60;
     document.getElementById('freq-player').classList.remove('hidden');
     document.getElementById('fp-emoji').textContent = item.emoji; document.getElementById('fp-hz').textContent = item.hzLabel;
     document.getElementById('fp-title').textContent = item.title; document.getElementById('fp-desc').textContent = item.desc;
-    document.getElementById('fp-toggle-btn').textContent = '⏸ Pause'; document.getElementById('freq-breath-ring').classList.add('freq-breathing');
-    updateTimerDisplay(); startAudioNodes(item); isPlaying = true; cancelAnimationFrame(waveRaf); drawWave();
-    clearInterval(timerInt);
-    timerInt = setInterval(() => {
-      if (!isPlaying) return; remainingSec--; updateTimerDisplay();
-      if (remainingSec === 10 && fCtx && masterGain) { masterGain.gain.linearRampToValueAtTime(0.0001, fCtx.currentTime + 10); if (ambGain) ambGain.gain.linearRampToValueAtTime(0.0001, fCtx.currentTime + 10); }
-      if (remainingSec <= 0) stopFrequency(true);
-    }, 1000);
-    document.getElementById('freq-player').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    stopAudioNodes(); const AC = window.AudioContext || window.webkitAudioContext; fCtx = new AC();
+    masterGain = fCtx.createGain(); masterGain.gain.value = (document.getElementById('fp-vol').value || 35) / 100 * 0.35; masterGain.connect(fCtx.destination);
+    oscL = fCtx.createOscillator(); oscR = fCtx.createOscillator(); oscL.frequency.value = item.base; oscR.frequency.value = item.base + item.beat;
+    const pL = fCtx.createStereoPanner(), pR = fCtx.createStereoPanner(); pL.pan.value = -1; pR.pan.value = 1;
+    oscL.connect(pL).connect(masterGain); oscR.connect(pR).connect(masterGain); oscL.start(); oscR.start();
+    ambGain = fCtx.createGain(); ambGain.gain.value = (document.getElementById('fp-amb').value || 25) / 100 * 0.25; ambGain.connect(fCtx.destination);
+    ambNode = createNoiseSource(document.getElementById('fp-ambient-type').value);
+    isPlaying = true; cancelAnimationFrame(waveRaf); drawWave(); clearInterval(timerInt);
+    timerInt = setInterval(() => { if (!isPlaying) return; remainingSec--; document.getElementById('fp-timer').textContent = `${String(Math.floor(remainingSec/60)).padStart(2,'0')}:${String(remainingSec%60).padStart(2,'0')}`; if (remainingSec <= 0) stopFrequency(true); }, 1000);
   };
-  window.toggleFreqPlay = function() {
-    if (!activeItem || !fCtx) return;
-    if (isPlaying) { fCtx.suspend(); isPlaying = false; document.getElementById('fp-toggle-btn').textContent = '▶ Resume'; document.getElementById('freq-breath-ring').classList.remove('freq-breathing'); }
-    else { fCtx.resume(); isPlaying = true; document.getElementById('fp-toggle-btn').textContent = '⏸ Pause'; document.getElementById('freq-breath-ring').classList.add('freq-breathing'); drawWave(); }
-  };
-  window.stopFrequency = function(finished) { isPlaying = false; clearInterval(timerInt); cancelAnimationFrame(waveRaf); stopAudioNodes(); document.getElementById('freq-player').classList.add('hidden'); if (finished) alert('🌿 Session complete. Hope your mind feels lighter.'); };
-  window.setFreqTimer = function(mins) { remainingSec = mins * 60; updateTimerDisplay(); };
-  window.updateFreqVolume = function(val) { document.getElementById('fp-vol-val').textContent = val + '%'; if (masterGain && fCtx) masterGain.gain.setTargetAtTime((val / 100) * 0.35, fCtx.currentTime, 0.1); };
-  window.updateAmbientType = function(type) { try { if (ambNode) ambNode.stop(); } catch {} ambNode = createNoiseSource(type); };
-  window.updateAmbientVol = function(val) { document.getElementById('fp-amb-val').textContent = val + '%'; if (ambGain && fCtx) ambGain.gain.setTargetAtTime((val / 100) * 0.25, fCtx.currentTime, 0.1); };
-
-  renderFreqCards();
+  window.toggleFreqPlay = () => { if (!fCtx) return; if (isPlaying) { fCtx.suspend(); isPlaying = false; document.getElementById('fp-toggle-btn').textContent = '▶ Resume'; } else { fCtx.resume(); isPlaying = true; document.getElementById('fp-toggle-btn').textContent = '⏸ Pause'; drawWave(); } };
+  window.stopFrequency = (fin) => { isPlaying = false; clearInterval(timerInt); cancelAnimationFrame(waveRaf); stopAudioNodes(); document.getElementById('freq-player').classList.add('hidden'); if (fin) showToast('🌿 Session complete'); };
+  window.setFreqTimer = (m) => { remainingSec = m * 60; };
+  window.updateFreqVolume = (v) => { document.getElementById('fp-vol-val').textContent = v + '%'; if (masterGain) masterGain.gain.value = v / 100 * 0.35; };
+  window.updateAmbientType = (t) => { try { ambNode?.stop(); } catch {} ambNode = createNoiseSource(t); };
+  window.updateAmbientVol = (v) => { document.getElementById('fp-amb-val').textContent = v + '%'; if (ambGain) ambGain.gain.value = v / 100 * 0.25; };
 })();
-</script>
 
-<!-- ====================================================================== -->
-<!-- AUREVIA LIVING ENGINE: NEURAL PULSE + EMOTIONAL ATMOSPHERE + LIVING UI -->
-<!-- ====================================================================== -->
-<style>
-  :root {
-    --atm-bg-1: rgba(16, 185, 129, 0.10);
-    --atm-bg-2: rgba(15, 36, 29, 0.35);
-    --atm-node: 114, 161, 134;
-    --atm-pulse: 52, 211, 153;
-  }
-
-  #aurevia-living-canvas {
-    position: fixed; inset: 0; width: 100%; height: 100%;
-    pointer-events: none; z-index: 0; opacity: 0.9;
-    transition: opacity 0.8s ease;
-  }
-  #app { position: relative; z-index: 1; }
-
-  #aurevia-atmosphere-glow {
-    position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background: radial-gradient(circle at 50% 25%, var(--atm-bg-1) 0%, var(--atm-bg-2) 55%, transparent 100%);
-    transition: background 1.2s ease, opacity 0.8s ease;
-  }
-
-  #brain-cursor, #brain-cursor-ring {
-    position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
-    transform: translate(-50%, -50%); transition: opacity 0.2s ease;
-    display: none;
-  }
-  #brain-cursor { font-size: 18px; filter: drop-shadow(0 0 8px rgba(114, 161, 134, 0.75)); }
-  #brain-cursor-ring {
-    width: 34px; height: 34px; border-radius: 50%;
-    border: 1.5px solid rgba(114, 161, 134, 0.45);
-    transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, transform 0.08s ease-out;
-  }
-  #brain-cursor-ring.hovering {
-    width: 46px; height: 46px;
-    border-color: rgba(52, 211, 153, 0.85);
-    background: rgba(52, 211, 153, 0.08);
-  }
-  @media (pointer: fine) {
-    body.brain-cursor-active, body.brain-cursor-active button, body.brain-cursor-active a { cursor: none !important; }
-    body.brain-cursor-active #brain-cursor, body.brain-cursor-active #brain-cursor-ring { display: block; }
-  }
-
-  #breath-circle { position: relative; }
-  #breath-circle.breathing-active::before,
-  #breath-circle.breathing-active::after {
-    content: ''; position: absolute; inset: -10px; border-radius: 9999px;
-    border: 1.5px solid rgba(114, 161, 134, 0.45);
-    animation: calmWave 4s ease-out infinite; pointer-events: none;
-  }
-  #breath-circle.breathing-active::after { animation-delay: 2s; }
-  @keyframes calmWave {
-    0% { transform: scale(1); opacity: 0.7; }
-    100% { transform: scale(1.55); opacity: 0; }
-  }
-
-  #dot-1, #dot-2, #dot-3, #dot-4 { position: relative; overflow: hidden; }
-  .clarity-dot-lit { box-shadow: 0 0 12px rgba(114, 161, 134, 0.75); }
-  .mood-btn:hover span:first-child { transform: scale(1.18) translateY(-2px); display: inline-block; transition: transform 0.25s ease; }
-
-  #page-safety .border-red-500\/30, .border-red-500\/50 { animation: none !important; transition: none !important; }
-
-  #aurevia-toast {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
-    z-index: 60; opacity: 0; pointer-events: none;
-    background: rgba(18, 27, 40, 0.94); border: 1px solid rgba(114, 161, 134, 0.45);
-    color: #e3ece6; padding: 8px 16px; border-radius: 9999px; font-size: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); transition: opacity 0.3s ease, transform 0.3s ease;
-  }
-  #aurevia-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-  @media (prefers-reduced-motion: reduce) {
-    #aurevia-living-canvas, #brain-cursor, #brain-cursor-ring { display: none !important; }
-    #breath-circle.breathing-active::before, #breath-circle.breathing-active::after { animation: none !important; }
-  }
-</style>
-
-<div id="aurevia-atmosphere-glow" aria-hidden="true"></div>
-<canvas id="aurevia-living-canvas" aria-hidden="true"></canvas>
-<div id="brain-cursor" aria-hidden="true">🧠</div>
-<div id="brain-cursor-ring" aria-hidden="true"></div>
-<div id="aurevia-toast" role="status" aria-live="polite"></div>
-
-<script>
-(() => {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isTouch = window.matchMedia('(pointer: coarse)').matches;
-
-  function showToast(msg) {
-    const t = document.getElementById('aurevia-toast');
-    if (!t) return;
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(t._tid);
-    t._tid = setTimeout(() => t.classList.remove('show'), 2600);
-  }
-
-  if (!reducedMotion && !isTouch) {
-    const cur = document.getElementById('brain-cursor');
-    const ring = document.getElementById('brain-cursor-ring');
-    document.body.classList.add('brain-cursor-active');
-    window.addEventListener('mousemove', (e) => {
-      cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px';
-      ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px';
-    }, { passive: true });
-    document.addEventListener('mouseover', (e) => {
-      if (e.target.closest('button, a, select, input, textarea, [role="button"], .cursor-pointer')) {
-        ring.classList.add('hovering');
-      } else {
-        ring.classList.remove('hovering');
-      }
-    });
-  }
-
-  const MOOD_THEMES = {
-    default:      { bg1: 'rgba(16, 185, 129, 0.10)', bg2: 'rgba(15, 36, 29, 0.35)', node: '114, 161, 134', pulse: '52, 211, 153', speed: 1.0 },
-    Calm:         { bg1: 'rgba(52, 211, 153, 0.14)', bg2: 'rgba(16, 48, 38, 0.40)', node: '110, 231, 183', pulse: '52, 211, 153', speed: 0.85 },
-    Good:         { bg1: 'rgba(163, 230, 53, 0.12)', bg2: 'rgba(20, 46, 30, 0.38)', node: '190, 242, 100', pulse: '132, 204, 22', speed: 1.15 },
-    Overthinking: { bg1: 'rgba(34, 211, 238, 0.12)', bg2: 'rgba(12, 38, 46, 0.40)', node: '103, 232, 249', pulse: '34, 211, 238', speed: 0.9 },
-    Stressed:     { bg1: 'rgba(45, 212, 191, 0.10)', bg2: 'rgba(14, 36, 40, 0.42)', node: '94, 234, 212',  pulse: '45, 212, 191', speed: 0.75 },
-    Low:          { bg1: 'rgba(56, 189, 248, 0.10)', bg2: 'rgba(14, 28, 48, 0.45)', node: '125, 211, 252', pulse: '56, 189, 248', speed: 0.7 }
-  };
-
-  let atmosphereEnabled = localStorage.getItem('aurevia-atmosphere') !== 'off';
-  let currentMoodTheme = MOOD_THEMES.default;
-
-  function applyAtmosphere(moodLabel = 'default', announce = false) {
-    const t = atmosphereEnabled ? (MOOD_THEMES[moodLabel] || MOOD_THEMES.default) : MOOD_THEMES.default;
-    currentMoodTheme = t;
-    const root = document.documentElement.style;
-    root.setProperty('--atm-bg-1', t.bg1);
-    root.setProperty('--atm-bg-2', t.bg2);
-    root.setProperty('--atm-node', t.node);
-    root.setProperty('--atm-pulse', t.pulse);
-    const glow = document.getElementById('aurevia-atmosphere-glow');
-    if (glow) glow.style.opacity = atmosphereEnabled ? '1' : '0.25';
-    if (announce) showToast(moodLabel === 'default' ? '🌿 Atmosphere reset to default' : `✨ Atmosphere adapted: ${moodLabel} (visual only)`);
-  }
-
-  const moodBox = document.getElementById('mood-selector');
-  if (moodBox && moodBox.parentElement) {
-    const bar = document.createElement('div');
-    bar.className = 'flex items-center justify-between flex-wrap gap-2 mb-4 pb-3 border-b border-calm-400/15 text-[11px] text-slate-400';
-    bar.innerHTML = `
-      <label class="flex items-center gap-2 cursor-pointer">
-        <input type="checkbox" id="atm-toggle" ${atmosphereEnabled ? 'checked' : ''} class="accent-calm-400">
-        <span>Mood-Responsive Visual Atmosphere (Purely Visual)</span>
-      </label>
-      <button id="atm-reset-btn" class="text-calm-300 hover:text-white underline">Return to Default</button>
-    `;
-    moodBox.parentElement.insertBefore(bar, moodBox);
-    document.getElementById('atm-toggle').addEventListener('change', (e) => {
-      atmosphereEnabled = e.target.checked;
-      localStorage.setItem('aurevia-atmosphere', atmosphereEnabled ? 'on' : 'off');
-      applyAtmosphere(atmosphereEnabled ? (selectedMood?.label || 'default') : 'default');
-      showToast(atmosphereEnabled ? '🌿 Visual Atmosphere enabled' : 'Visual Atmosphere disabled');
-    });
-    document.getElementById('atm-reset-btn').addEventListener('click', () => applyAtmosphere('default', true));
-  }
-
-  document.querySelectorAll('.mood-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const lbl = btn.querySelector('span:last-child')?.textContent?.trim();
-      if (lbl && atmosphereEnabled) applyAtmosphere(lbl, true);
-    });
-  });
-
-  let isAiThinking = false;
-  const typingEl = document.getElementById('typing-indicator');
-  if (typingEl) {
-    new MutationObserver(() => {
-      isAiThinking = !typingEl.classList.contains('hidden');
-    }).observe(typingEl, { attributes: true, attributeFilter: ['class'] });
-  }
-
-  if (!reducedMotion) {
-    const canvas = document.getElementById('aurevia-living-canvas');
-    const ctx = canvas.getContext('2d');
-    let W = window.innerWidth, H = window.innerHeight;
-    const nodeCount = isTouch ? 18 : 34;
-    let nodes = [];
-    let pulses = [];
-    let thinkBlend = 0;
-
-    function initNodes() {
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = W; canvas.height = H;
-      nodes = Array.from({ length: nodeCount }, () => ({
-        x: Math.random() * W, y: Math.random() * H,
-        vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
-        r: 1.5 + Math.random() * 1.8
-      }));
-    }
-    initNodes();
-    window.addEventListener('resize', initNodes);
-
-    function drawLivingBg() {
-      ctx.clearRect(0, 0, W, H);
-      thinkBlend += ((isAiThinking ? 1 : 0) - thinkBlend) * 0.05;
-      const spd = currentMoodTheme.speed * (1 + thinkBlend * 0.85);
-      const rgb = currentMoodTheme.node;
-      const pulseRgb = currentMoodTheme.pulse;
-
-      if (thinkBlend > 0.02) {
-        const g = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.min(W, H) * 0.45);
-        g.addColorStop(0, `rgba(${pulseRgb}, ${(0.12 * thinkBlend).toFixed(3)})`);
-        g.addColorStop(1, 'transparent');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, W, H);
-      }
-
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        n.x += n.vx * spd; n.y += n.vy * spd;
-        if (n.x < 0 || n.x > W) n.vx *= -1;
-        if (n.y < 0 || n.y > H) n.vy *= -1;
-
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r + thinkBlend * 0.9, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${(0.22 + thinkBlend * 0.45).toFixed(2)})`;
-        ctx.fill();
-
-        for (let j = i + 1; j < nodes.length; j++) {
-          const m = nodes[j];
-          const dist = Math.hypot(n.x - m.x, n.y - m.y);
-          const maxD = isTouch ? 120 : 155;
-          if (dist < maxD) {
-            const alpha = (1 - dist / maxD) * (0.06 + thinkBlend * 0.24);
-            ctx.beginPath();
-            ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
-            ctx.strokeStyle = `rgba(${thinkBlend > 0.2 ? pulseRgb : rgb}, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 0.7 + thinkBlend * 0.6;
-            ctx.stroke();
-
-            if (isAiThinking && pulses.length < 14 && Math.random() < 0.008) {
-              pulses.push({ from: n, to: m, t: 0 });
-            }
-          }
-        }
-      }
-
-      for (let i = pulses.length - 1; i >= 0; i--) {
-        const p = pulses[i];
-        p.t += 0.025;
-        if (p.t >= 1) { pulses.splice(i, 1); continue; }
-        const px = p.from.x + (p.to.x - p.from.x) * p.t;
-        const py = p.from.y + (p.to.y - p.from.y) * p.t;
-        ctx.beginPath();
-        ctx.arc(px, py, 2.6, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${pulseRgb}, 0.85)`;
-        ctx.fill();
-      }
-      requestAnimationFrame(drawLivingBg);
-    }
-    requestAnimationFrame(drawLivingBg);
-  }
-
-  const breathBtn = document.getElementById('breath-start-btn');
-  const breathCircle = document.getElementById('breath-circle');
-  if (breathBtn && breathCircle) {
-    new MutationObserver(() => {
-      breathCircle.classList.toggle('breathing-active', breathBtn.textContent.trim() === 'Pause');
-    }).observe(breathBtn, { childList: true, characterData: true, subtree: true });
-  }
-
-  const origClarity = window.changeClaritySlide;
-  if (typeof origClarity === 'function') {
-    window.changeClaritySlide = function(dir) {
-      origClarity(dir);
-      for (let i = 1; i <= 4; i++) {
-        const d = document.getElementById('dot-' + i);
-        if (d) d.classList.toggle('clarity-dot-lit', d.classList.contains('bg-calm-400'));
-      }
-    };
-  }
-
-  const habitsScore = document.getElementById('habits-score');
-  if (habitsScore) {
-    const ringWrap = document.createElement('span');
-    ringWrap.className = 'inline-flex items-center gap-1.5 ml-2 align-middle';
-    ringWrap.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(114,161,134,0.25)" stroke-width="3"/><circle id="habit-ring-arc" cx="12" cy="12" r="9" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-dasharray="56.5" stroke-dashoffset="56.5" transform="rotate(-90 12 12)" style="transition:stroke-dashoffset 0.4s ease"/></svg>`;
-    habitsScore.after(ringWrap);
-    function updateRing() {
-      const m = habitsScore.textContent.match(/(\d+)\/(\d+)/);
-      const arc = document.getElementById('habit-ring-arc');
-      if (m && arc) {
-        const done = +m[1], total = +m[2] || 1;
-        arc.style.strokeDashoffset = 56.5 * (1 - Math.min(1, done / total));
-      }
-    }
-    new MutationObserver(updateRing).observe(habitsScore, { childList: true, characterData: true, subtree: true });
-    updateRing();
-  }
-
-  const origExport = window.exportLocalData;
-  if (typeof origExport === 'function') {
-    window.exportLocalData = function() { origExport(); showToast('🔒 Local data exported safely as JSON'); };
-  }
-
-  applyAtmosphere('default');
+(function init() {
+  if (localStorage.getItem('aurevia-theme') === 'light') document.documentElement.classList.remove('dark');
+  loadConversations(); checkAiStatus(); setInterval(checkAiStatus, 30000);
 })();
 </script>
 </body>
