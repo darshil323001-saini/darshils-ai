@@ -1,9 +1,21 @@
+
+
+
+
+Sunil Saini
+Pro
+
+
+index
+
+Export
+
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AUREVIA — Calm Your Mind</title>
+  <title>AUREVIA — An Interactive World of Mind</title>
   <meta name="description" content="AUREVIA — A calm, privacy-first AI emotional wellness companion for overthinking, clarity flow, breathing, and Tesla frequency beats.">
   <meta name="keywords" content="AUREVIA, AUREVIA AI, emotional wellness AI, calm your mind, clarity flow">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -35,34 +47,74 @@
       background-color: #07130F;
       color: #f5f2eb;
       overflow-x: hidden;
+      margin: 0;
     }
 
-    /* 3D Consciousness Universe Canvas — Always Visible Behind Content */
-    #consciousness-canvas {
+    /* 3D Interactive World Canvas */
+    #world-canvas {
       position: fixed; inset: 0; width: 100vw; height: 100vh;
-      z-index: 0; pointer-events: none;
+      z-index: 0; pointer-events: auto; touch-action: none;
+    }
+    /* Neural Nerves Thinking Overlay (Active only when AI is thinking) */
+    #neural-think-canvas {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      z-index: 3; pointer-events: none; opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+    #neural-think-canvas.active { opacity: 1; }
+
+    /* AUREVIA Brand Blur-to-Clear on Hover / Mobile Tap */
+    .hero-brand-blur {
+      filter: blur(4.2px);
+      opacity: 0.86;
+      transition: filter 0.4s ease, opacity 0.4s ease, text-shadow 0.4s ease, transform 0.35s ease;
+      cursor: pointer;
+    }
+    .hero-brand-blur:hover, .hero-brand-blur.is-clear {
+      filter: blur(0px) !important;
+      opacity: 1 !important;
+      text-shadow: 0 0 28px rgba(114, 230, 207, 0.75);
+      transform: scale(1.03);
+    }
+
+    /* Home Screen Twinkling Star Sparks */
+    .star-spark {
+      position: fixed; pointer-events: none; z-index: 99990;
+      width: 10px; height: 10px; transform: translate(-50%, -50%) scale(0.3);
+      animation: starTwinkle 0.85s ease-out forwards;
+    }
+    @keyframes starTwinkle {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(0deg); }
+      35% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(45deg); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1) rotate(90deg); }
     }
     #nebula-overlay {
       position: fixed; inset: 0; z-index: 0; pointer-events: none;
       background:
-        radial-gradient(circle at 20% 25%, var(--atm-nebula-1, rgba(15, 36, 29, 0.72)) 0%, transparent 55%),
-        radial-gradient(circle at 80% 70%, var(--atm-nebula-2, rgba(18, 72, 68, 0.35)) 0%, transparent 55%),
-        radial-gradient(circle at 50% 45%, var(--atm-glow, rgba(114, 230, 207, 0.08)) 0%, transparent 60%);
+        radial-gradient(circle at 20% 25%, var(--atm-nebula-1, rgba(15, 36, 29, 0.55)) 0%, transparent 55%),
+        radial-gradient(circle at 80% 70%, var(--atm-nebula-2, rgba(18, 72, 68, 0.30)) 0%, transparent 55%),
+        radial-gradient(circle at 50% 45%, var(--atm-glow, rgba(114, 230, 207, 0.06)) 0%, transparent 60%);
       transition: background 1.2s ease, opacity 0.8s ease;
     }
-    #app { position: relative; z-index: 2; }
+    #app { position: relative; z-index: 2; pointer-events: none; }
+    #app nav, #app section, #app button, #app a, #app input, #app textarea, #app select, .interactive-ui {
+      pointer-events: auto;
+    }
+    /* On landing, let empty space pass pointer events to 3D canvas for drag/orbit */
+    #page-landing { pointer-events: none !important; }
+    #page-landing .hud-interactive { pointer-events: auto; }
 
-    /* Glassmorphism & Liquid-Metal Buttons */
+    /* Glassmorphism */
     .glass {
-      background: rgba(10, 26, 20, 0.62);
+      background: rgba(10, 24, 19, 0.68);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(114, 230, 207, 0.16);
       transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
     }
     .glass-card:hover {
-      border-color: rgba(114, 230, 207, 0.42);
-      transform: translateY(-3px);
+      border-color: rgba(114, 230, 207, 0.45);
+      transform: translateY(-2px);
       box-shadow: 0 12px 32px rgba(7, 19, 15, 0.55), 0 0 20px rgba(114, 230, 207, 0.12);
     }
     .btn-sweep { position: relative; overflow: hidden; }
@@ -82,47 +134,29 @@
     }
     @keyframes neuralShimmer { to { background-position: 220% center; } }
 
-    /* 01 · Hero Headline Letter Stagger + Blur Reveal */
-    .hero-brand-wrap { position: relative; display: inline-block; }
+    /* Hero Typography */
     .hero-letter {
       display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(14px);
       animation: letterEmerge 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      transition: text-shadow 0.3s ease, transform 0.3s ease;
     }
-    .hero-brand-wrap:hover .hero-letter {
-      text-shadow: 0 0 24px rgba(114, 230, 207, 0.65);
-    }
-    @keyframes letterEmerge {
-      to { opacity: 1; filter: blur(0); transform: translateY(0); }
-    }
-
-    /* 02 · Tagline Word-by-Word Reveal */
+    @keyframes letterEmerge { to { opacity: 1; filter: blur(0); transform: translateY(0); } }
     .hero-word {
       display: inline-block; opacity: 0; filter: blur(5px); transform: translateY(8px);
-      animation: wordEmerge 0.65s ease forwards; margin-right: 0.28em;
+      animation: wordEmerge 0.65s ease forwards;
     }
-    @keyframes wordEmerge {
-      to { opacity: 1; filter: blur(0); transform: translateY(0); }
-    }
+    @keyframes wordEmerge { to { opacity: 1; filter: blur(0); transform: translateY(0); } }
 
-    /* 03 · Rotating Subtitles (Zero Layout Shift) */
     .subtitle-stage { height: 28px; position: relative; overflow: hidden; }
     .subtitle-item {
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      opacity: 0; transform: translateY(10px); filter: blur(3px);
-      transition: opacity 0.6s ease, transform 0.6s ease, filter 0.6s ease;
+      opacity: 0; visibility: hidden; transform: translateY(10px); filter: blur(3px);
+      transition: opacity 0.55s ease, transform 0.55s ease, filter 0.55s ease, visibility 0.55s;
     }
-    .subtitle-item.active { opacity: 1; transform: translateY(0); filter: blur(0); }
-    .subtitle-item.exit { opacity: 0; transform: translateY(-10px); filter: blur(3px); }
-
-    /* Scroll Reveal */
-    .reveal-on-scroll { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
-    .reveal-on-scroll.revealed { opacity: 1; transform: translateY(0); }
+    .subtitle-item.active { opacity: 1; visibility: visible; transform: translateY(0); filter: blur(0); }
+    .subtitle-item.exit { opacity: 0; visibility: hidden; transform: translateY(-10px); filter: blur(3px); }
 
     /* Holographic Neural Brain Cursor (Desktop Only) */
-    #neural-cursor-root {
-      position: fixed; top: 0; left: 0; pointer-events: none; z-index: 99999; display: none;
-    }
+    #neural-cursor-root { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 99999; display: none; }
     #neural-cursor-brain {
       position: fixed; width: 28px; height: 28px; transform: translate(-50%, -50%);
       filter: drop-shadow(0 0 8px rgba(114, 230, 207, 0.85));
@@ -130,43 +164,32 @@
     }
     #neural-cursor-ring {
       position: fixed; width: 42px; height: 42px; border-radius: 50%;
-      border: 1.5px solid rgba(114, 230, 207, 0.55);
-      transform: translate(-50%, -50%);
+      border: 1.5px solid rgba(114, 230, 207, 0.55); transform: translate(-50%, -50%);
       transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
     #neural-cursor-ring.is-hover {
-      width: 56px; height: 56px;
-      border-color: rgba(167, 243, 208, 0.95);
+      width: 56px; height: 56px; border-color: rgba(167, 243, 208, 0.95);
       box-shadow: 0 0 18px rgba(114, 230, 207, 0.45), inset 0 0 12px rgba(114, 230, 207, 0.2);
     }
-    #neural-cursor-brain.is-hover {
-      transform: translate(-50%, -50%) scale(1.15);
-      filter: drop-shadow(0 0 14px rgba(167, 243, 208, 1));
-    }
+    #neural-cursor-brain.is-hover { transform: translate(-50%, -50%) scale(1.15); }
     .cursor-click-pulse {
       position: fixed; width: 14px; height: 14px; border-radius: 50%;
       border: 1.5px solid #72e6cf; pointer-events: none; z-index: 99998;
-      transform: translate(-50%, -50%) scale(1);
-      animation: clickPulse 0.55s ease-out forwards;
+      transform: translate(-50%, -50%) scale(1); animation: clickPulse 0.55s ease-out forwards;
     }
-    @keyframes clickPulse {
-      to { transform: translate(-50%, -50%) scale(4.2); opacity: 0; }
-    }
+    @keyframes clickPulse { to { transform: translate(-50%, -50%) scale(4.2); opacity: 0; } }
     .cursor-trail-dot {
       position: fixed; width: 4px; height: 4px; border-radius: 50%;
       background: #72e6cf; pointer-events: none; z-index: 99997;
-      transform: translate(-50%, -50%);
-      animation: trailFade 0.65s ease-out forwards;
+      transform: translate(-50%, -50%); animation: trailFade 0.6s ease-out forwards;
     }
-    @keyframes trailFade {
-      to { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-    }
+    @keyframes trailFade { to { opacity: 0; transform: translate(-50%, -50%) scale(0.2); } }
     @media (pointer: fine) {
       body.neural-cursor-on, body.neural-cursor-on * { cursor: none !important; }
       body.neural-cursor-on #neural-cursor-root { display: block; }
     }
 
-    /* Breathe Waves & Utilities */
+    /* Breathe Waves & Chat Utilities */
     #breath-circle { position: relative; }
     #breath-circle.breathing-active::before, #breath-circle.breathing-active::after {
       content: ''; position: absolute; inset: -10px; border-radius: 9999px;
@@ -187,29 +210,32 @@
     .chat-msg a { color: #72e6cf; text-decoration: underline; }
     .chat-msg strong { font-weight: 600; color: #f5f2eb; }
     html:not(.dark) body { background: #f4f7f5; color: #1e293b; }
-    html:not(.dark) .glass { background: rgba(255, 255, 255, 0.85); border-color: rgba(84, 133, 106, 0.25); }
+    html:not(.dark) .glass { background: rgba(255, 255, 255, 0.88); border-color: rgba(84, 133, 106, 0.25); }
     html:not(.dark) .text-cream { color: #0f172a; }
+    html:not(.dark) .chat-msg strong { color: #0f172a; }
+
     #aurevia-toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
-      z-index: 60; opacity: 0; pointer-events: none;
-      background: rgba(10, 26, 20, 0.94); border: 1px solid rgba(114, 230, 207, 0.45);
+      z-index: 70; opacity: 0; pointer-events: none;
+      background: rgba(10, 26, 20, 0.95); border: 1px solid rgba(114, 230, 207, 0.45);
       color: #e3ece6; padding: 8px 16px; border-radius: 9999px; font-size: 12px;
       transition: opacity 0.3s ease, transform 0.3s ease;
     }
     #aurevia-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @media (prefers-reduced-motion: reduce) {
-      #consciousness-canvas, #neural-cursor-root { display: none !important; }
-      .hero-letter, .hero-word, .reveal-on-scroll { opacity: 1 !important; filter: none !important; transform: none !important; animation: none !important; }
+      #neural-cursor-root { display: none !important; }
+      .hero-letter, .hero-word { opacity: 1 !important; filter: none !important; transform: none !important; animation: none !important; }
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body class="text-cream min-h-screen">
 
-<!-- 3D CONSCIOUSNESS UNIVERSE BACKGROUND -->
-<canvas id="consciousness-canvas" aria-hidden="true"></canvas>
+<!-- INTERACTIVE 3D WORLD OF MIND CANVAS -->
+<canvas id="world-canvas" aria-hidden="true"></canvas>
 <div id="nebula-overlay" aria-hidden="true"></div>
+<canvas id="neural-think-canvas" aria-hidden="true"></canvas>
 
 <!-- HOLOGRAPHIC NEURAL BRAIN CURSOR (DESKTOP ONLY) -->
 <div id="neural-cursor-root" aria-hidden="true">
@@ -217,10 +243,8 @@
   <div id="neural-cursor-brain">
     <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M18 7C14.5 7 12 9 11.5 11.8C9.2 12.2 7.5 14.2 7.5 16.6C7.5 18.5 8.5 20.1 10 21C9.8 23.6 11.8 26 14.6 26.5C15.5 27.6 16.7 28.2 18 28.2M18 7C21.5 7 24 9 24.5 11.8C26.8 12.2 28.5 14.2 28.5 16.6C28.5 18.5 27.5 20.1 26 21C26.2 23.6 24.2 26 21.4 26.5C20.5 27.6 19.3 28.2 18 28.2M18 7V28.2" stroke="#72E6CF" stroke-width="1.5" stroke-linecap="round"/>
-      <circle cx="13" cy="14" r="1.4" fill="#A7F3D0"/>
-      <circle cx="23" cy="14" r="1.4" fill="#A7F3D0"/>
-      <circle cx="14" cy="21" r="1.4" fill="#72E6CF"/>
-      <circle cx="22" cy="21" r="1.4" fill="#72E6CF"/>
+      <circle cx="13" cy="14" r="1.4" fill="#A7F3D0"/><circle cx="23" cy="14" r="1.4" fill="#A7F3D0"/>
+      <circle cx="14" cy="21" r="1.4" fill="#72E6CF"/><circle cx="22" cy="21" r="1.4" fill="#72E6CF"/>
       <path d="M13 14L18 17.5L23 14M14 21L18 17.5L22 21" stroke="#A7F3D0" stroke-width="1" opacity="0.75"/>
     </svg>
   </div>
@@ -232,14 +256,15 @@
 
   <!-- NAVBAR -->
   <nav class="sticky top-0 z-50 glass border-b border-emerald-300/15" aria-label="Main Navigation">
-    <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2 cursor-pointer" onclick="navigate('landing')" role="button" tabindex="0" aria-label="AUREVIA Home">
+    <div class="w-full px-4 sm:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="navigate('landing')" role="button" tabindex="0" aria-label="AUREVIA World">
         <div class="w-9 h-9 rounded-xl bg-emerald-900/70 border border-emerald-300/30 flex items-center justify-center shadow-md">
           <span class="text-lg" aria-hidden="true">🌿</span>
         </div>
         <span class="font-semibold text-base tracking-[0.18em] gradient-text">AUREVIA</span>
       </div>
       <div class="hidden md:flex items-center gap-5 text-sm font-light text-slate-300">
+        <button onclick="navigate('landing')" class="hover:text-emerald-300 transition">World</button>
         <button onclick="navigate('chat')" class="hover:text-emerald-300 transition">Chat</button>
         <button onclick="navigate('clarity')" class="hover:text-emerald-300 transition">Clarity Flow</button>
         <button onclick="navigate('breathe')" class="hover:text-emerald-300 transition">Breathe</button>
@@ -263,11 +288,12 @@
       </div>
     </div>
     <div id="mobile-menu" class="hidden md:hidden px-4 pb-3 space-y-1">
-      <button onclick="navigate('chat');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">💬 Chat</button>
-      <button onclick="navigate('clarity');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">✨ Clarity Flow (4 Steps)</button>
-      <button onclick="navigate('breathe');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">🌬️ Breathe & Ground</button>
+      <button onclick="navigate('landing');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">🌍 Explore 3D World</button>
+      <button onclick="navigate('chat');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">💬 Chat Sanctuary</button>
+      <button onclick="navigate('clarity');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">💎 Clarity Cave (4 Steps)</button>
+      <button onclick="navigate('breathe');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">🌿 Breathe Garden</button>
+      <button onclick="navigate('frequency');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-emerald-300 font-medium hover:bg-calm-800/60">🌊 Frequency Lake</button>
       <button onclick="navigate('mood');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">😊 Mood Check-In</button>
-      <button onclick="navigate('frequency');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-emerald-300 font-medium hover:bg-calm-800/60">〰️ Everything is Frequency</button>
       <button onclick="navigate('growth');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">🌱 Habits</button>
       <button onclick="navigate('safety');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">🔒 Privacy & Safety</button>
       <button onclick="navigate('about');toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-calm-800/60">✨ How AI Works</button>
@@ -275,154 +301,152 @@
     </div>
   </nav>
 
-  <!-- PAGE: LANDING (CONSCIOUSNESS UNIVERSE + NEURAL TYPOGRAPHY) -->
+  <!-- PAGE: LANDING — INTERACTIVE 3D WORLD OF MIND -->
   <section id="page-landing" class="page">
-    <div class="min-h-[calc(100vh-56px)] flex flex-col items-center justify-center px-4 py-12 text-center">
-      <div class="max-w-3xl">
-        <p class="text-[11px] uppercase tracking-[0.28em] text-emerald-300/80 font-light mb-3">Inner Light & Clarity</p>
+    <div class="h-[calc(100vh-56px)] flex flex-col justify-between px-4 py-5 relative overflow-hidden">
 
-        <!-- 01 · SIGNATURE HERO HEADLINE -->
-        <h1 class="hero-brand-wrap text-5xl sm:text-7xl font-light tracking-[0.14em] mb-4 gradient-text select-none" id="hero-brand" aria-label="AUREVIA"></h1>
-
-        <!-- 02 · WORD-BY-WORD TAGLINE -->
-        <p class="text-xl sm:text-3xl font-light text-cream/95 leading-relaxed mb-3" id="hero-tagline"></p>
-
-        <!-- 03 · ROTATING PSYCHOLOGY SUBTITLES -->
-        <div class="subtitle-stage text-sm sm:text-base text-emerald-200/85 font-light mb-8" aria-live="polite">
+      <!-- TOP: HERO INTRO (Visible at Trail Start, Fades Gently as You Explore) -->
+      <div id="world-hero-overlay" class="max-w-3xl mx-auto text-center mt-2 sm:mt-6 transition-all duration-500">
+        <p class="text-[11px] uppercase tracking-[0.28em] text-emerald-300/85 font-light mb-2">AUREVIA — An Interactive World of Mind</p>
+        <h1 class="hud-interactive hero-brand-blur inline-block text-4xl sm:text-6xl font-light tracking-[0.16em] mb-3 gradient-text select-none" id="hero-brand" aria-label="AUREVIA" title="Hover or tap to focus" onclick="this.classList.toggle('is-clear')"></h1>
+        <p class="text-base sm:text-2xl font-light text-cream/95 leading-relaxed mb-2" id="hero-tagline"></p>
+        <div class="subtitle-stage text-xs sm:text-sm text-emerald-200/85 font-light mb-5" aria-live="polite">
           <div class="subtitle-item active">Overthinking Relief</div>
           <div class="subtitle-item">Judgment-Free Listening</div>
           <div class="subtitle-item">Mindful Clarity</div>
           <div class="subtitle-item">Emotional Understanding</div>
           <div class="subtitle-item">A Space to Be Yourself</div>
         </div>
-
-        <div class="flex flex-col sm:flex-row gap-3 justify-center mb-8">
-          <button onclick="navigate('chat')" class="btn-sweep px-8 py-3.5 bg-emerald-600/85 hover:bg-emerald-500 border border-emerald-300/40 text-white rounded-xl font-medium text-sm shadow-lg shadow-emerald-950/60 transition-all">
-            Start Reflecting
+        <div class="hud-interactive flex flex-wrap gap-2.5 justify-center mb-3">
+          <button onclick="navigate('chat')" class="btn-sweep px-6 py-2.5 bg-emerald-600/90 hover:bg-emerald-500 border border-emerald-300/40 text-white rounded-xl font-medium text-sm shadow-lg transition">
+            💬 Start Reflecting
           </button>
-          <button onclick="navigate('clarity')" class="btn-sweep px-8 py-3.5 glass rounded-xl font-light text-emerald-100 hover:border-emerald-300/50 transition-all text-sm">
-            Try 4-Step Clarity Flow
+          <button onclick="worldGoToStop(1)" class="btn-sweep px-6 py-2.5 glass rounded-xl font-light text-emerald-100 hover:border-emerald-300/50 transition text-sm">
+            🧭 Explore 3D World →
           </button>
         </div>
-
-        <p class="text-xs text-slate-400 max-w-lg mx-auto glass rounded-xl px-4 py-2.5">
-          <strong>Disclaimer:</strong> AUREVIA is a self-reflection & emotional wellness tool, not a doctor, therapist, or emergency service. Urgent help in India: <strong>112</strong> or Tele-MANAS <strong>14416</strong>.
+        <p class="hud-interactive text-[11px] text-slate-300/80 max-w-lg mx-auto glass rounded-xl px-3.5 py-2">
+          Scroll, drag, or tap any sanctuary below to travel through the world. Not a doctor or emergency service (India: <strong>112</strong> / Tele-MANAS <strong>14416</strong>).
         </p>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mt-12 w-full">
-        <div class="glass glass-card reveal-on-scroll rounded-2xl p-5 text-left cursor-pointer" onclick="navigate('chat')">
-          <div class="text-2xl mb-2">💬</div>
-          <h3 class="font-medium text-sm mb-1 text-cream">Guided Chat</h3>
-          <p class="text-xs text-slate-400 font-light">Reflect on overthinking, stress, or emotions calmly.</p>
-        </div>
-        <div class="glass glass-card reveal-on-scroll rounded-2xl p-5 text-left cursor-pointer" onclick="navigate('clarity')">
-          <div class="text-2xl mb-2">✨</div>
-          <h3 class="font-medium text-sm mb-1 text-cream">Clarity Flow</h3>
-          <p class="text-xs text-slate-400 font-light">4 adaptive steps to untangle heavy thoughts.</p>
-        </div>
-        <div class="glass glass-card reveal-on-scroll rounded-2xl p-5 text-left cursor-pointer" onclick="navigate('breathe')">
-          <div class="text-2xl mb-2">🌬️</div>
-          <h3 class="font-medium text-sm mb-1 text-cream">Breathe & Ground</h3>
-          <p class="text-xs text-slate-400 font-light">Optional gentle breathing & 3-2-1 grounding.</p>
-        </div>
-        <div class="glass glass-card reveal-on-scroll rounded-2xl p-5 text-left cursor-pointer" onclick="navigate('mood')">
-          <div class="text-2xl mb-2">😊</div>
-          <h3 class="font-medium text-sm mb-1 text-cream">Mood Check-In</h3>
-          <p class="text-xs text-slate-400 font-light">Private local mood log & visual atmosphere.</p>
+      <!-- DYNAMIC SANCTUARY POPUP CARD (Appears as You Arrive at Each 3D World Location) -->
+      <div id="world-station-card" class="hud-interactive hidden max-w-md w-full mx-auto glass rounded-2xl p-5 text-center border-emerald-300/35 shadow-2xl fade-in my-auto">
+        <div class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-emerald-300 mb-1" id="ws-zone">Zone 01</div>
+        <div class="text-3xl mb-1" id="ws-emoji">🌲</div>
+        <h2 class="text-xl sm:text-2xl font-semibold gradient-text" id="ws-title">Chat Sanctuary</h2>
+        <p class="text-xs sm:text-sm text-slate-300 font-light mt-1.5 mb-4 leading-relaxed" id="ws-desc">Open a full-screen, judgment-free AI conversation to untangle your thoughts.</p>
+        <div class="flex items-center justify-center gap-2.5">
+          <button id="ws-enter-btn" class="btn-sweep px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium shadow-lg transition">Enter Sanctuary →</button>
+          <button id="ws-alt-btn" class="hidden px-4 py-2.5 glass rounded-xl text-xs text-emerald-200 hover:border-emerald-300/50 transition"></button>
         </div>
       </div>
 
-      <!-- 5TH FULL-WIDTH FEATURE CARD: EVERYTHING IS FREQUENCY -->
-      <div class="max-w-5xl mt-4 w-full reveal-on-scroll">
-        <div onclick="navigate('frequency')" class="glass glass-card rounded-2xl p-5 sm:p-6 text-left cursor-pointer flex items-center justify-between gap-4 group">
-          <div class="flex items-center gap-4">
-            <div class="w-12 h-12 shrink-0 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-2xl group-hover:scale-110 transition">〰️</div>
-            <div>
-              <p class="text-[11px] uppercase tracking-widest text-cyan-300/90 font-light">According to Tesla,</p>
-              <h3 class="font-semibold text-lg sm:text-xl gradient-text leading-tight">Everything is Frequency</h3>
-              <p class="text-xs text-slate-400 font-light mt-0.5">Mood Chart • 12 3D Flip Hz Beats • Rain/Ocean Mixer</p>
-            </div>
-          </div>
-          <span class="shrink-0 text-xs font-medium px-3.5 py-2 rounded-xl bg-emerald-900/50 border border-emerald-300/30 text-emerald-200 group-hover:bg-cyan-500/20 transition">Tune In →</span>
+      <!-- BOTTOM: INTERACTIVE TRAIL WAYPOINT DOCK + PROGRESS -->
+      <div class="hud-interactive max-w-4xl w-full mx-auto">
+        <div class="flex items-center justify-between text-[11px] text-emerald-200/75 px-2 mb-1.5">
+          <span>🖱️ Scroll / Drag / ↑↓ Keys to Explore</span>
+          <span id="world-progress-label">Start • Inner Light</span>
+        </div>
+        <div class="glass rounded-2xl p-2 flex items-center gap-1.5 overflow-x-auto">
+          <button onclick="worldGoToStop(0)" data-stop="0" class="world-pill shrink-0 flex-1 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-600/40 border border-emerald-300/40 text-cream transition">✨ Overview</button>
+          <button onclick="worldGoToStop(1)" data-stop="1" class="world-pill shrink-0 flex-1 px-3 py-2 rounded-xl text-xs font-light text-slate-300 hover:bg-calm-800/70 transition">🌲 Chat Sanctuary</button>
+          <button onclick="worldGoToStop(2)" data-stop="2" class="world-pill shrink-0 flex-1 px-3 py-2 rounded-xl text-xs font-light text-slate-300 hover:bg-calm-800/70 transition">💎 Clarity Cave</button>
+          <button onclick="worldGoToStop(3)" data-stop="3" class="world-pill shrink-0 flex-1 px-3 py-2 rounded-xl text-xs font-light text-slate-300 hover:bg-calm-800/70 transition">🌿 Breathe Garden</button>
+          <button onclick="worldGoToStop(4)" data-stop="4" class="world-pill shrink-0 flex-1 px-3 py-2 rounded-xl text-xs font-light text-slate-300 hover:bg-calm-800/70 transition">🌊 Frequency Lake</button>
+          <button onclick="worldGoToStop(5)" data-stop="5" class="world-pill shrink-0 flex-1 px-3 py-2 rounded-xl text-xs font-light text-slate-300 hover:bg-calm-800/70 transition">🌙 Mood & Habits</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- PAGE: CHAT -->
+  <!-- PAGE: FULL-SCREEN CHATGPT-STYLE CHAT (NO BOXED CONTAINER) -->
   <section id="page-chat" class="page hidden">
-    <div class="max-w-6xl mx-auto flex h-[calc(100vh-56px)]">
-      <aside id="chat-sidebar" class="hidden md:flex flex-col w-64 border-r border-emerald-300/15 bg-calm-950/60 backdrop-blur-md p-3">
-        <button onclick="createNewConversation()" class="btn-sweep w-full py-2 px-3 rounded-xl bg-emerald-700/35 hover:bg-emerald-700/50 border border-emerald-300/30 text-xs font-medium text-cream mb-3 transition">+ New Conversation</button>
+    <div class="w-full flex h-[calc(100vh-56px)] bg-calm-950/75 backdrop-blur-md">
+
+      <!-- Collapsible Left History Sidebar -->
+      <aside id="chat-sidebar" class="hidden md:flex flex-col w-64 shrink-0 border-r border-emerald-300/15 bg-calm-950/90 p-3 transition-all">
+        <button onclick="createNewConversation()" class="btn-sweep w-full py-2.5 px-3 rounded-xl bg-emerald-700/35 hover:bg-emerald-700/55 border border-emerald-300/30 text-xs font-medium text-cream mb-3 transition flex items-center justify-center gap-1.5">
+          <span>＋</span> New Chat
+        </button>
         <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 mb-2">
-          <span>Saved Locally</span>
-          <label class="flex items-center gap-1 cursor-pointer">
+          <span>Chat History</span>
+          <label class="flex items-center gap-1 cursor-pointer" title="Save locally in browser">
             <input type="checkbox" id="chat-memory-toggle" checked onchange="toggleChatMemory(this.checked)" class="accent-emerald-400">
             <span>Save</span>
           </label>
         </div>
-        <div id="conv-list" class="flex-1 overflow-y-auto space-y-1.5"></div>
-        <button onclick="clearAllConversations()" class="mt-2 py-1.5 text-[11px] text-red-400/70 hover:text-red-400 border border-red-400/20 rounded-lg transition">Clear All History</button>
+        <div id="conv-list" class="flex-1 overflow-y-auto space-y-1"></div>
+        <button onclick="clearAllConversations()" class="mt-2 py-2 text-[11px] text-red-400/75 hover:text-red-300 border border-red-400/20 rounded-xl transition">Clear All History</button>
       </aside>
 
-      <div class="flex-1 flex flex-col min-w-0">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-emerald-300/15 glass gap-2">
+      <!-- Full-Width Open Conversation Stream -->
+      <div class="flex-1 flex flex-col min-w-0 w-full h-full">
+        <!-- Minimal Header Bar -->
+        <div class="flex items-center justify-between px-4 sm:px-6 py-2.5 border-b border-emerald-300/10 bg-calm-950/40 gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-800/80 flex items-center justify-center"><span class="text-sm">🌿</span></div>
+            <button onclick="toggleChatSidebar()" class="p-1.5 rounded-lg hover:bg-calm-800/70 text-slate-300" title="Toggle chat history" aria-label="Toggle sidebar">☰</button>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <h2 id="active-conv-title" class="font-medium text-sm text-cream truncate">AUREVIA</h2>
+                <h2 id="active-conv-title" class="font-medium text-sm text-cream truncate">New Reflection</h2>
                 <button onclick="renameActiveConversation()" class="text-[11px] text-slate-400 hover:text-emerald-300" title="Rename">✏️</button>
               </div>
-              <p id="chat-status" class="text-xs text-slate-400 font-light">Here to reflect with you</p>
+              <p id="chat-status" class="text-[11px] text-slate-400 font-light">Here to listen and reflect with you</p>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <select id="lang-select" onchange="setLanguage(this.value)" class="text-xs bg-calm-900 border border-emerald-300/20 rounded-lg px-2 py-1 text-slate-200 outline-none">
+            <select id="lang-select" onchange="setLanguage(this.value)" aria-label="Language" class="text-xs bg-calm-900 border border-emerald-300/20 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none">
               <option value="english">English</option>
               <option value="hinglish">Hinglish</option>
               <option value="hindi">हिंदी</option>
             </select>
-            <button onclick="createNewConversation()" class="md:hidden text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300/20 text-slate-300">+ New</button>
-            <button onclick="deleteActiveConversation()" class="text-xs px-2.5 py-1.5 rounded-lg border border-red-400/20 text-red-400/80">Delete</button>
+            <button onclick="createNewConversation()" class="text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300/20 text-emerald-200 hover:bg-emerald-800/40 transition">+ New</button>
+            <button onclick="deleteActiveConversation()" class="text-xs px-2.5 py-1.5 rounded-lg border border-red-400/20 text-red-400/80 hover:text-red-300 transition">Delete</button>
           </div>
         </div>
 
-        <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-4 space-y-4"></div>
+        <!-- Open Scrollable Messages Area (Full Screen Width, Comfortable Reading Column) -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+          <div id="chat-messages-inner" class="max-w-4xl mx-auto w-full space-y-6"></div>
+        </div>
 
-        <div id="typing-indicator" class="hidden px-4 pb-2">
-          <div class="flex gap-3 items-center">
-            <div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-800/80 flex items-center justify-center"><span class="text-sm">🌿</span></div>
-            <div class="glass rounded-2xl rounded-tl-md px-4 py-2.5 flex items-center gap-3">
+        <!-- Typing Indicator -->
+        <div id="typing-indicator" class="hidden px-4 sm:px-8 pb-3">
+          <div class="max-w-4xl mx-auto flex gap-3 items-center">
+            <div class="w-8 h-8 shrink-0 rounded-full bg-emerald-800/80 border border-emerald-300/30 flex items-center justify-center text-sm">🌿</div>
+            <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-calm-900/60 border border-emerald-300/15">
               <span class="text-xs text-emerald-300">AUREVIA is reflecting</span>
               <span class="typing-dot w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#72e6cf]"></span>
               <span class="typing-dot w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#72e6cf]"></span>
               <span class="typing-dot w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#72e6cf]"></span>
-              <button onclick="stopGeneration()" class="ml-2 text-[11px] px-2 py-0.5 rounded bg-red-500/20 border border-red-400/30 text-red-300">⏹ Stop</button>
+              <button onclick="stopGeneration()" class="ml-2 text-[11px] px-2.5 py-0.5 rounded-md bg-red-500/20 border border-red-400/30 text-red-300 hover:bg-red-500/30 transition">⏹ Stop</button>
             </div>
           </div>
         </div>
 
-        <div class="px-4 py-3 border-t border-emerald-300/15 glass">
-          <div class="flex gap-2">
-            <textarea id="chat-input" rows="1" placeholder="Share what's on your mind…" class="flex-1 bg-calm-950/70 border border-emerald-300/20 rounded-xl px-4 py-3 text-sm text-cream placeholder-slate-500 outline-none focus:border-emerald-300/50 resize-none transition" onkeydown="handleChatKey(event)" oninput="autoResize(this); notifyUserTyping();"></textarea>
-            <button onclick="sendMessage()" id="send-btn" class="px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-medium transition-all disabled:opacity-40" disabled aria-label="Send">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-            </button>
+        <!-- Fixed Bottom ChatGPT-Style Message Composer -->
+        <div class="w-full px-4 sm:px-8 pb-4 pt-2 bg-gradient-to-t from-calm-950 via-calm-950/90 to-transparent">
+          <div class="max-w-4xl mx-auto">
+            <div class="flex items-end gap-2 bg-calm-900/90 border border-emerald-300/25 focus-within:border-emerald-300/60 rounded-2xl px-3.5 py-2.5 shadow-xl transition">
+              <button onclick="openUnfilteredMode()" title="Voice Mode" aria-label="Open Voice Mode" class="p-2 rounded-xl text-cyan-300 hover:bg-cyan-500/15 transition shrink-0">🎙️</button>
+              <textarea id="chat-input" rows="1" placeholder="Message AUREVIA… share what's on your mind" class="flex-1 bg-transparent py-1.5 text-sm sm:text-[15px] text-cream placeholder-slate-400 outline-none resize-none max-h-40" onkeydown="handleChatKey(event)" oninput="autoResize(this); notifyUserTyping();"></textarea>
+              <button onclick="sendMessage()" id="send-btn" class="p-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl font-semibold transition-all disabled:opacity-35 disabled:cursor-not-allowed shrink-0" disabled aria-label="Send message">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1.5 text-center">AUREVIA is an AI reflection companion, not a therapist. Urgent help (India): 112 / Tele-MANAS 14416.</p>
           </div>
-          <p class="text-[10px] text-slate-500 mt-1.5 text-center">AUREVIA is an AI reflection companion, not a therapist. Urgent help (India): 112 / Tele-MANAS 14416.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- PAGE: 4-STEP CLARITY FLOW -->
+  <!-- PAGE: 4-STEP CLARITY FLOW (CLARITY CAVE) -->
   <section id="page-clarity" class="page hidden">
     <div class="max-w-2xl mx-auto px-4 py-10">
       <div class="flex items-center justify-between mb-1">
-        <h2 class="text-2xl font-semibold gradient-text">4-Step Clarity Flow</h2>
-        <button onclick="exitClarityFlow()" class="text-xs text-slate-400 hover:text-cream">✕ Exit Anytime</button>
+        <h2 class="text-2xl font-semibold gradient-text">💎 Clarity Cave — 4-Step Flow</h2>
+        <button onclick="navigate('landing')" class="text-xs text-slate-400 hover:text-cream">✕ Back to World</button>
       </div>
       <p class="text-sm text-slate-400 font-light mb-6">A gentle, optional reflection exercise. Skip any step you don't want to answer.</p>
       <div class="flex items-center gap-2 mb-6">
@@ -463,10 +487,10 @@
     </div>
   </section>
 
-  <!-- PAGE: BREATHE & GROUND -->
+  <!-- PAGE: BREATHE GARDEN -->
   <section id="page-breathe" class="page hidden">
     <div class="max-w-3xl mx-auto px-4 py-8">
-      <h2 class="text-2xl font-semibold gradient-text mb-1">Breathe & Ground</h2>
+      <h2 class="text-2xl font-semibold gradient-text mb-1">🌿 Breathe Garden</h2>
       <p class="text-sm text-slate-400 font-light mb-5">Optional exercises to help slow down. Never force breath-holding.</p>
       <div class="glass rounded-2xl p-6 mb-6">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-6">
@@ -507,7 +531,7 @@
   <!-- PAGE: MOOD -->
   <section id="page-mood" class="page hidden">
     <div class="max-w-3xl mx-auto px-4 py-8">
-      <h2 class="text-2xl font-semibold gradient-text mb-1">Mood Check-In</h2>
+      <h2 class="text-2xl font-semibold gradient-text mb-1">😊 Mood Check-In</h2>
       <p class="text-sm text-slate-400 font-light mb-6">Optional daily reflection. Stored privately on your device.</p>
       <div class="glass rounded-2xl p-6 mb-6">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-4 pb-3 border-b border-emerald-300/15 text-[11px] text-slate-400">
@@ -553,7 +577,7 @@
   <!-- PAGE: HABITS -->
   <section id="page-growth" class="page hidden">
     <div class="max-w-3xl mx-auto px-4 py-8">
-      <h2 class="text-2xl font-semibold gradient-text mb-1">Daily Habits</h2>
+      <h2 class="text-2xl font-semibold gradient-text mb-1">🌱 Daily Habits</h2>
       <p class="text-sm text-slate-400 font-light mb-6">Small, gentle steps at your own pace. No guilt, no streaks.</p>
       <div class="glass rounded-2xl p-6 mb-6">
         <div class="flex gap-2 mb-3">
@@ -634,14 +658,13 @@
     </div>
   </section>
 
-  <!-- PAGE: EVERYTHING IS FREQUENCY -->
+  <!-- PAGE: FREQUENCY LAKE (EVERYTHING IS FREQUENCY) -->
   <style>
     .freq-card-wrap { perspective: 1000px; height: 175px; }
     .freq-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
     .freq-card-wrap.flipped .freq-card-inner { transform: rotateY(180deg); }
     .freq-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 1rem; }
     .freq-back { transform: rotateY(180deg); background: linear-gradient(145deg, rgba(10, 26, 20, 0.96), rgba(14, 74, 88, 0.45)); border: 1px solid rgba(114, 230, 207, 0.4); }
-    .freq-recommended { box-shadow: 0 0 24px rgba(114, 230, 207, 0.45); border-color: rgba(114, 230, 207, 0.85) !important; }
     @keyframes breathePulse { 0%,100% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.16); opacity: 1; } }
     .freq-breathing { animation: breathePulse 7s ease-in-out infinite; }
   </style>
@@ -649,7 +672,7 @@
     <div class="max-w-5xl mx-auto px-4 py-8 fade-in">
       <div class="text-center mb-8">
         <p class="text-xs uppercase tracking-[0.22em] text-cyan-300/90 font-light mb-1">According to Tesla,</p>
-        <h2 class="text-3xl sm:text-4xl font-semibold gradient-text">Everything is Frequency</h2>
+        <h2 class="text-3xl sm:text-4xl font-semibold gradient-text">🌊 Frequency Lake</h2>
         <p class="text-xs text-slate-400 mt-2">🎧 Best effect ke liye Earphones use karein • 100% Offline Web Audio</p>
       </div>
       <div class="glass rounded-2xl p-5 mb-6 border-cyan-400/20">
@@ -743,7 +766,7 @@
 <!-- UNFILTERED MODE — OCEAN RIPPLE ENGINE (MOBILE FIXED) -->
 <style>
   .unfiltered-leaf-btn {
-    position: fixed; right: 20px; bottom: 24px; z-index: 40; width: 54px; height: 54px;
+    position: fixed; right: 20px; bottom: 24px; z-index: 40; width: 52px; height: 52px;
     border-radius: 6px 26px 26px 26px;
     background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(7, 19, 15, 0.95));
     border: 1px solid rgba(114, 230, 207, 0.45);
@@ -755,7 +778,7 @@
   #unfiltered-modal { background: radial-gradient(circle at 50% 45%, #071936 0%, #030b1c 58%, #01040d 100%); }
   #ocean-ripple-canvas { width: 100%; max-width: 520px; height: 300px; display: block; touch-action: none; }
 </style>
-<button onclick="openUnfilteredMode()" class="unfiltered-leaf-btn" aria-label="Unfiltered Mode" title="Unfiltered Mode">
+<button onclick="openUnfilteredMode()" id="floating-voice-btn" class="unfiltered-leaf-btn" aria-label="Unfiltered Mode" title="Unfiltered Mode">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8.5 5.6C7.6 5.05 6.5 5.7 6.5 6.75V17.25C6.5 18.3 7.6 18.95 8.5 18.4L17.6 13.15C18.5 12.63 18.5 11.37 17.6 10.85L8.5 5.6Z" fill="#72E6CF"/></svg>
 </button>
 <div id="unfiltered-modal" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-between p-5 sm:p-8 text-center">
@@ -780,14 +803,15 @@
 </div>
 
 <!-- ====================================================================== -->
-<!-- CORE APP LOGIC + CONSCIOUSNESS UNIVERSE 3D + NEURAL CURSOR + TYPOGRAPHY -->
+<!-- CORE APP + FULL-SCREEN CHAT + INTERACTIVE 3D WORLD OF MIND             -->
 <!-- ====================================================================== -->
 <script>
 const API = 'https://darshils-ai.onrender.com';
 let currentLanguage = 'english', isLoading = false, activeAbortController = null, saveChatsEnabled = true;
 let conversations = [], activeConvId = null, breathingTimeout = null, breathingCountInterval = null, breathingType = 'gentle', breathingRunning = false, clarityStep = 1, selectedMood = null;
+let currentPage = 'landing';
+let activeSpeakBtn = null;
 
-// Shared Living State for 3D Consciousness Universe
 window.AUREVIA_STATE = { mode: 'browsing', breathPhase: 'idle', mood: 'default', typingUntil: 0 };
 
 function showToast(msg) {
@@ -795,7 +819,6 @@ function showToast(msg) {
   if (!t) return; t.textContent = msg; t.classList.add('show');
   clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 2500);
 }
-
 function notifyUserTyping() { window.AUREVIA_STATE.typingUntil = Date.now() + 2500; }
 
 const CRISIS_PATTERNS = [/\b(suicide|suicidal|kill myself|end my life|want to die|hurt myself|self[- ]?harm|cut myself|overdose)\b/i, /(marna chahta|marna chahti|khud ko maar|zindagi khatam|aatmahatya|jeena nahi chahta)/i];
@@ -805,9 +828,13 @@ function getCrisisResponseText() {
 }
 
 function navigate(page) {
+  currentPage = page;
   document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
   const el = document.getElementById('page-' + page);
   if (el) el.classList.remove('hidden');
+  // Hide floating voice button on chat page since composer already has mic button
+  const fv = document.getElementById('floating-voice-btn');
+  if (fv) fv.classList.toggle('hidden', page === 'chat');
   window.scrollTo(0, 0);
   if (page === 'mood') renderMoodHistory();
   if (page === 'growth') renderHabits();
@@ -815,6 +842,20 @@ function navigate(page) {
   if (page !== 'breathe' && breathingRunning) stopBreathing();
 }
 function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
+function toggleChatSidebar() {
+  const sb = document.getElementById('chat-sidebar');
+  if (!sb) return;
+  if (window.innerWidth < 768) {
+    sb.classList.toggle('hidden');
+    sb.classList.toggle('fixed');
+    sb.classList.toggle('inset-y-14');
+    sb.classList.toggle('left-0');
+    sb.classList.toggle('z-40');
+    sb.classList.toggle('flex');
+  } else {
+    sb.classList.toggle('md:flex');
+  }
+}
 function toggleTheme() { document.documentElement.classList.toggle('dark'); localStorage.setItem('aurevia-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); }
 
 async function checkAiStatus() {
@@ -825,9 +866,11 @@ async function checkAiStatus() {
   } catch { document.getElementById('ai-label').textContent = 'Waking up…'; }
 }
 
-// Conversations
+// ── FULL-SCREEN CHATGPT-STYLE CONVERSATIONS + LISTEN / STOP / RETRY ──
 function loadConversations() {
   saveChatsEnabled = localStorage.getItem('aurevia-save-chats') !== 'false';
+  const toggle = document.getElementById('chat-memory-toggle');
+  if (toggle) toggle.checked = saveChatsEnabled;
   const saved = saveChatsEnabled ? JSON.parse(localStorage.getItem('aurevia-convs') || '[]') : [];
   conversations = saved.length ? saved : [{ id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }];
   activeConvId = conversations[0].id; renderConvList(); renderActiveConversation();
@@ -837,66 +880,162 @@ function toggleChatMemory(enabled) { saveChatsEnabled = enabled; localStorage.se
 function getActiveConv() { return conversations.find(c => c.id === activeConvId) || conversations[0]; }
 function createNewConversation() { const c = { id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }; conversations.unshift(c); activeConvId = c.id; persistConversations(); renderConvList(); renderActiveConversation(); }
 function selectConversation(id) { activeConvId = id; renderConvList(); renderActiveConversation(); }
-function renameActiveConversation() { const c = getActiveConv(); const n = prompt('Rename:', c.title); if (n && n.trim()) { c.title = n.trim().slice(0, 40); persistConversations(); renderConvList(); document.getElementById('active-conv-title').textContent = c.title; } }
+function renameActiveConversation() { const c = getActiveConv(); const n = prompt('Rename conversation:', c.title); if (n && n.trim()) { c.title = n.trim().slice(0, 40); persistConversations(); renderConvList(); document.getElementById('active-conv-title').textContent = c.title; } }
 function deleteActiveConversation() { if (!confirm('Delete this conversation?')) return; conversations = conversations.filter(c => c.id !== activeConvId); if (!conversations.length) conversations.push({ id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }); activeConvId = conversations[0].id; persistConversations(); renderConvList(); renderActiveConversation(); }
 function clearAllConversations() { if (!confirm('Delete all history?')) return; conversations = [{ id: 'conv-' + Date.now(), title: 'New Reflection', messages: [] }]; activeConvId = conversations[0].id; localStorage.removeItem('aurevia-convs'); renderConvList(); renderActiveConversation(); }
 function renderConvList() {
   const list = document.getElementById('conv-list'); if (!list) return;
-  list.innerHTML = conversations.map(c => `<button onclick="selectConversation('${c.id}')" class="w-full text-left px-3 py-2 rounded-xl text-xs truncate ${c.id === activeConvId ? 'bg-emerald-800/50 text-cream border border-emerald-300/30' : 'text-slate-400 hover:bg-calm-800/60'}">💬 ${escapeHtml(c.title)}</button>`).join('');
+  list.innerHTML = conversations.map(c => `<button onclick="selectConversation('${c.id}')" class="w-full text-left px-3 py-2 rounded-xl text-xs truncate transition ${c.id === activeConvId ? 'bg-emerald-800/50 text-cream border border-emerald-300/30' : 'text-slate-400 hover:bg-calm-800/60'}">💬 ${escapeHtml(c.title)}</button>`).join('');
 }
+
 function renderActiveConversation() {
   const c = getActiveConv(); document.getElementById('active-conv-title').textContent = c.title;
-  const container = document.getElementById('chat-messages');
-  container.innerHTML = `<div class="fade-in flex gap-3"><div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-800/80 flex items-center justify-center mt-1">🌿</div><div class="glass rounded-2xl rounded-tl-md px-4 py-3 max-w-[85%]"><p class="text-sm text-cream mb-2">Hi, I'm <strong>AUREVIA</strong>. Take a breath—what's on your mind?</p><div class="flex flex-wrap gap-2"><button onclick="sendSuggested(this.textContent)" class="text-xs px-3 py-1.5 rounded-full border border-emerald-300/25 text-emerald-200">I can't stop overthinking</button><button onclick="sendSuggested(this.textContent)" class="text-xs px-3 py-1.5 rounded-full border border-emerald-300/25 text-emerald-200">I feel stressed about studies</button></div></div></div>`;
-  c.messages.forEach(m => appendMessageDOM(m.role, m.text, m.isError, m.isCrisis));
+  const inner = document.getElementById('chat-messages-inner');
+  inner.innerHTML = '';
+  if (!c.messages.length) {
+    inner.innerHTML = `
+      <div class="fade-in py-10 sm:py-16 text-center max-w-2xl mx-auto">
+        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-emerald-800/40 border border-emerald-300/30 flex items-center justify-center text-2xl">🌿</div>
+        <h3 class="text-2xl font-light text-cream mb-2">How is your mind feeling right now?</h3>
+        <p class="text-sm text-slate-400 font-light mb-6">Write freely in English, Hinglish, or Hindi. AUREVIA listens without judgment.</p>
+        <div class="flex flex-wrap justify-center gap-2.5">
+          <button onclick="sendSuggested(this.textContent)" class="text-xs px-4 py-2 rounded-full glass hover:border-emerald-300/50 text-emerald-200 transition">I can't stop overthinking</button>
+          <button onclick="sendSuggested(this.textContent)" class="text-xs px-4 py-2 rounded-full glass hover:border-emerald-300/50 text-emerald-200 transition">I feel stressed about studies</button>
+          <button onclick="sendSuggested(this.textContent)" class="text-xs px-4 py-2 rounded-full glass hover:border-emerald-300/50 text-emerald-200 transition">I feel low and lonely today</button>
+        </div>
+      </div>`;
+  } else {
+    c.messages.forEach(m => appendMessageDOM(m.role, m.text, m.isError, m.isCrisis));
+  }
 }
+
+function speakMessage(btn) {
+  if (!('speechSynthesis' in window)) { showToast('Voice playback not supported in this browser'); return; }
+  // If clicking the currently speaking button, stop it
+  if (window.speechSynthesis.speaking && activeSpeakBtn === btn) {
+    window.speechSynthesis.cancel();
+    btn.textContent = '🔊 Listen';
+    activeSpeakBtn = null;
+    return;
+  }
+  // Stop any other active speech first
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    if (activeSpeakBtn) activeSpeakBtn.textContent = '🔊 Listen';
+  }
+  const msgEl = btn.closest('.ai-msg-body').querySelector('.chat-msg');
+  if (!msgEl) return;
+  const text = msgEl.textContent.trim();
+  const isHindi = /[\u0900-\u097F]/.test(text);
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = isHindi ? 'hi-IN' : 'en-IN';
+  utter.rate = 0.96;
+  activeSpeakBtn = btn;
+  btn.textContent = '⏹️ Stop';
+  utter.onend = utter.onerror = () => {
+    btn.textContent = '🔊 Listen';
+    if (activeSpeakBtn === btn) activeSpeakBtn = null;
+  };
+  window.speechSynthesis.speak(utter);
+}
+
+function retryLastMessage() {
+  const conv = getActiveConv();
+  const lastUser = [...conv.messages].reverse().find(m => m.role === 'user');
+  if (lastUser && !isLoading) {
+    sendMessage(lastUser.text, true);
+  }
+}
+
 function setLanguage(lang) { currentLanguage = lang; }
 function handleChatKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
-function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; document.getElementById('send-btn').disabled = !el.value.trim(); }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 150) + 'px'; document.getElementById('send-btn').disabled = !el.value.trim(); }
 function sendSuggested(t) { document.getElementById('chat-input').value = t; document.getElementById('send-btn').disabled = false; sendMessage(); }
 function stopGeneration() { if (activeAbortController) { activeAbortController.abort(); activeAbortController = null; } }
 
-async function sendMessage(customText = null) {
+async function sendMessage(customText = null, isRetry = false) {
   const input = document.getElementById('chat-input'); const msg = customText || input.value.trim();
   if (!msg || isLoading) return;
   const conv = getActiveConv();
-  if (!conv.messages.length && conv.title === 'New Reflection') { conv.title = msg.slice(0, 30); renderConvList(); document.getElementById('active-conv-title').textContent = conv.title; }
+  if (!conv.messages.length) {
+    document.getElementById('chat-messages-inner').innerHTML = '';
+    if (conv.title === 'New Reflection') { conv.title = msg.slice(0, 32) + (msg.length > 32 ? '…' : ''); renderConvList(); document.getElementById('active-conv-title').textContent = conv.title; }
+  }
   if (!customText) { input.value = ''; input.style.height = 'auto'; document.getElementById('send-btn').disabled = true; }
-  conv.messages.push({ role: 'user', text: msg }); appendMessageDOM('user', msg); persistConversations();
+  if (!isRetry) {
+    conv.messages.push({ role: 'user', text: msg });
+    appendMessageDOM('user', msg);
+    persistConversations();
+  }
   if (isCrisisMessage(msg)) { const cr = getCrisisResponseText(); conv.messages.push({ role: 'assistant', text: cr, isCrisis: true }); appendMessageDOM('assistant', cr, false, true); persistConversations(); return; }
 
   isLoading = true; window.AUREVIA_STATE.mode = 'thinking';
   document.getElementById('typing-indicator').classList.remove('hidden');
+  document.getElementById('chat-status').textContent = 'AUREVIA is reflecting…';
   activeAbortController = new AbortController();
+  const timeoutId = setTimeout(() => activeAbortController && activeAbortController.abort(), 60000);
   try {
     const r = await fetch(API + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, sessionId: conv.id, language: currentLanguage }), signal: activeAbortController.signal });
+    clearTimeout(timeoutId);
     const d = await r.json();
-    const reply = d.reply || ('⚠️ ' + (d.error || 'Try again.'));
-    conv.messages.push({ role: 'assistant', text: reply, isCrisis: !!d.isCrisis });
-    appendMessageDOM('assistant', reply, !!d.error, !!d.isCrisis);
-  } catch {
-    appendMessageDOM('assistant', '⚠️ Could not reach server. Tap Retry.', true);
+    if (d.error || !d.reply) {
+      const errTxt = '⚠️ ' + (d.error || 'Could not generate a response. Tap Retry below.');
+      conv.messages.push({ role: 'assistant', text: errTxt, isError: true });
+      appendMessageDOM('assistant', errTxt, true, false);
+    } else {
+      conv.messages.push({ role: 'assistant', text: d.reply, isCrisis: !!d.isCrisis });
+      appendMessageDOM('assistant', d.reply, false, !!d.isCrisis);
+    }
+  } catch (err) {
+    clearTimeout(timeoutId);
+    const errTxt = err.name === 'AbortError' ? '⚠️ Response stopped or timed out. Tap Retry when ready.' : '⚠️ Could not reach the server. Tap Retry in a moment.';
+    conv.messages.push({ role: 'assistant', text: errTxt, isError: true });
+    appendMessageDOM('assistant', errTxt, true, false);
   }
-  persistConversations(); isLoading = false; window.AUREVIA_STATE.mode = 'browsing';
+  persistConversations(); isLoading = false; activeAbortController = null; window.AUREVIA_STATE.mode = 'browsing';
   document.getElementById('typing-indicator').classList.add('hidden');
+  document.getElementById('chat-status').textContent = 'Here to listen and reflect with you';
 }
 
 function appendMessageDOM(role, text, isError = false, isCrisis = false) {
-  const container = document.getElementById('chat-messages'); const w = document.createElement('div');
-  w.className = 'fade-in flex gap-3' + (role === 'user' ? ' justify-end' : '');
-  w.innerHTML = role === 'user'
-    ? `<div class="bg-emerald-800/45 border border-emerald-300/20 rounded-2xl rounded-tr-md px-4 py-3 max-w-[85%]"><p class="text-sm text-cream whitespace-pre-wrap">${escapeHtml(text)}</p></div>`
-    : `<div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-800/80 flex items-center justify-center mt-1">${isCrisis ? '🚨' : '🌿'}</div><div class="glass ${isCrisis ? 'border-red-500/50 bg-red-950/30' : ''} rounded-2xl rounded-tl-md px-4 py-3 max-w-[85%]"><div class="text-sm text-cream chat-msg leading-relaxed">${formatMarkdown(text)}</div><div class="flex items-center gap-3 mt-2 pt-2 border-t border-emerald-300/15"><button onclick="copyMessage(this)" class="text-xs text-slate-400 hover:text-emerald-300">📋 Copy</button><button onclick="openReportModal()" class="text-xs text-slate-400 hover:text-red-300 ml-auto">🚩</button></div></div>`;
-  container.appendChild(w); container.scrollTop = container.scrollHeight;
+  const scrollBox = document.getElementById('chat-messages');
+  const inner = document.getElementById('chat-messages-inner');
+  const w = document.createElement('div');
+  w.className = 'fade-in flex gap-3.5 w-full' + (role === 'user' ? ' justify-end' : '');
+
+  if (role === 'user') {
+    w.innerHTML = `
+      <div class="bg-emerald-800/50 border border-emerald-300/20 rounded-2xl rounded-tr-sm px-4 py-3 max-w-[82%] sm:max-w-[70%]">
+        <p class="text-sm sm:text-[15px] text-cream whitespace-pre-wrap leading-relaxed">${escapeHtml(text)}</p>
+      </div>`;
+  } else {
+    const crisisCls = isCrisis ? 'p-4 rounded-2xl border border-red-500/50 bg-red-950/35' : isError ? 'p-4 rounded-2xl border border-amber-400/35 bg-amber-950/20' : '';
+    w.innerHTML = `
+      <div class="w-8 h-8 shrink-0 rounded-full bg-emerald-800/80 border border-emerald-300/30 flex items-center justify-center mt-0.5 text-sm">${isCrisis ? '🚨' : '🌿'}</div>
+      <div class="ai-msg-body flex-1 min-w-0 ${crisisCls}">
+        <div class="text-sm sm:text-[15px] text-cream/95 chat-msg leading-7">${formatMarkdown(text)}</div>
+        <div class="flex flex-wrap items-center gap-3 mt-2.5 pt-2 border-t border-emerald-300/10">
+          ${!isError ? `<button onclick="speakMessage(this)" class="text-xs text-slate-400 hover:text-emerald-300 transition flex items-center gap-1">🔊 Listen</button>` : ''}
+          <button onclick="copyMessage(this)" class="text-xs text-slate-400 hover:text-emerald-300 transition flex items-center gap-1">📋 Copy</button>
+          <button onclick="retryLastMessage()" class="text-xs ${isError ? 'px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/40 font-medium' : 'text-slate-400 hover:text-emerald-300'} transition flex items-center gap-1">🔄 Retry</button>
+          <span class="flex-1"></span>
+          <button onclick="this.textContent='✅';this.disabled=true;" class="text-xs text-slate-400 hover:text-emerald-300 transition" title="Helpful">👍</button>
+          <button onclick="this.textContent='📝';this.disabled=true;" class="text-xs text-slate-400 hover:text-amber-300 transition" title="Not helpful">👎</button>
+          <button onclick="openReportModal()" class="text-xs text-slate-400 hover:text-red-300 transition" title="Report">🚩</button>
+        </div>
+      </div>`;
+  }
+  inner.appendChild(w);
+  scrollBox.scrollTop = scrollBox.scrollHeight;
 }
 function formatMarkdown(t) { return escapeHtml(t || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\n/g, '<br>'); }
 function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
-function copyMessage(btn) { navigator.clipboard.writeText(btn.closest('.glass').querySelector('.chat-msg').textContent); btn.textContent = '✅ Copied'; setTimeout(() => btn.textContent = '📋 Copy', 1400); }
+function copyMessage(btn) { navigator.clipboard.writeText(btn.closest('.ai-msg-body').querySelector('.chat-msg').textContent); btn.textContent = '✅ Copied'; setTimeout(() => btn.textContent = '📋 Copy', 1400); }
 function openReportModal() { document.getElementById('report-modal').classList.remove('hidden'); }
 function closeReportModal() { document.getElementById('report-modal').classList.add('hidden'); }
 function submitReport() { closeReportModal(); showToast('Thank you. Feedback noted.'); }
 
-// Clarity Flow
+// ── CLARITY FLOW ──
 function changeClaritySlide(dir) {
   clarityStep = Math.max(1, Math.min(4, clarityStep + dir));
   for (let i = 1; i <= 4; i++) {
@@ -908,7 +1047,6 @@ function changeClaritySlide(dir) {
   document.getElementById('cf-skip-btn').classList.toggle('hidden', clarityStep === 4);
   document.getElementById('cf-submit-btn').classList.toggle('hidden', clarityStep !== 4);
 }
-function exitClarityFlow() { navigate('landing'); }
 function submitClarityFlow() {
   const vals = ['cf-problem', 'cf-negative', 'cf-positive', 'cf-solution'].map(id => document.getElementById(id).value.trim());
   if (vals.every(v => !v)) { alert('Write at least one note.'); return; }
@@ -917,7 +1055,7 @@ function submitClarityFlow() {
   clarityStep = 1; changeClaritySlide(0); navigate('chat'); sendMessage(p);
 }
 
-// Breathe & Ground (Synced with 3D Universe Waves)
+// ── BREATHE & GROUND ──
 function selectBreathPattern(type, btn) {
   stopBreathing(); breathingType = type;
   document.querySelectorAll('.breath-type-btn').forEach(b => b.classList.remove('border-emerald-300', 'bg-emerald-700/30', 'text-cream'));
@@ -954,14 +1092,14 @@ function stopBreathing() {
   document.getElementById('breath-start-btn').textContent = 'Start Breathing'; document.getElementById('breath-stop-btn').classList.add('hidden');
 }
 
-// Mood + Emotional Atmosphere
+// ── MOOD + ATMOSPHERE ──
 const MOOD_ATM = {
-  default: { n1: 'rgba(15, 36, 29, 0.72)', n2: 'rgba(18, 72, 68, 0.35)', glow: 'rgba(114, 230, 207, 0.08)' },
-  Calm: { n1: 'rgba(16, 62, 46, 0.75)', n2: 'rgba(52, 211, 153, 0.22)', glow: 'rgba(167, 243, 208, 0.14)' },
-  Good: { n1: 'rgba(24, 58, 36, 0.72)', n2: 'rgba(163, 230, 53, 0.18)', glow: 'rgba(190, 242, 100, 0.12)' },
-  Overthinking: { n1: 'rgba(12, 44, 52, 0.75)', n2: 'rgba(34, 211, 238, 0.22)', glow: 'rgba(103, 232, 249, 0.12)' },
-  Stressed: { n1: 'rgba(14, 42, 44, 0.78)', n2: 'rgba(45, 212, 191, 0.18)', glow: 'rgba(94, 234, 212, 0.10)' },
-  Low: { n1: 'rgba(12, 32, 54, 0.78)', n2: 'rgba(56, 189, 248, 0.20)', glow: 'rgba(125, 211, 252, 0.10)' }
+  default: { n1: 'rgba(15, 36, 29, 0.55)', n2: 'rgba(18, 72, 68, 0.30)', glow: 'rgba(114, 230, 207, 0.06)' },
+  Calm: { n1: 'rgba(16, 62, 46, 0.65)', n2: 'rgba(52, 211, 153, 0.22)', glow: 'rgba(167, 243, 208, 0.14)' },
+  Good: { n1: 'rgba(24, 58, 36, 0.65)', n2: 'rgba(163, 230, 53, 0.18)', glow: 'rgba(190, 242, 100, 0.12)' },
+  Overthinking: { n1: 'rgba(12, 44, 52, 0.68)', n2: 'rgba(34, 211, 238, 0.22)', glow: 'rgba(103, 232, 249, 0.12)' },
+  Stressed: { n1: 'rgba(14, 42, 44, 0.72)', n2: 'rgba(45, 212, 191, 0.18)', glow: 'rgba(94, 234, 212, 0.10)' },
+  Low: { n1: 'rgba(12, 32, 54, 0.72)', n2: 'rgba(56, 189, 248, 0.20)', glow: 'rgba(125, 211, 252, 0.10)' }
 };
 let atmEnabled = localStorage.getItem('aurevia-atmosphere') !== 'off';
 function applyMoodAtmosphere(label = 'default', announce = false) {
@@ -977,7 +1115,6 @@ document.getElementById('atm-toggle').addEventListener('change', (e) => {
   applyMoodAtmosphere(atmEnabled ? (selectedMood?.label || 'default') : 'default', true);
 });
 document.getElementById('atm-reset-btn').addEventListener('click', () => applyMoodAtmosphere('default', true));
-
 function selectMood(btn, emoji, label) {
   document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('border-emerald-300', 'bg-emerald-800/40'));
   btn.classList.add('border-emerald-300', 'bg-emerald-800/40');
@@ -1011,7 +1148,7 @@ function renderMoodHistory() {
 function deleteMood(i) { const h = JSON.parse(localStorage.getItem('aurevia-moods') || '[]'); h.splice(i, 1); localStorage.setItem('aurevia-moods', JSON.stringify(h)); renderMoodHistory(); }
 function clearMoodHistory() { if (confirm('Clear all moods?')) { localStorage.removeItem('aurevia-moods'); renderMoodHistory(); } }
 
-// Habits
+// ── HABITS & PRIVACY ──
 function addHabit() { const el = document.getElementById('habit-input'); if (!el.value.trim()) return; quickAddHabit(el.value.trim()); el.value = ''; }
 function quickAddHabit(text) { const h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]'); h.push({ text, done: false }); localStorage.setItem('aurevia-habits', JSON.stringify(h)); renderHabits(); }
 function toggleHabit(i) { const h = JSON.parse(localStorage.getItem('aurevia-habits') || '[]'); h[i].done = !h[i].done; localStorage.setItem('aurevia-habits', JSON.stringify(h)); renderHabits(); }
@@ -1031,309 +1168,291 @@ function exportLocalData() {
 }
 function deleteAllLocalData() { if (!confirm('Delete all local data?')) return; ['aurevia-convs', 'aurevia-moods', 'aurevia-habits'].forEach(k => localStorage.removeItem(k)); loadConversations(); renderMoodHistory(); renderHabits(); showToast('All local data deleted'); }
 
-// ── NEURAL TYPOGRAPHY ENGINE (Hero Letters + Words + Rotating Subtitles + Scroll) ──
+// ── HERO TYPOGRAPHY (PROPER WORD SPACING + CLEAN ROTATING SUBTITLES) ──
 (() => {
   const brandEl = document.getElementById('hero-brand');
-  if (brandEl) {
-    brandEl.innerHTML = 'AUREVIA'.split('').map((ch, i) => `<span class="hero-letter" style="animation-delay:${i * 95}ms">${ch}</span>`).join('');
-  }
+  if (brandEl) brandEl.innerHTML = 'AUREVIA'.split('').map((ch, i) => `<span class="hero-letter" style="animation-delay:${i * 90}ms">${ch}</span>`).join('');
   const tagEl = document.getElementById('hero-tagline');
   if (tagEl) {
     const words = 'Untangle Your Mind, One Calm Step at a Time.'.split(' ');
-    tagEl.innerHTML = words.map((w, i) => `<span class="hero-word" style="animation-delay:${550 + i * 75}ms">${w}</span>`).join('');
+    tagEl.innerHTML = words.map((w, i) => `<span class="hero-word" style="animation-delay:${450 + i * 70}ms">${w}</span>`).join(' ');
   }
   const subs = document.querySelectorAll('.subtitle-item');
   if (subs.length > 1) {
     let idx = 0;
     setInterval(() => {
       subs[idx].classList.remove('active'); subs[idx].classList.add('exit');
-      const prev = idx; setTimeout(() => subs[prev].classList.remove('exit'), 650);
+      const prev = idx; setTimeout(() => subs[prev].classList.remove('exit'), 600);
       idx = (idx + 1) % subs.length;
       subs[idx].classList.add('active');
     }, 3400);
   }
-  const obs = new IntersectionObserver((entries) => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('revealed'); obs.unobserve(e.target); } });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal-on-scroll').forEach(el => obs.observe(el));
 })();
 
-// ── HOLOGRAPHIC NEURAL BRAIN CURSOR (Desktop Only) ──
+// ── HOLOGRAPHIC NEURAL BRAIN CURSOR (DESKTOP ONLY) ──
 (() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.matchMedia('(pointer: coarse)').matches) return;
   document.body.classList.add('neural-cursor-on');
-  const brain = document.getElementById('neural-cursor-brain');
-  const ring = document.getElementById('neural-cursor-ring');
+  const brain = document.getElementById('neural-cursor-brain'), ring = document.getElementById('neural-cursor-ring');
   let mx = window.innerWidth / 2, my = window.innerHeight / 2, rx = mx, ry = my, lastTrail = 0;
-
   window.addEventListener('mousemove', (e) => {
     mx = e.clientX; my = e.clientY;
     brain.style.left = mx + 'px'; brain.style.top = my + 'px';
     const now = performance.now();
-    if (now - lastTrail > 45) {
+    if (now - lastTrail > 48) {
       lastTrail = now;
-      const dot = document.createElement('div');
-      dot.className = 'cursor-trail-dot';
-      dot.style.left = (mx + (Math.random() - 0.5) * 10) + 'px';
-      dot.style.top = (my + (Math.random() - 0.5) * 10) + 'px';
-      document.body.appendChild(dot);
-      setTimeout(() => dot.remove(), 650);
+      const dot = document.createElement('div'); dot.className = 'cursor-trail-dot';
+      dot.style.left = (mx + (Math.random() - 0.5) * 10) + 'px'; dot.style.top = (my + (Math.random() - 0.5) * 10) + 'px';
+      document.body.appendChild(dot); setTimeout(() => dot.remove(), 600);
     }
   }, { passive: true });
-
   window.addEventListener('mousedown', (e) => {
-    const p = document.createElement('div');
-    p.className = 'cursor-click-pulse';
+    const p = document.createElement('div'); p.className = 'cursor-click-pulse';
     p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
-    document.body.appendChild(p);
-    setTimeout(() => p.remove(), 560);
+    document.body.appendChild(p); setTimeout(() => p.remove(), 560);
   });
-
   document.addEventListener('mouseover', (e) => {
-    const hoverable = e.target.closest('button, a, input, textarea, select, [role="button"], .cursor-pointer, h1, h2');
-    ring.classList.toggle('is-hover', !!hoverable);
-    brain.classList.toggle('is-hover', !!hoverable);
+    const h = e.target.closest('button, a, input, textarea, select, [role="button"], .cursor-pointer');
+    ring.classList.toggle('is-hover', !!h); brain.classList.toggle('is-hover', !!h);
   });
-
-  function followRing() {
-    rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16;
-    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
-    requestAnimationFrame(followRing);
-  }
-  followRing();
+  (function follow() { rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16; ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; requestAnimationFrame(follow); })();
 })();
 
-// ── THREE.JS: THE CONSCIOUSNESS UNIVERSE (Cosmic + Concentrated Neural Clusters + Liquid Waves) ──
+// ── INTERACTIVE 3D WORLD OF MIND (TRAIL EXPLORATION + 5 SANCTUARIES) ──
 (() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof THREE === 'undefined') return;
-  const canvas = document.getElementById('consciousness-canvas');
+  if (typeof THREE === 'undefined') return;
+  const STATIONS = [
+    { t: 0.00, zone: 'Overview', emoji: '✨', title: 'Inner Light', desc: '', page: null },
+    { t: 0.20, zone: 'Zone 01 • Forest Grove', emoji: '🌲', title: 'Chat Sanctuary', desc: 'Open a full-screen, judgment-free AI conversation to untangle thoughts and feelings.', page: 'chat', btnText: 'Enter Chat Sanctuary →' },
+    { t: 0.40, zone: 'Zone 02 • Crystal Arch', emoji: '💎', title: 'Clarity Cave', desc: 'Step through 4 gentle, structured questions to separate facts from overthinking.', page: 'clarity', btnText: 'Enter Clarity Cave →' },
+    { t: 0.60, zone: 'Zone 03 • Zen Sanctuary', emoji: '🌿', title: 'Breathe Garden', desc: 'Slow down with gentle guided breathing waves and 3-2-1 room grounding.', page: 'breathe', btnText: 'Enter Breathe Garden →' },
+    { t: 0.80, zone: 'Zone 04 • Luminescent Water', emoji: '🌊', title: 'Frequency Lake', desc: 'Explore Tesla frequency binaural beats, 12 3D flip cards, and rain/ocean soundscapes.', page: 'frequency', btnText: 'Enter Frequency Lake →' },
+    { t: 0.98, zone: 'Zone 05 • Firefly Meadow', emoji: '🌙', title: 'Mood & Habits Meadow', desc: 'Log your daily mood to adapt the world atmosphere, or build gentle zero-guilt habits.', page: 'mood', btnText: 'Open Mood Check-In →', altPage: 'growth', altText: '🌱 Daily Habits' }
+  ];
+
+  const canvas = document.getElementById('world-canvas');
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isMobile, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
   renderer.setSize(window.innerWidth, window.innerHeight);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.z = 16;
+  scene.fog = new THREE.FogExp2(0x07130f, 0.022);
 
-  // 1. COSMIC ATMOSPHERE (Distant Stars + Drifting Dust)
-  const starCount = isMobile ? 220 : 520;
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 160);
+  scene.add(new THREE.AmbientLight(0x72e6cf, 0.6));
+  const dirLight = new THREE.DirectionalLight(0xa7f3d0, 1.1);
+  dirLight.position.set(12, 24, 14);
+  scene.add(dirLight);
+
+  // Rolling Emerald Terrain
+  const terrainGeo = new THREE.PlaneGeometry(140, 140, 48, 48);
+  terrainGeo.rotateX(-Math.PI / 2);
+  const tPos = terrainGeo.attributes.position;
+  for (let i = 0; i < tPos.count; i++) {
+    const x = tPos.getX(i), z = tPos.getZ(i);
+    const hill = Math.sin(x * 0.08) * Math.cos(z * 0.08) * 2.2 + Math.sin((x + z) * 0.05) * 1.1;
+    tPos.setY(i, hill - 3.2);
+  }
+  terrainGeo.computeVertexNormals();
+  const terrain = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ color: 0x0b221a, roughness: 0.9, wireframe: true, transparent: true, opacity: 0.28 }));
+  scene.add(terrain);
+
+  // Winding Glowing Trail Curve
+  const trailPts = [
+    new THREE.Vector3(0, 0, 14),
+    new THREE.Vector3(-4, 0.2, 2),
+    new THREE.Vector3(5, 0.6, -12),
+    new THREE.Vector3(-6, 0.3, -28),
+    new THREE.Vector3(6, -0.1, -44),
+    new THREE.Vector3(0, 0.5, -60)
+  ];
+  const trailCurve = new THREE.CatmullRomCurve3(trailPts);
+  const trailMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(trailCurve, 120, 0.14, 8, false),
+    new THREE.MeshBasicMaterial({ color: 0x72e6cf, transparent: true, opacity: 0.65 })
+  );
+  scene.add(trailMesh);
+
+  // Floating Guide Orb travelling on the trail
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 20), new THREE.MeshBasicMaterial({ color: 0xa7f3d0 }));
+  const orbLight = new THREE.PointLight(0x72e6cf, 2.2, 14);
+  orb.add(orbLight);
+  scene.add(orb);
+
+  // Build 5 Distinct 3D Landmarks at each Station
+  const landmarkGroup = new THREE.Group();
+  const interactiveMeshes = [];
+
+  function addTree(x, y, z, scale = 1) {
+    const g = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9 * scale, 2.6 * scale, 6), new THREE.MeshStandardMaterial({ color: 0x175946, emissive: 0x092b21, flatShading: true }));
+    cone.position.y = 1.6 * scale;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.2 * scale, 0.9 * scale, 5), new THREE.MeshStandardMaterial({ color: 0x2c3e35 }));
+    trunk.position.y = 0.4 * scale;
+    g.add(cone, trunk); g.position.set(x, y - 1.2, z); landmarkGroup.add(g);
+  }
+
+  // 1. Chat Sanctuary (Glowing Forest Grove)
+  const p1 = trailCurve.getPoint(STATIONS[1].t);
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    addTree(p1.x + Math.cos(ang) * 3.8, p1.y, p1.z + Math.sin(ang) * 3.8, 0.9 + (i % 3) * 0.25);
+  }
+  const beacon1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true }));
+  beacon1.position.set(p1.x, p1.y + 1.8, p1.z); beacon1.userData = { stopIdx: 1 };
+  landmarkGroup.add(beacon1); interactiveMeshes.push(beacon1);
+
+  // 2. Clarity Cave (Glowing Crystal Spires)
+  const p2 = trailCurve.getPoint(STATIONS[2].t);
+  for (let i = 0; i < 7; i++) {
+    const ang = (i / 7) * Math.PI * 2;
+    const h = 2.4 + (i % 3) * 1.1;
+    const crys = new THREE.Mesh(new THREE.ConeGeometry(0.55, h, 5), new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x0e7490, transparent: true, opacity: 0.72, flatShading: true }));
+    crys.position.set(p2.x + Math.cos(ang) * 3.4, p2.y + h / 2 - 1.2, p2.z + Math.sin(ang) * 3.4);
+    crys.rotation.z = (Math.random() - 0.5) * 0.35;
+    landmarkGroup.add(crys);
+  }
+  const beacon2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 0), new THREE.MeshBasicMaterial({ color: 0x67e8f9, wireframe: true }));
+  beacon2.position.set(p2.x, p2.y + 2.0, p2.z); beacon2.userData = { stopIdx: 2 };
+  landmarkGroup.add(beacon2); interactiveMeshes.push(beacon2);
+
+  // 3. Breathe Garden (Expanding Zen Rings)
+  const p3 = trailCurve.getPoint(STATIONS[3].t);
+  const breatheRings = [];
+  for (let i = 0; i < 3; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4 + i * 0.75, 0.05, 10, 40), new THREE.MeshBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.6 - i * 0.15 }));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(p3.x, p3.y + 0.5 + i * 0.4, p3.z);
+    ring.userData = { stopIdx: 3 };
+    landmarkGroup.add(ring); breatheRings.push(ring); interactiveMeshes.push(ring);
+  }
+
+  // 4. Frequency Lake (Luminescent Water Disc + Ripple Rings)
+  const p4 = trailCurve.getPoint(STATIONS[4].t);
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(5.5, 36), new THREE.MeshBasicMaterial({ color: 0x0891b2, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+  lake.rotation.x = -Math.PI / 2; lake.position.set(p4.x, p4.y - 1.0, p4.z);
+  lake.userData = { stopIdx: 4 };
+  landmarkGroup.add(lake); interactiveMeshes.push(lake);
+  const lakeRing = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.8, 36), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+  lakeRing.rotation.x = -Math.PI / 2; lakeRing.position.set(p4.x, p4.y - 0.9, p4.z);
+  landmarkGroup.add(lakeRing);
+
+  // 5. Mood & Habits Meadow (Floating Lantern Spheres)
+  const p5 = trailCurve.getPoint(STATIONS[5].t);
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    const lan = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xbef264 : 0x72e6cf }));
+    lan.position.set(p5.x + Math.cos(ang) * 3.2, p5.y + 1.2 + (i % 3) * 0.6, p5.z + Math.sin(ang) * 3.2);
+    lan.userData = { stopIdx: 5 };
+    landmarkGroup.add(lan); interactiveMeshes.push(lan);
+  }
+  scene.add(landmarkGroup);
+
+  // Cosmic Fireflies / Stars
+  const starCount = isMobile ? 220 : 480;
   const starPos = new Float32Array(starCount * 3);
-  const starCol = new Float32Array(starCount * 3);
-  const c1 = new THREE.Color('#72E6CF'), c2 = new THREE.Color('#A7F3D0'), c3 = new THREE.Color('#C4D67E');
   for (let i = 0; i < starCount; i++) {
-    starPos[i * 3] = (Math.random() - 0.5) * 48;
-    starPos[i * 3 + 1] = (Math.random() - 0.5) * 32;
-    starPos[i * 3 + 2] = -6 - Math.random() * 22;
-    const col = i % 7 === 0 ? c3 : i % 2 === 0 ? c1 : c2;
-    starCol[i * 3] = col.r; starCol[i * 3 + 1] = col.g; starCol[i * 3 + 2] = col.b;
+    starPos[i * 3] = (Math.random() - 0.5) * 90;
+    starPos[i * 3 + 1] = Math.random() * 26 - 2;
+    starPos[i * 3 + 2] = 20 - Math.random() * 95;
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
-  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: isMobile ? 0.14 : 0.11, vertexColors: true, transparent: true, opacity: 0.72 }));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xa7f3d0, size: 0.16, transparent: true, opacity: 0.75 }));
   scene.add(stars);
 
-  // 2. NEURAL UNIVERSE (2 Concentrated Clusters — Left-Top & Right-Bottom, Not Full-Screen Net)
-  const neuralGroup = new THREE.Group();
-  const clusters = [{ cx: -7.5, cy: 3.2, cz: -2 }, { cx: 7.8, cy: -2.6, cz: -3 }];
-  const nodePts = [];
-  clusters.forEach(cl => {
-    const cnt = isMobile ? 10 : 18;
-    for (let i = 0; i < cnt; i++) {
-      nodePts.push(new THREE.Vector3(cl.cx + (Math.random() - 0.5) * 6.5, cl.cy + (Math.random() - 0.5) * 5.2, cl.cz + (Math.random() - 0.5) * 3));
-    }
-  });
-  const nGeo = new THREE.BufferGeometry().setFromPoints(nodePts);
-  const nMat = new THREE.PointsMaterial({ color: 0x72E6CF, size: 0.22, transparent: true, opacity: 0.85 });
-  neuralGroup.add(new THREE.Points(nGeo, nMat));
+  // Exploration State
+  let targetT = 0, currentT = 0, yawOffset = 0, pitchOffset = 0, isDragging = false, lastX = 0, lastY = 0, activeStopIdx = 0;
 
-  const lineVerts = [];
-  for (let i = 0; i < nodePts.length; i++) {
-    for (let j = i + 1; j < nodePts.length; j++) {
-      if (nodePts[i].distanceTo(nodePts[j]) < 3.4) {
-        lineVerts.push(nodePts[i].x, nodePts[i].y, nodePts[i].z, nodePts[j].x, nodePts[j].y, nodePts[j].z);
+  function updateStationHUD(t) {
+    let closest = 0, minD = 99;
+    STATIONS.forEach((s, i) => { const d = Math.abs(t - s.t); if (d < minD) { minD = d; closest = i; } });
+    if (closest === activeStopIdx && document.getElementById('world-progress-label').dataset.init) return;
+    activeStopIdx = closest;
+    const st = STATIONS[closest];
+    const lbl = document.getElementById('world-progress-label');
+    lbl.dataset.init = '1';
+    lbl.textContent = `${st.emoji} ${st.title}`;
+
+    document.querySelectorAll('.world-pill').forEach(p => {
+      const active = Number(p.dataset.stop) === closest;
+      p.className = `world-pill shrink-0 flex-1 px-3 py-2 rounded-xl text-xs transition ${active ? 'font-medium bg-emerald-600/45 border border-emerald-300/50 text-cream' : 'font-light text-slate-300 hover:bg-calm-800/70'}`;
+    });
+
+    const hero = document.getElementById('world-hero-overlay');
+    const card = document.getElementById('world-station-card');
+    if (closest === 0) {
+      hero.classList.remove('opacity-0', 'pointer-events-none', 'scale-95', 'hidden');
+      card.classList.add('hidden');
+    } else {
+      hero.classList.add('hidden');
+      card.classList.remove('hidden');
+      document.getElementById('ws-zone').textContent = st.zone;
+      document.getElementById('ws-emoji').textContent = st.emoji;
+      document.getElementById('ws-title').textContent = st.title;
+      document.getElementById('ws-desc').textContent = st.desc;
+      const enterBtn = document.getElementById('ws-enter-btn');
+      enterBtn.textContent = st.btnText;
+      enterBtn.onclick = () => navigate(st.page);
+      const altBtn = document.getElementById('ws-alt-btn');
+      if (st.altPage) {
+        altBtn.classList.remove('hidden');
+        altBtn.textContent = st.altText;
+        altBtn.onclick = () => navigate(st.altPage);
+      } else {
+        altBtn.classList.add('hidden');
       }
     }
   }
-  const lGeo = new THREE.BufferGeometry();
-  lGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
-  const lMat = new THREE.LineBasicMaterial({ color: 0x72E6CF, transparent: true, opacity: 0.22 });
-  neuralGroup.add(new THREE.LineSegments(lGeo, lMat));
-  scene.add(neuralGroup);
 
-  // 3. LIQUID CONSCIOUSNESS (Flowing Translucent Emerald Wave Ribbon)
-  const waveGeo = new THREE.PlaneGeometry(36, 16, isMobile ? 28 : 54, isMobile ? 16 : 26);
-  const waveMat = new THREE.MeshBasicMaterial({ color: 0x1e6b58, wireframe: true, transparent: true, opacity: 0.16 });
-  const liquidWave = new THREE.Mesh(waveGeo, waveMat);
-  liquidWave.rotation.x = -Math.PI / 2.6;
-  liquidWave.position.set(0, -4.5, -2);
-  scene.add(liquidWave);
-
-  let mouseX = 0, mouseY = 0, hidden = false, t = 0;
-  window.addEventListener('mousemove', (e) => { mouseX = (e.clientX / window.innerWidth - 0.5) * 2; mouseY = (e.clientY / window.innerHeight - 0.5) * 2; }, { passive: true });
-  document.addEventListener('visibilitychange', () => { hidden = document.hidden; });
-  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    if (hidden) return;
-    const isTyping = Date.now() < window.AUREVIA_STATE.typingUntil;
-    const isThinking = window.AUREVIA_STATE.mode === 'thinking';
-    const isBreathing = window.AUREVIA_STATE.mode === 'breathing';
-
-    const speed = isThinking ? 0.022 : isTyping ? 0.0025 : 0.007;
-    t += speed;
-
-    // Parallax
-    camera.position.x += (mouseX * 1.1 - camera.position.x) * 0.03;
-    camera.position.y += (-mouseY * 0.7 - camera.position.y) * 0.03;
-    camera.lookAt(0, 0, -3);
-
-    stars.rotation.y = t * 0.08;
-    neuralGroup.rotation.y = Math.sin(t * 0.4) * 0.08;
-    lMat.opacity = isThinking ? 0.48 + Math.sin(t * 6) * 0.18 : isTyping ? 0.10 : 0.22;
-    nMat.size = isThinking ? 0.30 : 0.22;
-
-    // Liquid wave deformation + Breathing sync
-    const pos = waveGeo.attributes.position;
-    const breathAmp = isBreathing ? (window.AUREVIA_STATE.breathPhase === 'inhale' ? 1.45 : 0.65) : 1.0;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i);
-      pos.setZ(i, (Math.sin(x * 0.25 + t * 1.4) + Math.cos(y * 0.35 + t)) * 0.65 * breathAmp);
-    }
-    pos.needsUpdate = true;
-    waveMat.opacity = isThinking ? 0.24 : isBreathing ? 0.26 : 0.16;
-
-    renderer.render(scene, camera);
-  }
-  animate();
-})();
-
-// ── UNFILTERED MODE VOICE ENGINE (MOBILE FIXED) ──
-(() => {
-  const UNFILTERED_API = API + '/api/chat';
-  let modalOpen = false, voiceState = 'idle', recognition = null, history = [], canvas, ctx, width = 520, height = 300, rafId = null, rings = [], spawnTimer = 0, lastTime = 0;
-  function setOceanVoiceState(s, txt) { voiceState = s; const el = document.getElementById('unfiltered-status'); if (el && txt) el.textContent = txt; }
-  function renderFrame(ts) {
-    if (!modalOpen) return;
-    const dt = lastTime ? Math.min(0.05, (ts - lastTime) / 1000) : 0.016; lastTime = ts;
-    ctx.clearRect(0, 0, width, height);
-    spawnTimer += dt; if (spawnTimer >= 0.6 && rings.length < 9) { spawnTimer = 0; rings.push({ r: 10, max: 220, spd: voiceState === 'speaking' ? 60 : 34 }); }
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const r = rings[i]; r.r += r.spd * dt; if (r.r >= r.max) { rings.splice(i, 1); continue; }
-      const a = Math.sin((r.r / r.max) * Math.PI) * 0.8;
-      ctx.beginPath(); ctx.ellipse(width / 2, height * 0.54, r.r, r.r * 0.35, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(114, 230, 207, ${a.toFixed(2)})`; ctx.lineWidth = 1.6; ctx.stroke();
-    }
-    rafId = requestAnimationFrame(renderFrame);
-  }
-  function speakReply(text) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[*#_`~]/g, '')); u.lang = 'en-IN'; u.rate = 0.94;
-    u.onstart = () => setOceanVoiceState('speaking', 'AUREVIA Speaking...');
-    u.onend = () => { if (modalOpen && voiceState !== 'paused') startListening(); };
-    window.speechSynthesis.speak(u);
-  }
-  function startListening() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { setOceanVoiceState('idle', 'Chrome browser use karein'); return; }
-    if (recognition) { try { recognition.abort(); } catch {} }
-    recognition = new SR(); recognition.lang = 'en-IN';
-    setOceanVoiceState('listening', 'Listening... aaram se baat bolo');
-    recognition.onresult = async (e) => {
-      const userText = e.results[0][0].transcript;
-      document.getElementById('unfiltered-transcript').textContent = `"${userText}"`;
-      if (isCrisisMessage(userText)) { const m = 'Your safety matters. Please call 112 or Tele-MANAS 14416 right now.'; document.getElementById('unfiltered-transcript').textContent = m; speakReply(m); return; }
-      setOceanVoiceState('thinking', 'Reflecting...');
-      try {
-        history.push({ role: 'user', content: userText });
-        const res = await fetch(UNFILTERED_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: userText, history: history.slice(-6) }) });
-        const d = await res.json(); const reply = d.reply || 'Main sun raha hoon, ek baar phir bolo.';
-        history.push({ role: 'assistant', content: reply }); document.getElementById('unfiltered-transcript').textContent = reply;
-        if (modalOpen) speakReply(reply);
-      } catch { if (modalOpen) setOceanVoiceState('idle', 'Network issue — Tap Speak'); }
-    };
-    recognition.onerror = (e) => { if (modalOpen) setOceanVoiceState('idle', 'Mic error (' + e.error + ') — Tap Speak'); };
-    try { recognition.start(); } catch {}
-  }
-  window.openUnfilteredMode = () => { modalOpen = true; document.getElementById('unfiltered-modal').classList.remove('hidden'); canvas = document.getElementById('ocean-ripple-canvas'); ctx = canvas.getContext('2d'); canvas.width = 520; canvas.height = 300; rings = []; lastTime = 0; rafId = requestAnimationFrame(renderFrame); startListening(); };
-  window.toggleUnfilteredMic = () => { window.speechSynthesis.cancel(); startListening(); };
-  window.pauseUnfilteredMode = () => { window.speechSynthesis.cancel(); if (recognition) try { recognition.abort(); } catch {} setOceanVoiceState('paused', 'Paused'); };
-  window.closeUnfilteredMode = () => { modalOpen = false; window.speechSynthesis.cancel(); if (recognition) try { recognition.abort(); } catch {} cancelAnimationFrame(rafId); document.getElementById('unfiltered-modal').classList.add('hidden'); };
-})();
-
-// ── EVERYTHING IS FREQUENCY (WEB AUDIO ENGINE) ──
-(() => {
-  const FREQ_DATA = [
-    { id: 'overthinking', emoji: '🤯', title: 'Overthinking', tag: 'Racing thoughts', hzLabel: '10 Hz Alpha', base: 200, beat: 10, mins: 10, desc: 'Slows racing thought loops into calm clarity.' },
-    { id: 'anger', emoji: '😡', title: 'Anger', tag: 'Frustration', hzLabel: '6 Hz Theta • 396 Hz', base: 396, beat: 6, mins: 8, desc: 'Cools emotional intensity.' },
-    { id: 'study', emoji: '🎯', title: 'Study Focus', tag: 'Exams & work', hzLabel: '40 Hz Gamma', base: 220, beat: 40, mins: 15, desc: 'Boosts sharp focus & retention.' },
-    { id: 'anxiety', emoji: '😰', title: 'Anxiety', tag: 'Restless', hzLabel: '4.5 Hz Theta • 432 Hz', base: 432, beat: 4.5, mins: 10, desc: 'Grounds an anxious nervous system.' },
-    { id: 'procrastination', emoji: '🦥', title: 'Procrastination', tag: 'Stuck', hzLabel: '18 Hz Beta', base: 210, beat: 18, mins: 10, desc: 'Activates mental energy to start.' },
-    { id: 'low', emoji: '😔', title: 'Low Mood', tag: 'Sad or lonely', hzLabel: '528 Hz • 8 Hz Alpha', base: 528, beat: 8, mins: 10, desc: 'Brings gentle soothing lightness.' },
-    { id: 'sleep', emoji: '😴', title: 'Deep Sleep', tag: 'Night', hzLabel: '2 Hz Delta', base: 140, beat: 2, mins: 20, desc: 'Prepares your brain for deep sleep.' },
-    { id: 'fatigue', emoji: '🔋', title: 'Mental Fatigue', tag: 'Drained', hzLabel: '12 Hz Low Beta', base: 200, beat: 12, mins: 8, desc: 'Quick mental reset.' },
-    { id: 'creativity', emoji: '💡', title: 'Creativity', tag: 'Fresh ideas', hzLabel: '7.83 Hz Schumann', base: 180, beat: 7.83, mins: 15, desc: 'Opens calm creative flow.' },
-    { id: 'meditation', emoji: '🧘', title: 'Meditation', tag: 'Stillness', hzLabel: '5 Hz Theta', base: 174, beat: 5, mins: 15, desc: 'Deepens quiet awareness.' },
-    { id: 'doubt', emoji: '🛡️', title: 'Self-Doubt', tag: 'Insecurity', hzLabel: '396 Hz • 10 Hz Alpha', base: 396, beat: 10, mins: 10, desc: 'Builds steady confidence.' },
-    { id: 'unwind', emoji: '🌆', title: 'Unwind', tag: 'Daily stress', hzLabel: '8 Hz Alpha', base: 190, beat: 8, mins: 10, desc: 'Melts away daily stress.' }
-  ];
-  let fCtx = null, oscL = null, oscR = null, masterGain = null, ambNode = null, ambGain = null, activeItem = null, isPlaying = false, remainingSec = 600, timerInt = null, waveRaf = null, wavePhase = 0;
-  document.getElementById('freq-cards-grid').innerHTML = FREQ_DATA.map(f => `<div id="fcard-${f.id}" class="freq-card-wrap cursor-pointer" onclick="this.classList.toggle('flipped')"><div class="freq-card-inner"><div class="freq-face glass p-4 flex flex-col items-center justify-center text-center"><span class="text-3xl mb-2">${f.emoji}</span><h4 class="font-medium text-sm text-cream">${f.title}</h4><p class="text-[11px] text-slate-400">${f.tag}</p></div><div class="freq-face freq-back p-3.5 flex flex-col justify-between text-center"><div><span class="text-[11px] font-semibold text-cyan-300">${f.hzLabel}</span><p class="text-[11px] text-slate-200 mt-1">${f.desc}</p></div><div class="flex items-center justify-between pt-2 border-t border-cyan-400/20"><span class="text-[10px] text-slate-400">⏱ ${f.mins}m</span><button onclick="event.stopPropagation(); playFrequency('${f.id}')" class="px-3 py-1 bg-cyan-400 text-slate-950 rounded-lg text-[11px] font-bold">▶ Play</button></div></div></div></div>`).join('');
-
-  window.matchFrequencyFromChart = () => {
-    const item = FREQ_DATA.find(f => f.id === document.getElementById('fc-condition').value) || FREQ_DATA[0];
-    const card = document.getElementById('fcard-' + item.id);
-    if (card) { card.classList.add('flipped'); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    document.getElementById('fc-match-text').innerHTML = `${item.emoji} Best Match: <strong>${item.title} (${item.hzLabel})</strong>`;
-    document.getElementById('fc-match-play').onclick = () => playFrequency(item.id);
-    document.getElementById('fc-match-result').classList.remove('hidden');
+  window.worldGoToStop = (idx) => {
+    const st = STATIONS[idx] || STATIONS[0];
+    targetT = st.t;
+    updateStationHUD(targetT);
   };
-  function createNoiseSource(type) {
-    if (!fCtx || type === 'none') return null;
-    const bs = fCtx.sampleRate * 2, buf = fCtx.createBuffer(1, bs, fCtx.sampleRate), d = buf.getChannelData(0);
-    let last = 0; for (let i = 0; i < bs; i++) { const w = Math.random() * 2 - 1; d[i] = (type === 'brown' || type === 'ocean') ? ((last = (last + 0.02 * w) / 1.02) * 3.2) : w * 0.25; }
-    const s = fCtx.createBufferSource(); s.buffer = buf; s.loop = true;
-    const f = fCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = type === 'rain' ? 1400 : 350;
-    s.connect(f); f.connect(ambGain); s.start(); return s;
-  }
-  function stopAudioNodes() { try { oscL?.stop(); oscR?.stop(); ambNode?.stop(); } catch {} fCtx?.close().catch(() => {}); fCtx = oscL = oscR = ambNode = null; }
-  function drawWave() {
-    if (!isPlaying) return;
-    const c = document.getElementById('freq-wave-canvas'), ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, 160, 160); wavePhase += 0.06; ctx.beginPath();
-    for (let x = 16; x <= 144; x++) { const y = 80 + Math.sin(x * 0.08 + wavePhase) * 14 * Math.sin(((x - 16) / 128) * Math.PI); x === 16 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-    ctx.strokeStyle = 'rgba(114, 230, 207, 0.85)'; ctx.lineWidth = 2.5; ctx.stroke(); waveRaf = requestAnimationFrame(drawWave);
-  }
-  window.playFrequency = (id) => {
-    const item = FREQ_DATA.find(f => f.id === id); if (!item) return;
-    activeItem = item; remainingSec = item.mins * 60;
-    document.getElementById('freq-player').classList.remove('hidden');
-    document.getElementById('fp-emoji').textContent = item.emoji; document.getElementById('fp-hz').textContent = item.hzLabel;
-    document.getElementById('fp-title').textContent = item.title; document.getElementById('fp-desc').textContent = item.desc;
-    stopAudioNodes(); const AC = window.AudioContext || window.webkitAudioContext; fCtx = new AC();
-    masterGain = fCtx.createGain(); masterGain.gain.value = (document.getElementById('fp-vol').value || 35) / 100 * 0.35; masterGain.connect(fCtx.destination);
-    oscL = fCtx.createOscillator(); oscR = fCtx.createOscillator(); oscL.frequency.value = item.base; oscR.frequency.value = item.base + item.beat;
-    const pL = fCtx.createStereoPanner(), pR = fCtx.createStereoPanner(); pL.pan.value = -1; pR.pan.value = 1;
-    oscL.connect(pL).connect(masterGain); oscR.connect(pR).connect(masterGain); oscL.start(); oscR.start();
-    ambGain = fCtx.createGain(); ambGain.gain.value = (document.getElementById('fp-amb').value || 25) / 100 * 0.25; ambGain.connect(fCtx.destination);
-    ambNode = createNoiseSource(document.getElementById('fp-ambient-type').value);
-    isPlaying = true; cancelAnimationFrame(waveRaf); drawWave(); clearInterval(timerInt);
-    timerInt = setInterval(() => { if (!isPlaying) return; remainingSec--; document.getElementById('fp-timer').textContent = `${String(Math.floor(remainingSec/60)).padStart(2,'0')}:${String(remainingSec%60).padStart(2,'0')}`; if (remainingSec <= 0) stopFrequency(true); }, 1000);
-  };
-  window.toggleFreqPlay = () => { if (!fCtx) return; if (isPlaying) { fCtx.suspend(); isPlaying = false; document.getElementById('fp-toggle-btn').textContent = '▶ Resume'; } else { fCtx.resume(); isPlaying = true; document.getElementById('fp-toggle-btn').textContent = '⏸ Pause'; drawWave(); } };
-  window.stopFrequency = (fin) => { isPlaying = false; clearInterval(timerInt); cancelAnimationFrame(waveRaf); stopAudioNodes(); document.getElementById('freq-player').classList.add('hidden'); if (fin) showToast('🌿 Session complete'); };
-  window.setFreqTimer = (m) => { remainingSec = m * 60; };
-  window.updateFreqVolume = (v) => { document.getElementById('fp-vol-val').textContent = v + '%'; if (masterGain) masterGain.gain.value = v / 100 * 0.35; };
-  window.updateAmbientType = (t) => { try { ambNode?.stop(); } catch {} ambNode = createNoiseSource(t); };
-  window.updateAmbientVol = (v) => { document.getElementById('fp-amb-val').textContent = v + '%'; if (ambGain) ambGain.gain.value = v / 100 * 0.25; };
-})();
 
-(function init() {
-  if (localStorage.getItem('aurevia-theme') === 'light') document.documentElement.classList.remove('dark');
-  loadConversations(); checkAiStatus(); setInterval(checkAiStatus, 30000);
-})();
-</script>
-</body>
-</html>
+  // Scroll, Keys, Drag & Click Raycasting on Landing
+  window.addEventListener('wheel', (e) => {
+    if (currentPage !== 'landing') return;
+    targetT = Math.max(0, Math.min(0.99, targetT + e.deltaY * 0.00045));
+  }, { passive: true });
+
+  window.addEventListener('keydown', (e) => {
+    if (currentPage !== 'landing') return;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') targetT = Math.min(0.99, targetT + 0.06);
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') targetT = Math.max(0, targetT - 0.06);
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
+    isDragging = true; lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { isDragging = false; });
+  window.addEventListener('pointermove', (e) => {
+    if (currentPage !== 'landing' || e.pointerType === 'touch') return;
+    if (isDragging) {
+      yawOffset = Math.max(-0.45, Math.min(0.45, yawOffset + (e.clientX - lastX) * 0.0018));
+      pitchOffset = Math.max(-0.20, Math.min(0.20, pitchOffset + (e.clientY - lastY) * 0.0014));
+      lastX = e.clientX; lastY = e.clientY;
+    } else {
+      // Gentle, calm desktop cursor parallax
+      yawOffset += (((e.clientX / window.innerWidth - 0.5) * 0.11) - yawOffset) * 0.014;
+    }
+  }, { passive: true });
+
+  // Mobile Touch Swipe Navigation (Vertical = Trail, Horizontal = Gentle Look)
+  let touchStartX = 0, touchStartY = 0;
+  canvas.addEventListener('touchstart', (e) => {
+    if (currentPage !== 'landing' || !e.touches.length) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => {
+    if (currentPage !== 'landing' || !e.touches.length) return;
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    targetT = Math.max(0
