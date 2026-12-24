@@ -1,32 +1,43 @@
-// AUREVIA — Hardened Backend Server (zero npm dependencies)
+// AUREVIA — Hardened Backend Server with Official Google Gemini Flash Integration
 
-const fs = require('fs');
 const path = require('path');
+const fs = require('fs');
 const http = require('http');
 const { URL } = require('url');
 
-// ── Load .env file (zero npm deps) ───────────────────────────────────────────
+// ── Load backend/.env securely (prefers dotenv if installed, fallback parser) ─
 const envPath = path.join(__dirname, '.env');
-if (fs.existsSync(envPath)) {
-  fs.readFileSync(envPath, 'utf8').split('\n').forEach(line => {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) return;
-    const eq = trimmed.indexOf('=');
-    if (eq < 1) return;
-    const key = trimmed.slice(0, eq).trim();
-    const val = trimmed.slice(eq + 1).trim();
-    if (key && !(key in process.env)) process.env[key] = val;
-  });
-  console.log('  📄 Loaded .env file');
+try {
+  require('dotenv').config({ path: envPath });
+} catch {
+  if (fs.existsSync(envPath)) {
+    fs.readFileSync(envPath, 'utf8').split('\n').forEach((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) return;
+      const eq = trimmed.indexOf('=');
+      if (eq < 1) return;
+      const key = trimmed.slice(0, eq).trim();
+      const val = trimmed.slice(eq + 1).trim();
+      if (key && !(key in process.env)) process.env[key] = val;
+    });
+  }
 }
 
 const { checkCrisisRisk, EMERGENCY_RESOURCES } = require('./safetyFilter');
 const { getSystemPrompt } = require('./systemPrompt');
-const { configure, getConfig, checkProviderHealth, chat } = require('./aiProvider');
+const {
+  AiProviderError,
+  configure,
+  getConfig,
+  checkProviderHealth,
+  chat,
+  testConnection,
+  redactSecret,
+} = require('./aiProvider');
 
-const PORT = process.env.PORT || 3001;
+const PORT = Number(process.env.PORT) || 3001;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
-const MAX_BODY_BYTES = 16 * 1024; // 16 KB max payload
+const MAX_BODY_BYTES = 16 * 1024;
 const MAX_MSG_LENGTH = 2000;
 const ALLOWED_LANGS = new Set(['english', 'hinglish', 'hindi']);
 
@@ -95,8 +106,11 @@ function parseBody(req) {
       chunks.push(c);
     });
     req.on('end', () => {
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}')); }
-      catch { resolve({}); }
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}'));
+      } catch {
+        resolve({});
+      }
     });
     req.on('error', reject);
   });
@@ -110,7 +124,7 @@ function sendJson(res, status, data) {
     'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Secret',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer'
+    'Referrer-Policy': 'no-referrer',
   });
   res.end(JSON.stringify(data));
 }
@@ -124,7 +138,7 @@ async function handleRequest(req, res) {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Secret'
+      'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Secret',
     });
     return res.end();
   }
@@ -135,7 +149,7 @@ async function handleRequest(req, res) {
     return sendJson(res, 200, {
       app: 'AUREVIA',
       status: 'ok',
-      ai: { provider: ai.provider, model: ai.model, online: ai.online }
+      ai: { provider: ai.provider, model: ai.model, online: ai.online },
     });
   }
 
@@ -144,7 +158,20 @@ async function handleRequest(req, res) {
     return sendJson(res, 200, { online: ai.online, provider: ai.provider, model: ai.model });
   }
 
-  // ─ Admin-Only AI Config (Locked by default) ────────────────────────────────
+  // ─ Live Gemini API Connection Test ─────────────────────────────────────────
+  if (route === '/api/ai/test' && (req.method === 'GET' || req.method === 'POST')) {
+    const result = await testConnection();
+    return sendJson(res, result.ok ? 200 : 502, {
+      ok: result.ok,
+      provider: result.provider,
+      model: result.model,
+      latencyMs: result.latencyMs,
+      code: result.code,
+      message: result.message,
+    });
+  }
+
+  // ─ Admin-Only AI Config (Locked by default via ADMIN_SECRET) ──────────────
   if (route === '/api/ai/config' && req.method === 'POST') {
     const adminSecret = process.env.ADMIN_SECRET;
     if (!adminSecret || req.headers['x-admin-secret'] !== adminSecret) {
@@ -153,36 +180,47 @@ async function handleRequest(req, res) {
     try {
       const body = await parseBody(req);
       const overrides = {};
-      if (body.geminiApiKey) overrides.geminiApiKey = body.geminiApiKey;
-      if (body.geminiModel)  overrides.geminiModel  = body.geminiModel;
-      if (body.groqApiKey)   overrides.groqApiKey   = body.groqApiKey;
-      if (body.groqModel)    overrides.groqModel    = body.groqModel;
-      if (body.provider)     overrides.provider     = body.provider;
+      if (body.geminiApiKey) overrides.geminiApiKey = String(body.geminiApiKey).trim();
+      if (body.geminiModel) overrides.geminiModel = String(body.geminiModel).trim();
+      if (body.geminiFallbackModel) overrides.geminiFallbackModel = String(body.geminiFallbackModel).trim();
+      if (body.groqApiKey) overrides.groqApiKey = String(body.groqApiKey).trim();
+      if (body.groqModel) overrides.groqModel = String(body.groqModel).trim();
+      if (body.provider) overrides.provider = String(body.provider).trim();
       configure(overrides);
-      return sendJson(res, 200, { success: true });
+      return sendJson(res, 200, { success: true, config: getConfig() });
     } catch {
       return sendJson(res, 400, { error: 'Invalid request' });
     }
   }
 
-  // ─ Chat ────────────────────────────────────────────────────────────────────
+  // ─ Secure Chat Proxy (Gemini API key NEVER leaves server!) ─────────────────
   if (route === '/api/chat' && req.method === 'POST') {
     const ip = getClientIp(req);
     if (isRateLimited(ip)) {
-      return sendJson(res, 429, { error: 'Too many messages. Please pause for a minute and try again.' });
+      return sendJson(res, 429, {
+        error: 'Too many messages. Please pause for a minute and try again.',
+        code: 'RATE_LIMITED',
+        retryable: true,
+      });
     }
 
     let body;
     try {
       body = await parseBody(req);
-    } catch (e) {
-      return sendJson(res, 413, { error: 'Request too large.' });
+    } catch {
+      return sendJson(res, 413, { error: 'Request too large.', code: 'PAYLOAD_TOO_LARGE', retryable: false });
     }
 
     const rawMsg = typeof body.message === 'string' ? body.message.trim() : '';
-    if (!rawMsg) return sendJson(res, 400, { error: 'Message is required.' });
+    if (!rawMsg) {
+      return sendJson(res, 400, { error: 'Message is required.', code: 'EMPTY_MESSAGE', retryable: false });
+    }
     if (rawMsg.length > MAX_MSG_LENGTH) {
-      return sendJson(res, 400, { error: `Message is too long (max ${MAX_MSG_LENGTH} characters).` });
+      return sendJson(res, 400, {
+        error: `Message is too long (max ${MAX_MSG_LENGTH} characters).`,
+        code: 'MESSAGE_TOO_LONG',
+        retryable: false,
+      });
     }
 
     const sessionId = typeof body.sessionId === 'string' ? body.sessionId.slice(0, 64) : 'default';
@@ -195,7 +233,7 @@ async function handleRequest(req, res) {
         reply: crisis.message,
         isCrisis: true,
         resources: crisis.resources,
-        source: 'safety-filter'
+        source: 'safety-filter',
       });
     }
 
@@ -216,24 +254,34 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, {
         reply: null,
         offline: true,
-        offlineMessage: 'AUREVIA AI is currently offline. Please try again later.',
-        source: 'offline'
+        code: 'MISSING_API_KEY',
+        offlineMessage: 'AUREVIA AI is offline. Add GEMINI_API_KEY in backend/.env and restart the server.',
+        source: 'offline',
       });
     }
 
-    // 4. Call AI (sanitized error handling)
+    // 4. Call Gemini Flash securely on server with typed error handling
     try {
-      const reply = await chat(chatMessages);
-      session.messages.push({ role: 'assistant', content: reply });
+      const result = await chat(chatMessages);
+      session.messages.push({ role: 'assistant', content: result.reply });
       return sendJson(res, 200, {
-        reply,
+        reply: result.reply,
         isCrisis: false,
-        source: aiStatus.provider,
-        model: aiStatus.model
+        source: result.provider,
+        model: result.model,
       });
     } catch (err) {
-      console.error('  ❌ AI error:', err.message);
-      return sendJson(res, 502, { error: 'AUREVIA could not respond right now. Please tap Retry.', source: 'error' });
+      // Remove the unanswered user prompt so retry stays clean
+      session.messages.pop();
+      const status = err instanceof AiProviderError ? err.status : 502;
+      const code = err instanceof AiProviderError ? err.code : 'PROVIDER_ERROR';
+      const retryable = err instanceof AiProviderError ? err.retryable : true;
+      const userMsg =
+        err instanceof AiProviderError
+          ? err.userMessage
+          : 'AUREVIA could not respond right now. Please tap Retry.';
+      console.error(`  ❌ AI error [${code}]:`, redactSecret(err.detail || err.message));
+      return sendJson(res, status, { error: userMsg, code, retryable, source: 'error' });
     }
   }
 
@@ -243,7 +291,9 @@ async function handleRequest(req, res) {
       const body = await parseBody(req);
       const sid = typeof body.sessionId === 'string' ? body.sessionId.slice(0, 64) : 'default';
       sessions.delete(sid);
-    } catch {}
+    } catch {
+      // ignore
+    }
     return sendJson(res, 200, { success: true });
   }
 
@@ -255,15 +305,20 @@ async function handleRequest(req, res) {
   sendJson(res, 404, { error: 'Not found' });
 }
 
-// ── Start ─────────────────────────────────────────────────────────────────────
+// ── Start (only when run directly, so test scripts can import cleanly) ───────
 const server = http.createServer(handleRequest);
-server.listen(PORT, () => {
-  const cfg = getConfig();
-  console.log(`\n  🌿 AUREVIA Backend running on http://localhost:${PORT}`);
-  console.log(`  🤖 Provider: ${cfg.provider}  |  Model: ${cfg.model || 'none'}`);
-  if (!cfg.online) {
-    console.log(`  ⚠️  No API key found. Set GEMINI_API_KEY or GROQ_API_KEY in environment.\n`);
-  } else {
-    console.log(`  ✅ AI provider ready.\n`);
-  }
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    const cfg = getConfig();
+    console.log(`\n  🌿 AUREVIA Backend running on http://localhost:${PORT}`);
+    console.log(`  🤖 Provider: ${cfg.provider}  |  Model: ${cfg.model || 'none'}`);
+    console.log(`  📁 Env file: ${fs.existsSync(envPath) ? 'backend/.env loaded' : 'missing (copy backend/.env.example)'}`);
+    if (!cfg.online) {
+      console.log('  ⚠️  No API key found. Set GEMINI_API_KEY in backend/.env.\n');
+    } else {
+      console.log('  ✅ Gemini Flash backend integration ready.\n');
+    }
+  });
+}
+
+module.exports = server;

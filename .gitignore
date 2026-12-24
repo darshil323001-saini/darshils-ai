@@ -1,0 +1,18 @@
+# Secrets & Environment Variables — NEVER commit these
+.env
+.env.local
+.env.*.local
+backend/.env
+the-swarm/.env
+the-swarm/.env.local
+
+# Dependencies & Build Outputs
+node_modules/
+the-swarm/node_modules/
+the-swarm/dist/
+*.log
+*.tsbuildinfo
+
+# OS Files
+.DS_Store
+Thumbs.db

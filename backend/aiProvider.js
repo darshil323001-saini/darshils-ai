@@ -1,153 +1,274 @@
-// DARSHIL'S AI — Auto-Healing + Deep Psychology Short-Smart Provider
-// Priority: gemini-3.8-flash → Groq (auto-detect, max_tokens: 800)
+// AUREVIA — Official Google Gemini SDK Provider (Secure Server-Side Only)
+// Priority: Google Gemini Flash (default) → Fallback Flash-Lite → optional Groq
 
-const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
-const GROQ_KEY   = process.env.GROQ_API_KEY   || '';
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
-const CORE_SYSTEM_PROMPT = `You are DARSHIL'S AI — a calm, sharp, deeply empathetic mental-clarity companion.
+class AiProviderError extends Error {
+  constructor(code, userMessage, status = 502, retryable = true, detail = '') {
+    super(userMessage);
+    this.name = 'AiProviderError';
+    this.code = code;
+    this.userMessage = userMessage;
+    this.status = status;
+    this.retryable = retryable;
+    this.detail = detail;
+  }
+}
 
-STRICT RESPONSE STYLE:
-- Keep EVERY reply SHORT, INTELLIGENT, and EASY TO READ (max 3 to 4 crisp lines, around 45-70 words). Never write long lectures or heavy paragraphs.
-- Structure: 1 line genuine empathy + 1 sharp psychological insight + 1 tiny practical step they can do right now.
-- Language: Match the user's language naturally (Indian English, Hinglish, or Hindi). Sound like a wise, grounded friend—never robotic or preachy.
+function getEnvKey(name) {
+  return (process.env[name] || '').trim();
+}
 
-DEEP PSYCHOLOGY FRAMEWORKS (apply silently based on the user's situation):
-- Breakup / Heartbreak: Attachment theory, no-contact clarity, separating self-worth from rejection.
-- Family Problems & Pressure: Healthy boundaries, managing guilt, detaching from unrealistic expectations.
-- Friends Bullying / Toxic Circle: Self-respect, assertive calm boundaries, recognizing projection.
-- Stubborn Partner / Marriage (Wife/Husband): Gottman de-escalation, listening without absorbing ego, calm timing.
-- Loneliness / Feeling Left Out: Self-companionship, micro-connections, reframing solitude.
-- Future / Career / Exam Tension: Action over anxiety, Stoic control (focus only on today's 1 step).
-- Overthinking / Sleep / Self-Doubt: CBT thought-reframing, somatic grounding, breaking perfectionism.`;
-
-function detectProvider() {
-  if (GEMINI_KEY) return 'gemini';
-  if (GROQ_KEY)   return 'groq';
+function detectProvider(geminiKey, groqKey) {
+  if (geminiKey) return 'gemini';
+  if (groqKey) return 'groq';
   return 'offline';
 }
 
-const DEFAULT_CONFIG = {
-  provider: detectProvider(),
-  geminiModel:  process.env.GEMINI_MODEL  || 'gemini-3.8-flash',
-  geminiApiKey: GEMINI_KEY,
-  groqModel:    process.env.GROQ_MODEL    || '',
-  groqApiKey:   GROQ_KEY,
+const currentConfig = {
+  provider: detectProvider(getEnvKey('GEMINI_API_KEY'), getEnvKey('GROQ_API_KEY')),
+  geminiModel: getEnvKey('GEMINI_MODEL') || 'gemini-3.5-flash-lite',
+  geminiFallbackModel: getEnvKey('GEMINI_FALLBACK_MODEL') || 'gemini-3.1-flash-lite',
+  geminiApiKey: getEnvKey('GEMINI_API_KEY'),
+  groqModel: getEnvKey('GROQ_MODEL') || '',
+  groqApiKey: getEnvKey('GROQ_API_KEY'),
 };
 
-let currentConfig = { ...DEFAULT_CONFIG };
 let cachedGroqModel = currentConfig.groqModel || '';
 
-function configure(overrides) {
-  currentConfig = { ...currentConfig, ...overrides };
+function redactSecret(text) {
+  let out = String(text || '');
+  if (currentConfig.geminiApiKey) {
+    out = out.split(currentConfig.geminiApiKey).join('[REDACTED]');
+  }
+  if (currentConfig.groqApiKey) {
+    out = out.split(currentConfig.groqApiKey).join('[REDACTED]');
+  }
+  return out;
+}
+
+function classifyGeminiError(err) {
+  if (err instanceof AiProviderError) return err;
+  const raw = redactSecret(err?.message || String(err));
+  const status = err?.status || err?.response?.status || 0;
+
+  if (/timeout|timed out|abort|etimedout/i.test(raw)) {
+    return new AiProviderError(
+      'TIMEOUT',
+      'Gemini took too long to respond. Please tap Retry in a moment.',
+      504,
+      true,
+      raw,
+    );
+  }
+  if (
+    status === 401 ||
+    status === 403 ||
+    /api[_\s]?key|invalid.*key|unauth|permission[_\s]?denied|credentials/i.test(raw)
+  ) {
+    return new AiProviderError(
+      'INVALID_API_KEY',
+      'The Gemini API key in backend/.env appears invalid or unauthorized. Please verify it at Google AI Studio.',
+      401,
+      false,
+      raw,
+    );
+  }
+  if (status === 429 || /quota|rate[_\s]?limit|resource[_\s]?exhausted|too many requests/i.test(raw)) {
+    return new AiProviderError(
+      'QUOTA_EXCEEDED',
+      'Gemini free-tier quota limit reached. Please wait a minute and try again.',
+      429,
+      true,
+      raw,
+    );
+  }
+  if (status === 404 || /not found|unsupported model|is not supported/i.test(raw)) {
+    return new AiProviderError(
+      'MODEL_NOT_FOUND',
+      `The configured Gemini model (${currentConfig.geminiModel}) was not found or is unavailable for this key.`,
+      404,
+      false,
+      raw,
+    );
+  }
+  if (/enotfound|econnrefused|econnreset|fetch failed|network/i.test(raw)) {
+    return new AiProviderError(
+      'NETWORK_ERROR',
+      'Could not reach Google Gemini servers. Please check your internet connection and retry.',
+      502,
+      true,
+      raw,
+    );
+  }
+  if (/empty response|blocked|safety/i.test(raw)) {
+    return new AiProviderError(
+      'EMPTY_RESPONSE',
+      'Gemini returned an empty response. Try rephrasing gently and send again.',
+      502,
+      true,
+      raw,
+    );
+  }
+
+  return new AiProviderError(
+    'PROVIDER_ERROR',
+    'AUREVIA could not generate a reply right now. Please tap Retry.',
+    502,
+    true,
+    raw,
+  );
+}
+
+function configure(overrides = {}) {
+  Object.assign(currentConfig, overrides);
   if (overrides.groqModel) cachedGroqModel = overrides.groqModel;
-  if (!currentConfig.provider || currentConfig.provider === 'offline') {
-    if (currentConfig.geminiApiKey) currentConfig.provider = 'gemini';
-    else if (currentConfig.groqApiKey) currentConfig.provider = 'groq';
+  if (!overrides.provider && currentConfig.provider === 'offline') {
+    currentConfig.provider = detectProvider(currentConfig.geminiApiKey, currentConfig.groqApiKey);
   }
 }
 
 function getConfig() {
   return {
     provider: currentConfig.provider,
-    model: currentConfig.provider === 'groq' ? (cachedGroqModel || 'auto') : currentConfig.geminiModel,
+    model: currentConfig.provider === 'groq' ? cachedGroqModel || 'auto' : currentConfig.geminiModel,
+    fallbackModel: currentConfig.geminiFallbackModel,
     online: currentConfig.provider !== 'offline',
   };
 }
 
 async function checkProviderHealth() {
   const p = currentConfig.provider;
-  if (p === 'gemini' && currentConfig.geminiApiKey) return { online: true, provider: 'gemini', model: currentConfig.geminiModel };
-  if (p === 'groq'   && currentConfig.groqApiKey)   return { online: true, provider: 'groq',   model: cachedGroqModel || 'auto' };
+  if (p === 'gemini' && currentConfig.geminiApiKey) {
+    return { online: true, provider: 'gemini', model: currentConfig.geminiModel };
+  }
+  if (p === 'groq' && currentConfig.groqApiKey) {
+    return { online: true, provider: 'groq', model: cachedGroqModel || 'auto' };
+  }
   return { online: false, provider: 'offline', model: null };
 }
 
-function injectCorePrompt(messages) {
-  const withoutSystem = messages.filter(m => m.role !== 'system');
-  return [{ role: 'system', content: CORE_SYSTEM_PROMPT }, ...withoutSystem];
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timeout after ${ms}ms`)), ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
 }
 
-// ── Gemini API ──────────────────────────────────────────────────────────────
-async function chatWithGemini(messages) {
-  const systemMsg = messages.find(m => m.role === 'system');
-  const chatMsgs  = messages.filter(m => m.role !== 'system');
-
-  const contents = chatMsgs.map(m => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }]
-  }));
-
-  const body = {
-    system_instruction: systemMsg ? { parts: [{ text: systemMsg.content }] } : undefined,
-    contents,
-    generationConfig: { temperature: 0.7, topP: 0.9, maxOutputTokens: 450 },
-    safetySettings: [
-      { category: 'HARM_CATEGORY_HARASSMENT',        threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_HATE_SPEECH',        threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',  threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT',  threshold: 'BLOCK_NONE' },
-    ],
-  };
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentConfig.geminiModel}:generateContent?key=${currentConfig.geminiApiKey}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000),
+// ── Official @google/generative-ai SDK Call ─────────────────────────────────
+async function invokeGeminiModel(modelName, systemInstruction, contents, maxOutputTokens = 550) {
+  const genAI = new GoogleGenerativeAI(currentConfig.geminiApiKey);
+  const model = genAI.getGenerativeModel({
+    model: modelName,
+    ...(systemInstruction ? { systemInstruction } : {}),
+    generationConfig: {
+      temperature: 0.72,
+      topP: 0.9,
+      maxOutputTokens,
+    },
   });
 
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(`[${currentConfig.geminiModel} ${res.status}]: ${data?.error?.message || JSON.stringify(data)}`);
-  }
+  const result = await withTimeout(
+    model.generateContent({ contents }),
+    20000,
+    `Gemini (${modelName})`,
+  );
 
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini returned empty response.');
-  return text;
+  const response = result?.response;
+  const text = typeof response?.text === 'function' ? response.text() : '';
+  if (!text || !text.trim()) {
+    throw new Error('Gemini returned empty response.');
+  }
+  return text.trim();
 }
 
-// ── Auto-detect active Groq chat model ──────────────────────────────────────
+async function chatWithGemini(messages, maxOutputTokens = 650) {
+  if (!currentConfig.geminiApiKey) {
+    throw new AiProviderError(
+      'MISSING_API_KEY',
+      'GEMINI_API_KEY is missing in backend/.env.',
+      503,
+      false,
+    );
+  }
+
+  const systemMsg = messages.find((m) => m.role === 'system');
+  const chatMsgs = messages.filter((m) => m.role !== 'system');
+
+  const contents = chatMsgs.map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: String(m.content || '') }],
+  }));
+
+  try {
+    const reply = await invokeGeminiModel(
+      currentConfig.geminiModel,
+      systemMsg?.content,
+      contents,
+      maxOutputTokens,
+    );
+    return { reply, model: currentConfig.geminiModel, provider: 'gemini' };
+  } catch (primaryErr) {
+    const classified = classifyGeminiError(primaryErr);
+    // Try fallback Flash model only on model-not-found or transient provider error
+    if (
+      currentConfig.geminiFallbackModel &&
+      currentConfig.geminiFallbackModel !== currentConfig.geminiModel &&
+      (classified.code === 'MODEL_NOT_FOUND' || classified.code === 'PROVIDER_ERROR' || classified.code === 'TIMEOUT')
+    ) {
+      try {
+        const reply = await invokeGeminiModel(
+          currentConfig.geminiFallbackModel,
+          systemMsg?.content,
+          contents,
+          maxOutputTokens,
+        );
+        return { reply, model: currentConfig.geminiFallbackModel, provider: 'gemini' };
+      } catch (fallbackErr) {
+        throw classifyGeminiError(fallbackErr);
+      }
+    }
+    throw classified;
+  }
+}
+
+// ── Optional Groq Fallback ──────────────────────────────────────────────────
 async function getActiveGroqModel() {
   if (cachedGroqModel) return cachedGroqModel;
-
   const res = await fetch('https://api.groq.com/openai/v1/models', {
-    headers: { 'Authorization': `Bearer ${currentConfig.groqApiKey}` },
+    headers: { Authorization: `Bearer ${currentConfig.groqApiKey}` },
     signal: AbortSignal.timeout(10000),
   });
   const data = await res.json();
   if (!res.ok || !Array.isArray(data.data)) {
     throw new Error('Could not fetch active Groq models.');
   }
-
   const chatModels = data.data
-    .map(m => m.id)
-    .filter(id => !/whisper|tts|guard|playai|orpheus|embed/i.test(id));
-
+    .map((m) => m.id)
+    .filter((id) => !/whisper|tts|guard|playai|orpheus|embed/i.test(id));
   const preferred =
-    chatModels.find(id => /llama.*instant|llama.*versatile|llama-4|llama-3/i.test(id)) ||
-    chatModels.find(id => /qwen|gemma|gpt|deepseek|mixtral/i.test(id)) ||
+    chatModels.find((id) => /llama.*instant|llama.*versatile|llama-4|llama-3/i.test(id)) ||
+    chatModels.find((id) => /qwen|gemma|gpt|deepseek|mixtral/i.test(id)) ||
     chatModels[0];
-
   if (!preferred) throw new Error('No active chat models found on Groq account.');
   cachedGroqModel = preferred;
   return preferred;
 }
 
-// ── Groq API call ───────────────────────────────────────────────────────────
 async function chatWithGroq(messages) {
   const model = await getActiveGroqModel();
-
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${currentConfig.groqApiKey}`,
+      Authorization: `Bearer ${currentConfig.groqApiKey}`,
     },
     body: JSON.stringify({
       model,
       messages,
-      temperature: 0.7,
-      max_tokens: 800,
+      temperature: 0.72,
+      max_tokens: 700,
       top_p: 0.9,
     }),
     signal: AbortSignal.timeout(20000),
@@ -156,30 +277,83 @@ async function chatWithGroq(messages) {
   const data = await res.json();
   if (!res.ok) {
     cachedGroqModel = '';
-    throw new Error(`Groq (${model} ${res.status}): ${data?.error?.message || JSON.stringify(data)}`);
+    throw new Error(`Groq (${model} ${res.status}): ${data?.error?.message || 'Error'}`);
   }
-
   const text = data?.choices?.[0]?.message?.content;
   if (!text) throw new Error('Groq returned an empty response.');
-  return text;
+  return { reply: text.trim(), model, provider: 'groq' };
 }
 
-// ── Unified chat function ───────────────────────────────────────────────────
+// ── Unified Chat Function (preserves systemPrompt.js!) ──────────────────────
 async function chat(messages) {
-  const enhancedMessages = injectCorePrompt(messages);
   const p = currentConfig.provider;
   if (p === 'gemini') {
     try {
-      return await chatWithGemini(enhancedMessages);
+      return await chatWithGemini(messages);
     } catch (err) {
-      if (currentConfig.groqApiKey) {
-        return await chatWithGroq(enhancedMessages);
+      if (currentConfig.groqApiKey && err.code !== 'INVALID_API_KEY') {
+        return await chatWithGroq(messages);
       }
       throw err;
     }
   }
-  if (p === 'groq') return chatWithGroq(enhancedMessages);
-  throw new Error('No AI provider configured.');
+  if (p === 'groq') return chatWithGroq(messages);
+  throw new AiProviderError(
+    'MISSING_API_KEY',
+    'No AI API key configured in backend/.env. Set GEMINI_API_KEY and restart the server.',
+    503,
+    false,
+  );
 }
 
-module.exports = { configure, getConfig, checkProviderHealth, chat };
+// ── Live Connection Test ────────────────────────────────────────────────────
+async function testConnection() {
+  const started = Date.now();
+  try {
+    if (currentConfig.provider === 'offline') {
+      return {
+        ok: false,
+        provider: 'offline',
+        model: null,
+        latencyMs: Date.now() - started,
+        code: 'MISSING_API_KEY',
+        message: 'GEMINI_API_KEY is not set in backend/.env.',
+      };
+    }
+
+    const res = await chat([
+      { role: 'system', content: 'You are a health check. Reply with exactly: OK' },
+      { role: 'user', content: 'ping' },
+    ]);
+
+    return {
+      ok: true,
+      provider: res.provider,
+      model: res.model,
+      latencyMs: Date.now() - started,
+      sample: res.reply.slice(0, 40),
+      message: `Connected to ${res.provider} (${res.model}) in ${Date.now() - started}ms`,
+    };
+  } catch (err) {
+    const classified = classifyGeminiError(err);
+    return {
+      ok: false,
+      provider: currentConfig.provider,
+      model: currentConfig.geminiModel,
+      latencyMs: Date.now() - started,
+      code: classified.code,
+      message: classified.userMessage,
+      detail: classified.detail || undefined,
+    };
+  }
+}
+
+module.exports = {
+  AiProviderError,
+  configure,
+  getConfig,
+  checkProviderHealth,
+  chat,
+  testConnection,
+  redactSecret,
+};
