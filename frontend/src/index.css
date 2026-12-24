@@ -36,11 +36,24 @@
   }
 
   @media (pointer: fine) and (min-width: 768px) {
-    body,
-    button,
-    a,
-    [role="button"] {
+    body:not(.arena-active),
+    body:not(.arena-active) button,
+    body:not(.arena-active) a,
+    body:not(.arena-active) [role="button"] {
       cursor: none !important;
+    }
+    body.arena-active,
+    body.arena-active button,
+    body.arena-active a,
+    body.arena-active input,
+    body.arena-active [role="button"] {
+      cursor: pointer;
+    }
+    body.arena-active {
+      cursor: default;
+    }
+    body.arena-active input[type="text"] {
+      cursor: text;
     }
     input,
     textarea,

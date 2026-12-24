@@ -13,9 +13,11 @@ import { ProductShowcase } from './components/ProductShowcase';
 import { ClosingSection } from './components/ClosingSection';
 import { InsectSwitcher } from './components/InsectSwitcher';
 import { HoneycombCursor } from './components/HoneycombCursor';
+import { PlantsOverlayCanvas } from './components/PlantsOverlayCanvas';
 import { VoiceModal } from './components/VoiceModal';
 import { ApiSettingsModal } from './components/ApiSettingsModal';
 import { FullPageChat } from './components/FullPageChat';
+import { StickmanArena } from './components/StickmanArena';
 import { MoodPopupModal, type MoodPopupContext } from './components/MoodPopupModal';
 import { FloatingMoodBadge } from './components/FloatingMoodBadge';
 import { SANCTUARIES, type FeatureHighlight, type MoodOption } from './data/aureviaContent';
@@ -36,6 +38,7 @@ import type {
   SanctuaryItem,
   ShapeId,
   SwarmEngineHandle,
+  SwarmSettings,
   WellnessTab,
 } from './types';
 
@@ -65,10 +68,24 @@ export function App() {
   const voiceOpenRef = useRef(false);
 
   const [chatPageOpen, setChatPageOpen] = useState(() => window.location.hash === '#/chat');
+  const [arenaOpen, setArenaOpen] = useState(() => window.location.hash === '#/arena');
   const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null);
-  const [preloaderVisible, setPreloaderVisible] = useState(() => window.location.hash !== '#/chat');
-  const [entered, setEntered] = useState(() => window.location.hash === '#/chat');
+  const [preloaderVisible, setPreloaderVisible] = useState(
+    () => window.location.hash !== '#/chat' && window.location.hash !== '#/arena',
+  );
+  const [entered, setEntered] = useState(
+    () => window.location.hash === '#/chat' || window.location.hash === '#/arena',
+  );
   const [insectType, setInsectType] = useState<InsectType>('ants');
+  const [swarmSettings, setSwarmSettings] = useState<SwarmSettings>(() =>
+    safeLoad<SwarmSettings>('aurevia-swarm-settings', { density: 1, speed: 1, glow: 1 }),
+  );
+  const swarmSettingsRef = useRef<SwarmSettings>(swarmSettings);
+  swarmSettingsRef.current = swarmSettings;
+  const enteredRef = useRef(entered);
+  enteredRef.current = entered;
+  const insectTypeRef = useRef(insectType);
+  insectTypeRef.current = insectType;
   const [activeSanctuary, setActiveSanctuary] = useState<SanctuaryItem>(SANCTUARIES[0]);
   const [panelMode, setPanelMode] = useState<'chat' | 'clarity'>('chat');
   const [wellnessTab, setWellnessTab] = useState<WellnessTab>('frequency');
@@ -127,6 +144,13 @@ export function App() {
 
   const handleEngineReady = useCallback((handle: SwarmEngineHandle | null) => {
     engineRef.current = handle;
+    if (!handle) return;
+    handle.setSwarmSettings(swarmSettingsRef.current);
+    handle.setInsectType(insectTypeRef.current);
+    handle.setAccentColor(insectTypeRef.current === 'plants' ? '#34D399' : '#F5C451');
+    if (enteredRef.current) {
+      handle.triggerPreloaderEnter();
+    }
   }, []);
 
   // Poll active AI provider health (Gemini Flash key or configured backend)
@@ -364,9 +388,9 @@ export function App() {
     window.setTimeout(() => setPreloaderVisible(false), 760);
     if (!welcomedRef.current) {
       welcomedRef.current = true;
-      // Gently pop & enlarge the side mood badge instead of blocking with a popup page!
+      // Gently pop & enlarge the side mood badge + brief notification highlighting all 10 features!
       window.setTimeout(() => {
-        triggerMoodNudge('Abhi tumhara mood kaisa hai? Yahan tap karo ✨', 8500);
+        triggerMoodNudge('Abhi mood kaisa hai? 10 features ready — naya: Fight with Enemy (Manhoos) ✨', 9500);
       }, 950);
     }
   }, [bgmEnabled, bgmVolume, triggerMoodNudge]);
@@ -374,6 +398,21 @@ export function App() {
   const handleInsectChange = useCallback((type: InsectType) => {
     setInsectType(type);
     engineRef.current?.setInsectType(type);
+    if (type === 'plants') {
+      engineRef.current?.setAccentColor('#34D399');
+    } else {
+      engineRef.current?.setAccentColor('#F5C451');
+    }
+  }, []);
+
+  const handleSwarmSettingsChange = useCallback((next: SwarmSettings) => {
+    setSwarmSettings(next);
+    engineRef.current?.setSwarmSettings(next);
+    try {
+      localStorage.setItem('aurevia-swarm-settings', JSON.stringify(next));
+    } catch {
+      // ignore quota/storage errors
+    }
   }, []);
 
   const handleSelectSanctuary = useCallback((item: SanctuaryItem) => {
@@ -381,9 +420,12 @@ export function App() {
     engineRef.current?.setAccentColor(item.accentHex);
   }, []);
 
-  // Keep URL hash (#/chat) & Lenis scroll synced with dedicated Full-Page Chat (handles browser Back button too!)
+  // Keep URL hash (#/chat & #/arena) & Lenis scroll synced cleanly
   useEffect(() => {
-    const syncHash = () => setChatPageOpen(window.location.hash === '#/chat');
+    const syncHash = () => {
+      setChatPageOpen(window.location.hash === '#/chat');
+      setArenaOpen(window.location.hash === '#/arena');
+    };
     window.addEventListener('hashchange', syncHash);
     window.addEventListener('popstate', syncHash);
     return () => {
@@ -393,14 +435,37 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (chatPageOpen) {
-      document.body.classList.add('preloader-locked');
+    if (arenaOpen) {
+      document.body.classList.add('preloader-locked', 'arena-active');
       lenisRef.current?.stop();
-    } else if (entered) {
-      document.body.classList.remove('preloader-locked');
-      lenisRef.current?.start();
+      bgmRef.current?.stop();
+    } else {
+      document.body.classList.remove('arena-active');
+      if (chatPageOpen) {
+        document.body.classList.add('preloader-locked');
+        lenisRef.current?.stop();
+      } else if (entered) {
+        document.body.classList.remove('preloader-locked');
+        lenisRef.current?.start();
+        if (bgmEnabled) void bgmRef.current?.start(bgmVolume);
+      }
     }
-  }, [chatPageOpen, entered]);
+  }, [arenaOpen, chatPageOpen, entered, bgmEnabled, bgmVolume]);
+
+  const handleOpenArena = useCallback(() => {
+    setChatPageOpen(false);
+    setArenaOpen(true);
+    if (window.location.hash !== '#/arena') {
+      window.history.pushState(null, '', '#/arena');
+    }
+  }, []);
+
+  const handleCloseArena = useCallback(() => {
+    setArenaOpen(false);
+    if (window.location.hash === '#/arena') {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+  }, []);
 
   const handleOpenFullChat = useCallback(
     (mode: 'chat' | 'clarity' = 'chat', initialPrompt?: string) => {
@@ -451,6 +516,10 @@ export function App() {
 
   const handleOpenSanctuary = useCallback(
     (item: SanctuaryItem) => {
+      if (item.openArena) {
+        handleOpenArena();
+        return;
+      }
       if (item.openVoice) {
         launchVoiceWithMoodCheck();
         return;
@@ -470,11 +539,15 @@ export function App() {
       }
       handleNavigate(item.targetSection, item.targetTab);
     },
-    [handleNavigate, handleOpenFullChat, launchVoiceWithMoodCheck, triggerMoodNudge],
+    [handleNavigate, handleOpenFullChat, handleOpenArena, launchVoiceWithMoodCheck, triggerMoodNudge],
   );
 
   const handleOpenFeature = useCallback(
     (feat: FeatureHighlight) => {
+      if (feat.openArena) {
+        handleOpenArena();
+        return;
+      }
       if (feat.openVoice) {
         launchVoiceWithMoodCheck();
         return;
@@ -494,7 +567,7 @@ export function App() {
       }
       handleNavigate(feat.targetSection, feat.targetTab);
     },
-    [handleNavigate, handleOpenFullChat, launchVoiceWithMoodCheck, triggerMoodNudge],
+    [handleNavigate, handleOpenFullChat, handleOpenArena, launchVoiceWithMoodCheck, triggerMoodNudge],
   );
 
   // localStorage persistence handlers
@@ -569,8 +642,17 @@ export function App() {
 
   return (
     <div className="relative min-h-screen w-full bg-[#070C17] text-[#F1F5F9]">
-      {/* Full-screen fixed GPU WebGL insect swarm overlay (z-20, pointer-events: none) */}
-      <SwarmCanvas onEngineReady={handleEngineReady} />
+      {/* Full-screen fixed GPU WebGL insect/botanical swarm overlay (paused visually inside Fight Arena) */}
+      {!arenaOpen && <SwarmCanvas onEngineReady={handleEngineReady} />}
+
+      {/* Layered dark-theme botanical canvas overlay (active smoothly when mode === 'plants', works over /chat too) */}
+      {!arenaOpen && (
+        <PlantsOverlayCanvas
+          active={insectType === 'plants'}
+          settings={swarmSettings}
+          overChat={chatPageOpen}
+        />
+      )}
 
       {/* 100vh AUREVIA Preloader Splash Overlay */}
       <Preloader visible={preloaderVisible} onEnter={handleEnter} />
@@ -585,6 +667,7 @@ export function App() {
         onBgmVolumeChange={handleBgmVolumeChange}
         onOpenVoice={launchVoiceWithMoodCheck}
         onOpenApiSettings={() => setApiSettingsOpen(true)}
+        onOpenArena={handleOpenArena}
         onNavigate={handleNavigate}
       />
 
@@ -595,7 +678,7 @@ export function App() {
         }`}
       >
         <HeroSection onNavigate={handleNavigate} />
-        <InsectNoteBanner onOpenChat={() => handleOpenFullChat('chat')} />
+        <InsectNoteBanner onOpenChat={() => handleOpenFullChat('chat')} onOpenArena={handleOpenArena} />
         <FeatureShowcase
           activeSanctuary={activeSanctuary}
           onSelectSanctuary={handleSelectSanctuary}
@@ -700,15 +783,27 @@ export function App() {
         onSkip={handleSkipMoodPopup}
       />
 
-      {/* Always-Visible Bottom-Left Gemini Logo + Elevated 3D Spinning Mood Sphere (z-85: stays visible OVER Mood Modal!) */}
-      <FloatingMoodBadge
-        visible={entered}
-        currentMood={moods[0] || null}
-        nudgeMessage={moodNudge}
-        isSpinning={moodSphereSpinning}
-        accentHex={activeSanctuary.accentHex}
-        onClick={() => openMoodPopup('manual', 'AUREVIA')}
+      {/* Dedicated Fight with Enemy (Manhoos) Arena (#/arena) */}
+      <StickmanArena
+        open={arenaOpen}
+        onClose={handleCloseArena}
+        onOpenWellness={(sectionId, tab) => {
+          handleCloseArena();
+          window.setTimeout(() => handleNavigate(sectionId, tab), 120);
+        }}
       />
+
+      {/* Always-Visible Bottom-Left Gemini Logo + Elevated 3D Spinning Mood Sphere (z-85: stays visible OVER Mood Modal!) */}
+      {!arenaOpen && (
+        <FloatingMoodBadge
+          visible={entered}
+          currentMood={moods[0] || null}
+          nudgeMessage={moodNudge}
+          isSpinning={moodSphereSpinning}
+          accentHex={activeSanctuary.accentHex}
+          onClick={() => openMoodPopup('manual', 'AUREVIA')}
+        />
+      )}
 
       {/* Gemini Flash Free-Tier / Backend API Settings Modal */}
       <ApiSettingsModal
@@ -718,11 +813,19 @@ export function App() {
         onClose={() => setApiSettingsOpen(false)}
       />
 
-      {/* Bottom-Right Floating Live Species Pill Switcher (hidden in full-page chat) */}
-      {!chatPageOpen && <InsectSwitcher value={insectType} onChange={handleInsectChange} />}
+      {/* Bottom-Right Floating Mode Switcher + Sub Settings (hidden inside Fight Arena) */}
+      {!arenaOpen && (
+        <InsectSwitcher
+          value={insectType}
+          settings={swarmSettings}
+          compact={chatPageOpen}
+          onChange={handleInsectChange}
+          onSettingsChange={handleSwarmSettingsChange}
+        />
+      )}
 
-      {/* Realistic Golden Honeycomb Cursor Lure (desktop fine-pointer) */}
-      <HoneycombCursor />
+      {/* Mode-aware Cursor Lure (Honeycomb for insects, 3D Water Drop for Plants; normal cursor inside Fight Arena) */}
+      {!arenaOpen && <HoneycombCursor mode={insectType} />}
 
       {/* Toast Notification */}
       {toast && (

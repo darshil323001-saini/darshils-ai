@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, X, Mic, Music2, VolumeX, ArrowUpRight } from 'lucide-react';
+import { Menu, X, Mic, Music2, VolumeX, ArrowUpRight, Swords } from 'lucide-react';
 import { GeminiSparkIcon } from './MoodPopupModal';
 import type { WellnessTab } from '../types';
 import type { AiStatusInfo } from '../utils/aiClient';
@@ -13,6 +13,7 @@ interface NavbarProps {
   onBgmVolumeChange: (val: number) => void;
   onOpenVoice: () => void;
   onOpenApiSettings: () => void;
+  onOpenArena: () => void;
   onNavigate: (sectionId: string, tab?: WellnessTab) => void;
 }
 
@@ -25,6 +26,7 @@ export function Navbar({
   onBgmVolumeChange,
   onOpenVoice,
   onOpenApiSettings,
+  onOpenArena,
   onNavigate,
 }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
@@ -47,12 +49,13 @@ export function Navbar({
 
   const menuLinks: { label: string; section: string; tab?: WellnessTab; action?: () => void }[] = [
     { label: 'World Overview', section: 'hero' },
-    { label: 'All 9 Features', section: 'features' },
+    { label: 'All 10 Features', section: 'features' },
     { label: 'Chat Sanctuary', section: 'workflow' },
     { label: 'Frequency Lake', section: 'showcase', tab: 'frequency' },
     { label: 'Breathe Garden', section: 'showcase', tab: 'breathe' },
     { label: 'Mood Check-In', section: 'showcase', tab: 'mood' },
     { label: 'Daily Habits', section: 'showcase', tab: 'habits' },
+    { label: 'Fight with Enemy (Manhoos)', section: 'arena', action: onOpenArena },
     { label: 'Privacy & Safety', section: 'closing' },
     { label: 'Unfiltered Voice Mode', section: 'workflow', action: onOpenVoice },
   ];
@@ -108,6 +111,16 @@ export function Navbar({
             </button>
             <button type="button" onClick={() => onNavigate('showcase', 'mood')} className="hover:text-[#F5C451] transition-colors cursor-pointer">
               Mood
+            </button>
+            <button
+              type="button"
+              onClick={onOpenArena}
+              title="Fight with Enemy (Manhoos)"
+              className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/12 px-2.5 py-1 text-rose-200 hover:bg-rose-500/22 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Swords className="h-3 w-3 shrink-0" />
+              <span>Fight</span>
+              <span className="hidden 2xl:inline">(Manhoos)</span>
             </button>
             <button type="button" onClick={() => onNavigate('closing')} className="hover:text-[#F5C451] transition-colors cursor-pointer">
               Safety
@@ -221,7 +234,7 @@ export function Navbar({
                       {link.label}
                     </span>
                     <span className="text-xs font-medium tabular-nums text-slate-500 group-hover:text-[#F5C451]">
-                      0{idx + 1}
+                      {String(idx + 1).padStart(2, '0')}
                     </span>
                   </button>
                 ))}

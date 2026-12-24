@@ -1,4 +1,10 @@
-export type InsectType = 'ants' | 'beetles' | 'fireflies' | 'bees' | 'mixed';
+export type InsectType = 'ants' | 'beetles' | 'fireflies' | 'bees' | 'mixed' | 'plants';
+
+export interface SwarmSettings {
+  density: number; // 0.3..1.4
+  speed: number;   // 0.4..1.8
+  glow: number;    // 0.35..1.5
+}
 
 export type ShapeId =
   | 'preloader'
@@ -23,8 +29,9 @@ export interface SanctuaryItem {
   targetTab?: WellnessTab;
   openVoice?: boolean;
   openClarity?: boolean;
+  openArena?: boolean;
   accentHex: string;
-  icon: 'message' | 'sparkles' | 'wind' | 'waves' | 'smile' | 'sprout' | 'mic' | 'shield';
+  icon: 'message' | 'sparkles' | 'wind' | 'waves' | 'smile' | 'sprout' | 'mic' | 'shield' | 'swords';
 }
 
 export interface FrequencyPreset {
@@ -66,6 +73,7 @@ export interface HabitItem {
 
 export interface SwarmEngineHandle {
   setInsectType: (type: InsectType) => void;
+  setSwarmSettings: (settings: SwarmSettings) => void;
   setAccentColor: (hex: string) => void;
   triggerPreloaderEnter: () => void;
   triggerWorkflowRun: (activeSources: [boolean, boolean, boolean], lineCount: number) => void;

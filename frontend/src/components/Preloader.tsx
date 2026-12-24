@@ -437,7 +437,7 @@ export function Preloader({ visible, onEnter }: PreloaderProps) {
           <span className="h-1.5 w-1.5 rounded-full bg-[#F5C451] shadow-[0_0_8px_#F5C451]" />
           An Interactive World of Mind
         </span>
-        <span className="hidden sm:inline tabular-nums">9 Features • Privacy-First</span>
+        <span className="hidden sm:inline tabular-nums">10 Features • Privacy-First</span>
       </div>
 
       {/* Generous empty upper zone for raised WebGL "AUREVIA" wordmark — ZERO overlap with tagline or crack! */}

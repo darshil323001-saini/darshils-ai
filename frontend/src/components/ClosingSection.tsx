@@ -22,7 +22,7 @@ export function ClosingSection({
         <div className="lg:col-span-7 relative z-10 space-y-6">
           <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-[#F5C451] uppercase">
             <span className="h-1.5 w-1.5 rounded-full bg-[#F5C451]" />
-            FEATURE 09 • PRIVACY, SAFETY & HOW AUREVIA WORKS
+            FEATURE 10 • PRIVACY, SAFETY & HOW AUREVIA WORKS
           </span>
 
           <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold leading-[1.03] tracking-[-0.035em] text-white">

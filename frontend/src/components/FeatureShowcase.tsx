@@ -9,6 +9,7 @@ import {
   Mic,
   ShieldCheck,
   Music2,
+  Swords,
   ArrowRight,
   ArrowUpRight,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ const ICON_MAP = {
   sprout: Sprout,
   mic: Mic,
   shield: ShieldCheck,
+  swords: Swords,
 };
 
 const FEATURE_ICONS = [
@@ -44,7 +46,8 @@ const FEATURE_ICONS = [
   Sprout,        // 06 Zero-Guilt Daily Habits
   Mic,           // 07 Unfiltered Voice Mode
   Music2,        // 08 Ambient Music Engine
-  ShieldCheck,   // 09 Privacy & 24/7 Safety
+  Swords,        // 09 Fight with Enemy (Manhoos)
+  ShieldCheck,   // 10 Privacy & 24/7 Safety
 ];
 
 const FEATURE_HIGHLIGHTS: string[][] = [
@@ -56,6 +59,7 @@ const FEATURE_HIGHLIGHTS: string[][] = [
   ['Gentle Daily Intentions', 'Zero Streak Pressure', 'Animated Progress Ring'],
   ['Live Mic Reflection', 'Ocean Ripple Visualizer', 'Natural Spoken Replies'],
   ['Lydian Pad & Felt Piano', '6 Hz Theta • Ocean Waves', 'Auto-Ducks During Speech'],
+  ['Hamari Musibat Custom Name', '4 Weapons • 2 Parallax Arenas', 'Safe Playful Anger Release'],
   ['No Login Required', 'One-Click JSON Export', '112 • Tele-MANAS 14416'],
 ];
 
@@ -75,7 +79,7 @@ export function FeatureShowcase({
   const onFeatureAccentRef = useRef(onFeatureAccent);
   onFeatureAccentRef.current = onFeatureAccent;
 
-  // Track which feature chapter page (1..9) is active as the user scrolls down
+  // Track which feature chapter page (1..10) is active as the user scrolls down
   useEffect(() => {
     const wrap = chaptersWrapRef.current;
     if (!wrap) return;
@@ -130,7 +134,7 @@ export function FeatureShowcase({
       id="features"
       className="relative flex min-h-screen w-full flex-col justify-center px-5 sm:px-8 py-28"
     >
-      {/* STICKY FLOATING TOP FEATURE COUNTER PILL (Counts 1 → 9 automatically while scrolling!) */}
+      {/* STICKY FLOATING TOP FEATURE COUNTER PILL (Counts 1 → 10 automatically while scrolling!) */}
       <div
         aria-live="polite"
         className={`fixed top-[74px] left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-full border bg-[#0B1221]/92 px-4 py-2 backdrop-blur-xl shadow-2xl transition-all duration-400 ${
@@ -168,7 +172,7 @@ export function FeatureShowcase({
           </span>
         </div>
 
-        {/* Mini live 1→9 dot strip */}
+        {/* Mini live 1→10 dot strip */}
         <div className="hidden md:flex items-center gap-1 pl-1">
           {ALL_FEATURES.map((f, i) => (
             <button
@@ -310,7 +314,7 @@ export function FeatureShowcase({
           </div>
         </div>
 
-        {/* ALL 9 FEATURES — Upgraded Luminous Icon Bento Grid (still clickable!) */}
+        {/* ALL 10 FEATURES — Upgraded Luminous Icon Bento Grid (still clickable!) */}
         <div className="relative z-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
@@ -319,11 +323,11 @@ export function FeatureShowcase({
                 COMPLETE FEATURE MAP
               </span>
               <h3 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-white">
-                Everything inside <span className="text-[#F5C451]">AUREVIA</span> — 9 live experiences
+                Everything inside <span className="text-[#F5C451]">AUREVIA</span> — {ALL_FEATURES.length} live experiences
               </h3>
             </div>
             <p className="text-xs sm:text-sm text-slate-400 max-w-sm">
-              Click any card to launch it instantly — or scroll below to walk through Feature 1 → 9 automatically.
+              Click any card to launch it instantly — or scroll below to walk through Feature 1 → {ALL_FEATURES.length} automatically.
             </p>
           </div>
 
@@ -401,7 +405,7 @@ export function FeatureShowcase({
           </div>
         </div>
 
-        {/* SCROLL-ACTIVATED FULL FEATURE PAGES (Features 1 → 9 auto-open & highlight on scroll!) */}
+        {/* SCROLL-ACTIVATED FULL FEATURE PAGES (Features 1 → 10 auto-open & highlight on scroll!) */}
         <div ref={chaptersWrapRef} className="relative z-10 space-y-12 pt-10">
           {ALL_FEATURES.map((feat, idx) => {
             const Icon = FEATURE_ICONS[idx] || Sparkles;
@@ -493,7 +497,7 @@ export function FeatureShowcase({
                         className="absolute -bottom-1 rounded-full px-3 py-1 font-mono text-[11px] font-extrabold tracking-[0.16em] text-[#070C17]"
                         style={{ backgroundColor: feat.badgeColor }}
                       >
-                        {feat.num} / 09
+                        {feat.num} / {String(ALL_FEATURES.length).padStart(2, '0')}
                       </span>
                     </div>
                   </div>

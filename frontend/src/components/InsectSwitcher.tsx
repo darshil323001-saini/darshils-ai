@@ -1,37 +1,283 @@
-import type { InsectType } from '../types';
+import { useEffect, useRef, useState } from 'react';
+import { Leaf, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import type { InsectType, SwarmSettings } from '../types';
 import { INSECT_OPTIONS } from '../data/aureviaContent';
 
 interface InsectSwitcherProps {
   value: InsectType;
+  settings: SwarmSettings;
+  compact?: boolean;
   onChange: (type: InsectType) => void;
+  onSettingsChange: (next: SwarmSettings) => void;
 }
 
-export function InsectSwitcher({ value, onChange }: InsectSwitcherProps) {
+const DEFAULT_SETTINGS: SwarmSettings = {
+  density: 1,
+  speed: 1,
+  glow: 1,
+};
+
+export function InsectSwitcher({
+  value,
+  settings,
+  compact = false,
+  onChange,
+  onSettingsChange,
+}: InsectSwitcherProps) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const isPlants = value === 'plants';
+
+  // Close popovers cleanly on outside click
+  useEffect(() => {
+    if (!settingsOpen && !expanded) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) {
+        setSettingsOpen(false);
+        if (compact) setExpanded(false);
+      }
+    };
+    window.addEventListener('pointerdown', onDown);
+    return () => window.removeEventListener('pointerdown', onDown);
+  }, [settingsOpen, expanded, compact]);
+
+  // Reset compact expand state when toggling between Home and /chat
+  useEffect(() => {
+    if (!compact) setExpanded(false);
+  }, [compact]);
+
+  const activeLabel = INSECT_OPTIONS.find((o) => o.id === value)?.label ?? 'Ants';
+
+  const SubSettingsPanel = settingsOpen && (
+    <div
+      data-lenis-prevent
+      className={`mb-2 w-64 rounded-2xl border p-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${
+        isPlants
+          ? 'border-emerald-400/30 bg-[#0A1714]/95'
+          : 'border-[#F5C451]/25 bg-[#0E1626]/95'
+      } ${compact ? 'mt-2 mb-0 absolute right-0 top-full' : 'absolute bottom-full right-0'}`}
+    >
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+        <div>
+          <div className="text-[11px] font-bold tracking-wide text-white">Sub Settings</div>
+          <div className="text-[10px] text-slate-400">
+            {isPlants ? 'Leaves, twigs & dew tuning' : 'Swarm density, pace & glow'}
+          </div>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onSettingsChange(DEFAULT_SETTINGS)}
+            title="Reset to defaults"
+            aria-label="Reset sub settings"
+            className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(false)}
+            aria-label="Close sub settings"
+            className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 space-y-3">
+        <label className="block">
+          <div className="mb-1 flex items-center justify-between text-[10.5px]">
+            <span className="font-medium text-slate-200">Density</span>
+            <span className={`font-mono tabular-nums ${isPlants ? 'text-emerald-300' : 'text-[#F5C451]'}`}>
+              {Math.round(settings.density * 100)}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0.3}
+            max={1.4}
+            step={0.05}
+            value={settings.density}
+            onChange={(e) => onSettingsChange({ ...settings, density: Number(e.target.value) })}
+            className={`w-full h-1.5 rounded-full cursor-pointer ${
+              isPlants ? 'accent-emerald-400' : 'accent-[#F5C451]'
+            }`}
+          />
+        </label>
+
+        <label className="block">
+          <div className="mb-1 flex items-center justify-between text-[10.5px]">
+            <span className="font-medium text-slate-200">Speed</span>
+            <span className={`font-mono tabular-nums ${isPlants ? 'text-emerald-300' : 'text-[#F5C451]'}`}>
+              {Math.round(settings.speed * 100)}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0.4}
+            max={1.8}
+            step={0.05}
+            value={settings.speed}
+            onChange={(e) => onSettingsChange({ ...settings, speed: Number(e.target.value) })}
+            className={`w-full h-1.5 rounded-full cursor-pointer ${
+              isPlants ? 'accent-emerald-400' : 'accent-[#F5C451]'
+            }`}
+          />
+        </label>
+
+        <label className="block">
+          <div className="mb-1 flex items-center justify-between text-[10.5px]">
+            <span className="font-medium text-slate-200">Glow / Opacity</span>
+            <span className={`font-mono tabular-nums ${isPlants ? 'text-emerald-300' : 'text-[#F5C451]'}`}>
+              {Math.round(settings.glow * 100)}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0.35}
+            max={1.5}
+            step={0.05}
+            value={settings.glow}
+            onChange={(e) => onSettingsChange({ ...settings, glow: Number(e.target.value) })}
+            className={`w-full h-1.5 rounded-full cursor-pointer ${
+              isPlants ? 'accent-emerald-400' : 'accent-[#F5C451]'
+            }`}
+          />
+        </label>
+      </div>
+    </div>
+  );
+
+  // Compact mode for /chat so it stays sleek right below the chat header with zero overlap on Send button
+  if (compact && !expanded) {
+    return (
+      <div
+        ref={rootRef}
+        className="fixed top-[74px] right-4 z-50"
+        role="group"
+        aria-label="Atmosphere mode selector"
+      >
+        <div
+          className={`flex items-center gap-0.5 rounded-full border p-1 shadow-xl shadow-black/45 backdrop-blur-md ${
+            isPlants
+              ? 'border-emerald-400/35 bg-[#0A1714]/90'
+              : 'border-[#F5C451]/30 bg-[#0E1626]/90'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-all cursor-pointer ${
+              isPlants
+                ? 'bg-emerald-400/20 text-emerald-200 hover:bg-emerald-400/30'
+                : 'bg-[#F5C451]/15 text-[#F5C451] hover:bg-[#F5C451]/25'
+            }`}
+          >
+            {isPlants && <Leaf className="h-3 w-3" />}
+            <span>{activeLabel}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((o) => !o)}
+            title="Sub Settings"
+            aria-label="Open Sub Settings"
+            aria-expanded={settingsOpen}
+            className={`flex h-6.5 w-6.5 items-center justify-center rounded-full transition-colors cursor-pointer ${
+              settingsOpen
+                ? isPlants
+                  ? 'bg-emerald-400 text-[#070C17]'
+                  : 'bg-[#F5C451] text-[#070C17]'
+                : 'text-slate-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <SlidersHorizontal className="h-3 w-3" />
+          </button>
+        </div>
+        {SubSettingsPanel}
+      </div>
+    );
+  }
+
   return (
     <div
-      className="fixed bottom-5 right-5 z-40 max-w-[calc(100vw-2.5rem)]"
+      ref={rootRef}
+      className={`fixed max-w-[calc(100vw-2.5rem)] ${
+        compact ? 'top-[74px] right-4 z-50' : 'bottom-5 right-5 z-40'
+      }`}
       role="group"
-      aria-label="Swarm insect species selector"
+      aria-label="Swarm and botanical mode selector"
     >
-      <div className="flex items-center gap-0.5 overflow-x-auto rounded-full border border-[#F5C451]/25 bg-[#0E1626]/92 p-1 shadow-xl shadow-black/50 backdrop-blur-md">
+      {SubSettingsPanel}
+
+      <div
+        className={`flex items-center gap-0.5 overflow-x-auto rounded-full border p-1 shadow-xl shadow-black/50 backdrop-blur-md transition-colors duration-300 ${
+          isPlants
+            ? 'border-emerald-400/35 bg-[#0A1714]/92'
+            : 'border-[#F5C451]/25 bg-[#0E1626]/92'
+        }`}
+      >
         {INSECT_OPTIONS.map((opt) => {
           const active = value === opt.id;
+          const plantOpt = opt.id === 'plants';
           return (
             <button
               key={opt.id}
               type="button"
-              onClick={() => onChange(opt.id)}
+              onClick={() => {
+                onChange(opt.id);
+              }}
               aria-pressed={active}
-              className={`relative whitespace-nowrap rounded-full px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer ${
+              className={`relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer ${
                 active
-                  ? 'bg-[#F5C451] text-[#070C17] shadow-sm shadow-[#F5C451]/35'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  ? plantOpt
+                    ? 'bg-emerald-400 text-[#052018] shadow-sm shadow-emerald-400/40'
+                    : 'bg-[#F5C451] text-[#070C17] shadow-sm shadow-[#F5C451]/35'
+                  : plantOpt
+                    ? 'text-emerald-200/85 hover:text-emerald-100 hover:bg-emerald-400/15'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
               }`}
             >
+              {plantOpt && <Leaf className="h-3 w-3 shrink-0" />}
               {opt.label}
             </button>
           );
         })}
+
+        <span className="mx-0.5 h-4 w-px bg-white/12 shrink-0" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={() => setSettingsOpen((o) => !o)}
+          title="Sub Settings (Density, Speed, Glow)"
+          aria-label="Toggle Sub Settings"
+          aria-expanded={settingsOpen}
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-200 cursor-pointer ${
+            settingsOpen
+              ? isPlants
+                ? 'bg-emerald-400 text-[#052018]'
+                : 'bg-[#F5C451] text-[#070C17]'
+              : 'text-slate-300 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+        </button>
+
+        {compact && (
+          <button
+            type="button"
+            onClick={() => {
+              setExpanded(false);
+              setSettingsOpen(false);
+            }}
+            aria-label="Collapse mode bar"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );

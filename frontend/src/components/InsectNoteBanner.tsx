@@ -10,10 +10,12 @@ import {
   CloudRain,
   Flame,
   ShieldAlert,
+  Swords,
 } from 'lucide-react';
 
 interface InsectNoteBannerProps {
   onOpenChat: () => void;
+  onOpenArena: () => void;
 }
 
 interface TextBug {
@@ -36,7 +38,7 @@ interface TextBug {
  *  - Clean, high-contrast editorial breakdown grounded in the AUREVIA Deep Master Prompt:
  *    Psychological Hook -> 4 Power Pillars -> 4 Real-Life Scenarios -> Honest Boundary + CTA.
  */
-export function InsectNoteBanner({ onOpenChat }: InsectNoteBannerProps) {
+export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -334,6 +336,36 @@ export function InsectNoteBanner({ onOpenChat }: InsectNoteBannerProps) {
               <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-300">{text}</p>
             </div>
           ))}
+        </div>
+
+        {/* Playful Anger-Release Arena Spotlight inside Note */}
+        <div className="mt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-500/12 via-[#131D31]/90 to-[#0E1626]/95 p-5 shadow-lg">
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-400/50 bg-rose-500/20 text-rose-300 shadow-[0_0_20px_-4px_rgba(244,63,94,0.65)]">
+              <Swords className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-rose-300">
+                FEATURE 09 • SAFE ANGER & FRUSTRATION RELEASE
+              </div>
+              <h3 className="mt-0.5 font-display text-base sm:text-lg font-extrabold text-white">
+                Fight with Enemy <span className="text-rose-300">(Manhoos)</span>
+              </h3>
+              <p className="mt-1 text-xs sm:text-[13px] leading-relaxed text-slate-200 max-w-2xl">
+                Kisi baat par gussa aa raha hai ya kisi ki wajah se tumhara din kharab ho gaya? Real life mein tension rakhne ke bajay, us pareshani ko <strong className="text-rose-200">“Hamari Musibat”</strong> ka custom naam dekar is playful 2.5D arena mein safely stress release karo — phir halka aur shaant feel karke reflection par wapas aao.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenArena}
+            className="shrink-0 inline-flex items-center gap-2 rounded-full bg-rose-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-500/30 hover:bg-rose-400 active:scale-95 transition-all cursor-pointer"
+          >
+            <Swords className="h-3.5 w-3.5" />
+            Open Fight with Enemy (Manhoos)
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
 
         {/* Honest Boundary + Low-Pressure CTA */}

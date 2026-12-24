@@ -8,6 +8,7 @@ export const INSECT_OPTIONS: { id: InsectType; label: string }[] = [
   { id: 'fireflies', label: 'Fireflies' },
   { id: 'bees', label: 'Bees' },
   { id: 'mixed', label: 'Mixed' },
+  { id: 'plants', label: 'Plants' },
 ];
 
 export interface MoodOption {
@@ -155,9 +156,22 @@ export const SANCTUARIES: SanctuaryItem[] = [
     icon: 'mic',
   },
   {
+    id: 'arena',
+    label: 'Manhoos',
+    zone: 'Zone 08 • Playful Anger Relief',
+    title: 'Fight with Enemy (Manhoos)',
+    description:
+      'Kisi baat par gussa aa raha hai ya kisi ne din kharab kar diya? Real life mein stress rakhne ke bajay usse "Hamari Musibat" ka custom naam dein aur 2.5D arena mein apni bhadaas safely nikaalein.',
+    ctaLabel: 'Play Fight with Enemy (Manhoos)',
+    targetSection: 'workflow',
+    openArena: true,
+    accentHex: '#FB7185',
+    icon: 'swords',
+  },
+  {
     id: 'safety',
     label: 'Safety',
-    zone: 'Zone 08 • Trust & Helplines',
+    zone: 'Zone 09 • Trust & Helplines',
     title: 'Privacy & Safety',
     description:
       'Anonymous by default—no sign-up. One-click JSON export, full local delete, and instant 24/7 crisis resources (112, Tele-MANAS 14416, KIRAN).',
@@ -179,6 +193,7 @@ export interface FeatureHighlight {
   targetTab?: 'frequency' | 'breathe' | 'mood' | 'habits';
   openVoice?: boolean;
   openClarity?: boolean;
+  openArena?: boolean;
 }
 
 export const ALL_FEATURES: FeatureHighlight[] = [
@@ -263,6 +278,16 @@ export const ALL_FEATURES: FeatureHighlight[] = [
   },
   {
     num: '09',
+    title: 'Fight with Enemy (Manhoos)',
+    badge: 'ANGER RELIEF',
+    badgeColor: '#FB7185',
+    summary: 'Gussa ya din kharab hua? Apni tension ko "Hamari Musibat" ka custom naam dein aur arena mein safely stress release karein.',
+    detail: '2.5D Stickman battle • 4 weapons (Katana, Staff, Twin Blades, Fists) • Rain Dojo & Ember Rooftop.',
+    targetSection: 'workflow',
+    openArena: true,
+  },
+  {
+    num: '10',
     title: 'Privacy & 24/7 Safety',
     badge: 'SAFETY',
     badgeColor: '#F472B6',

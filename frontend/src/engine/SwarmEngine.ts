@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { InsectType, ShapeId, SwarmEngineHandle } from '../types';
+import type { InsectType, ShapeId, SwarmEngineHandle, SwarmSettings } from '../types';
 import { ATLAS_COLS, ATLAS_ROWS, createInsectAtlasTexture } from './InsectTextures';
 import { sampleShape, type SampledPoint } from './ShapeSampler';
 
@@ -28,6 +28,20 @@ const DARK_PALETTE: [number, number, number][] = [
 ];
 const LIGHT_ACCENT: [number, number, number] = [245 / 255, 196 / 255, 81 / 255]; // #F5C451 Honey Gold
 
+// Calm dark-theme botanical palette (high harmony & legibility on #070C17 obsidian)
+const BOTANICAL_GREEN_PALETTE: [number, number, number][] = [
+  [52 / 255, 168 / 255, 108 / 255],  // Fresh tender sage-emerald
+  [74 / 255, 196 / 255, 128 / 255],  // Soft luminous leaf green
+  [38 / 255, 126 / 255, 82 / 255],   // Deep calm forest moss
+];
+const BOTANICAL_DRY_PALETTE: [number, number, number][] = [
+  [208 / 255, 134 / 255, 58 / 255],  // Warm autumn amber
+  [178 / 255, 114 / 255, 62 / 255],  // Muted ochre
+  [136 / 255, 92 / 255, 62 / 255],   // Earthy dry umber
+];
+const BOTANICAL_TWIG_COL: [number, number, number] = [132 / 255, 98 / 255, 72 / 255]; // Weathered bark
+const BOTANICAL_DEW_COL: [number, number, number] = [148 / 255, 214 / 255, 248 / 255]; // Crystal sky dew
+
 interface TrailPoint {
   x: number;
   y: number;
@@ -43,7 +57,7 @@ interface AnchorBox {
 
 const VERTEX_SHADER = /* glsl */ `
   attribute vec3 aColor;
-  attribute vec4 aMeta; // x: species(0..3), y: frame(0..3), z: opacity, w: glowBoost
+  attribute vec4 aMeta; // x: species(0..7), y: frame(0..3), z: opacity, w: glowBoost
 
   varying vec2 vUv;
   varying vec3 vColor;
@@ -74,6 +88,7 @@ const VERTEX_SHADER = /* glsl */ `
 const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uAtlas;
   uniform vec3 uAccent;
+  uniform float uGlow;
 
   varying vec2 vUv;
   varying vec3 vColor;
@@ -111,7 +126,7 @@ const FRAGMENT_SHADER = /* glsl */ `
       if (bodyMask < 0.25 && accentMask < 0.2) {
         col = mix(vec3(0.55, 0.68, 0.88), honeyGold, 0.45);
       }
-    } else {
+    } else if (vSpecies < 3.5) {
       // Bee: rich bronze/slate bands alternating with vivid honey-gold stripes + airy wings
       vec3 stripeGold = mix(honeyGold, vec3(1.0, 0.92, 0.64), 0.25);
       col = mix(vColor * 0.72, stripeGold, smoothstep(0.18, 0.76, accentMask));
@@ -119,12 +134,41 @@ const FRAGMENT_SHADER = /* glsl */ `
         col = mix(vec3(0.72, 0.8, 0.94), vec3(1.0, 0.95, 0.8), 0.4);
         alpha *= 0.78;
       }
+    } else if (vSpecies < 4.5) {
+      // Green leaf: lush tender sage/emerald blade, lighter mint veins & soft dew bead glint
+      vec3 veinCol = mix(vColor, vec3(0.72, 0.96, 0.78), 0.68);
+      col = mix(vColor, veinCol, smoothstep(0.18, 0.85, accentMask) * 0.65);
+      col = mix(col, vec3(0.90, 0.98, 1.0), smoothstep(0.25, 0.95, wingMask) * 0.52);
+      alpha *= 0.88;
+    } else if (vSpecies < 5.5) {
+      // Dry autumn leaf: warm amber/ochre/umber with lighter crisp veins & subtle edge glint
+      vec3 dryVein = mix(vColor, vec3(0.96, 0.78, 0.52), 0.62);
+      col = mix(vColor, dryVein, smoothstep(0.18, 0.85, accentMask) * 0.58);
+      col = mix(col, vec3(1.0, 0.89, 0.68), smoothstep(0.2, 0.9, wingMask) * 0.36);
+      alpha *= 0.84;
+    } else if (vSpecies < 6.5) {
+      // Forked twig / branch: weathered woody bark with tiny fresh emerald sprouting leaf buds
+      vec3 budCol = vec3(0.38, 0.86, 0.54);
+      col = mix(vColor, budCol, smoothstep(0.18, 0.82, accentMask));
+      col = mix(col, vec3(0.78, 0.66, 0.52), smoothstep(0.15, 0.8, wingMask) * 0.32);
+      alpha *= 0.86;
+    } else {
+      // Water / dew droplet: translucent crystal aqua glass with bright specular glint
+      vec3 rimCol = vec3(0.68, 0.90, 1.0);
+      vec3 specCol = vec3(0.96, 0.99, 1.0);
+      col = mix(vColor * 0.85, rimCol, smoothstep(0.15, 0.85, accentMask) * 0.65);
+      col = mix(col, specCol, smoothstep(0.22, 0.92, wingMask) * 0.95);
+      alpha *= clamp(0.56 + wingMask * 0.42 + accentMask * 0.14, 0.0, 0.96);
     }
 
-    // Crisp warm honey-gold rim lift for marching scouts & active workflow couriers
-    col = mix(col, mix(col, vec3(1.0, 0.88, 0.5), 0.55), vGlow * 0.48);
+    // Crisp warm rim lift (honey gold for insects, soft emerald/dew lift for botanical mode)
+    vec3 rimTarget = vSpecies >= 3.5 ? vec3(0.72, 0.98, 0.85) : vec3(1.0, 0.88, 0.5);
+    col = mix(col, mix(col, rimTarget, 0.55), vGlow * 0.46 * clamp(uGlow, 0.35, 1.5));
 
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+    // Scale final alpha/luminance smoothly with Sub Settings Glow/Opacity slider
+    float glowAlpha = clamp(0.45 + uGlow * 0.55, 0.3, 1.15);
+    col *= clamp(0.78 + uGlow * 0.24, 0.65, 1.24);
+    gl_FragColor = vec4(col, clamp(alpha * glowAlpha, 0.0, 1.0));
   }
 `;
 
@@ -189,12 +233,15 @@ export class SwarmEngine implements SwarmEngineHandle {
   private scatterDirX = new Float32Array(TOTAL_COUNT);
   private scatterDirY = new Float32Array(TOTAL_COUNT);
   private mixedSpecies = new Uint8Array(TOTAL_COUNT);
+  private plantSpecies = new Uint8Array(TOTAL_COUNT);
   private darkToneIdx = new Uint8Array(TOTAL_COUNT);
 
   private shapes = new Map<ShapeId, SampledPoint[]>();
   private anchors = new Map<ShapeId, AnchorBox>();
 
   private insectType: InsectType = 'ants';
+  private settings: SwarmSettings = { density: 1, speed: 1, glow: 1 };
+  private reducedMotion = false;
   private accentR = LIGHT_ACCENT[0];
   private accentG = LIGHT_ACCENT[1];
   private accentB = LIGHT_ACCENT[2];
@@ -279,10 +326,15 @@ export class SwarmEngine implements SwarmEngineHandle {
     geometry.setAttribute('aColor', this.colorAttr);
     geometry.setAttribute('aMeta', this.metaAttr);
 
+    this.reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         uAtlas: { value: this.texture },
         uAccent: { value: new THREE.Color('#F5C451') },
+        uGlow: { value: 1.0 },
       },
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
@@ -340,12 +392,23 @@ export class SwarmEngine implements SwarmEngineHandle {
 
       if (i < SCOUT_COUNT) {
         this.mixedSpecies[i] = i % 4;
+        const pMod = i % 10;
+        if (pMod < 5) this.plantSpecies[i] = 4;      // green leaf
+        else if (pMod < 7) this.plantSpecies[i] = 5; // dry autumn leaf
+        else if (pMod < 8) this.plantSpecies[i] = 6; // twig
+        else this.plantSpecies[i] = 7;               // dew drop
       } else {
         const mod = i % 20;
         if (mod < 7) this.mixedSpecies[i] = 0;
         else if (mod < 12) this.mixedSpecies[i] = 1;
         else if (mod < 16) this.mixedSpecies[i] = 2;
         else this.mixedSpecies[i] = 3;
+
+        // Balanced calm botanical mix: 50% green leaves, 20% dry amber leaves, 15% twigs, 15% dew drops
+        if (mod < 10) this.plantSpecies[i] = 4;
+        else if (mod < 14) this.plantSpecies[i] = 5;
+        else if (mod < 17) this.plantSpecies[i] = 6;
+        else this.plantSpecies[i] = 7;
       }
 
       const dCol = DARK_PALETTE[this.darkToneIdx[i]];
@@ -573,6 +636,15 @@ export class SwarmEngine implements SwarmEngineHandle {
     this.insectType = type;
   }
 
+  public setSwarmSettings(settings: SwarmSettings) {
+    this.settings = {
+      density: Math.max(0.3, Math.min(1.4, settings.density)),
+      speed: Math.max(0.4, Math.min(1.8, settings.speed)),
+      glow: Math.max(0.35, Math.min(1.5, settings.glow)),
+    };
+    this.material.uniforms.uGlow.value = this.settings.glow;
+  }
+
   public setAccentColor(hex: string) {
     const [r, g, b] = hexToRgb(hex);
     this.targetAccentR = r;
@@ -669,7 +741,16 @@ export class SwarmEngine implements SwarmEngineHandle {
         return 3;
       case 'mixed':
         return this.mixedSpecies[index];
+      case 'plants':
+        return this.plantSpecies[index];
     }
+  }
+
+  private resolvePlantColor(index: number, species: number): [number, number, number] {
+    if (species === 4) return BOTANICAL_GREEN_PALETTE[index % BOTANICAL_GREEN_PALETTE.length];
+    if (species === 5) return BOTANICAL_DRY_PALETTE[index % BOTANICAL_DRY_PALETTE.length];
+    if (species === 6) return BOTANICAL_TWIG_COL;
+    return BOTANICAL_DEW_COL;
   }
 
   private sampleTrailAtArcDist(targetDist: number): { x: number; y: number; tx: number; ty: number } {
@@ -712,7 +793,8 @@ export class SwarmEngine implements SwarmEngineHandle {
     const rawDt = (now - this.lastFrameMs) * 0.001;
     this.lastFrameMs = now;
     const dt = Math.min(rawDt, 0.04);
-    this.elapsed += dt;
+    const speedScale = (this.reducedMotion ? 0.35 : 1.0) * this.settings.speed;
+    this.elapsed += dt * speedScale;
 
     this.measureAnchors();
 
@@ -757,29 +839,40 @@ export class SwarmEngine implements SwarmEngineHandle {
 
     const time = this.elapsed;
     const mobileScale = this.width < 640 ? 0.8 : 1.0;
+    const isPlants = this.insectType === 'plants';
+    const speedScale = (this.reducedMotion ? 0.35 : 1.0) * this.settings.speed;
 
     // Frame-rate-independent ZERO-bounce exponential tracking!
-    const followFactor = 1 - Math.exp(-(isIdle ? 9.5 : 30.0) * dt);
-    const angleFactor = 1 - Math.exp(-22.0 * dt);
+    const followFactor = 1 - Math.exp(-(isPlants ? (isIdle ? 4.8 : 12.0) : isIdle ? 9.5 : 30.0) * dt);
+    const angleFactor = 1 - Math.exp(-(isPlants ? 9.0 : 22.0) * dt);
 
     for (let k = 0; k < SCOUT_COUNT; k++) {
-      // 1. Moving: tight continuous nose-to-tail single-file marching line
-      const sample = this.sampleTrailAtArcDist(COLUMN_START_DIST + k * COLUMN_SPACING * mobileScale);
-      const trailX = sample.x;
-      const trailY = sample.y;
-      const moveHeading = Math.atan2(sample.ty, sample.tx);
+      // 1. Moving: tight insect line OR gentle swirling botanical trail
+      const sample = this.sampleTrailAtArcDist(
+        COLUMN_START_DIST + k * (isPlants ? 13.5 : COLUMN_SPACING) * mobileScale,
+      );
+      const swayOff = isPlants ? Math.sin(time * 2.1 + k * 0.85) * (6 + (k % 4) * 3.2) : 0;
+      const perpX = -sample.ty;
+      const perpY = sample.tx;
+      const trailX = sample.x + perpX * swayOff;
+      const trailY = sample.y + perpY * swayOff;
+      const moveHeading =
+        Math.atan2(sample.ty, sample.tx) + (isPlants ? Math.sin(time * 1.6 + k * 1.1) * 0.45 : 0);
 
-      // 2. Idle: snug concentric honeycomb feeding ring (insects face INWARD toward honey!)
+      // 2. Idle: snug honeycomb feeding ring (insects) OR calm orbiting botanical wreath (plants)
       const isInner = k < 18;
       const ringIdx = isInner ? k : k - 18;
       const ringTotal = isInner ? 18 : SCOUT_COUNT - 18;
-      const orbitSpeed = isInner ? 0.14 : -0.1;
+      const orbitSpeed = isPlants ? (isInner ? 0.22 : -0.14) : isInner ? 0.14 : -0.1;
       const ringAngle = (ringIdx / ringTotal) * Math.PI * 2 + time * orbitSpeed;
-      const ringRadius = (isInner ? 21.5 : 33.5) * mobileScale + Math.sin(time * 3.0 + k * 0.9) * 0.9;
+      const ringRadius =
+        (isPlants ? (isInner ? 28 : 48) : isInner ? 21.5 : 33.5) * mobileScale +
+        Math.sin(time * (isPlants ? 1.8 : 3.0) + k * 0.9) * (isPlants ? 3.5 : 0.9);
       const ringX = this.cursorX + Math.cos(ringAngle) * ringRadius;
       const ringY = this.cursorY + Math.sin(ringAngle) * ringRadius;
-      // Head points straight toward the Honeycomb lure center!
-      const feedHeading = Math.atan2(this.cursorY - ringY, this.cursorX - ringX) + Math.sin(time * 5.0 + k) * 0.08;
+      const feedHeading = isPlants
+        ? ringAngle + Math.PI * 0.5 + Math.sin(time * 1.8 + k) * 0.35
+        : Math.atan2(this.cursorY - ringY, this.cursorX - ringX) + Math.sin(time * 5.0 + k) * 0.08;
 
       const tx = trailX + (ringX - trailX) * this.idleBlend;
       const ty = trailY + (ringY - trailY) * this.idleBlend;
@@ -792,23 +885,34 @@ export class SwarmEngine implements SwarmEngineHandle {
       this.posY[k] += (ty - this.posY[k]) * followFactor;
 
       const stepSpeed = Math.hypot(this.posX[k] - prevX, this.posY[k] - prevY) / Math.max(0.001, dt);
-      const gaitBob = Math.sin(this.phase[k] * 0.8) * 0.04;
+      const gaitBob = Math.sin(this.phase[k] * 0.8) * (isPlants ? 0.12 : 0.04);
       const desiredAngle = lerpAngle(moveHeading + gaitBob, feedHeading, this.idleBlend);
       this.angle[k] = lerpAngle(this.angle[k], desiredAngle, angleFactor);
 
-      // Legs animate smoothly matched to marching speed
-      this.phase[k] += dt * (isIdle ? 6.5 : 10 + Math.min(20, stepSpeed * 0.025));
+      // Legs / leaves animate smoothly scaled by speed preference
+      this.phase[k] +=
+        dt * speedScale * (isPlants ? 2.4 + Math.min(4, stepSpeed * 0.01) : isIdle ? 6.5 : 10 + Math.min(20, stepSpeed * 0.025));
 
-      // Combine our 3 dark tones (obsidian / slate indigo / dark espresso) across the line
-      const dc = DARK_PALETTE[this.darkToneIdx[k]];
-      this.curR[k] = dc[0];
-      this.curG[k] = dc[1];
-      this.curB[k] = dc[2];
+      if (isPlants) {
+        const sp = this.plantSpecies[k];
+        const pc = this.resolvePlantColor(k, sp);
+        this.curR[k] = pc[0];
+        this.curG[k] = pc[1];
+        this.curB[k] = pc[2];
+        this.scale[k] = this.baseScale[k] * mobileScale * (sp === 6 ? 1.25 : 1.05);
+        this.opacity[k] = this.scoutOpacity * (sp === 7 ? 0.92 : 0.88);
+        this.glowBoost[k] = sp === 7 ? 0.68 : 0.22;
+      } else {
+        const dc = DARK_PALETTE[this.darkToneIdx[k]];
+        this.curR[k] = dc[0];
+        this.curG[k] = dc[1];
+        this.curB[k] = dc[2];
 
-      this.scale[k] = this.baseScale[k] * mobileScale;
-      this.opacity[k] = this.scoutOpacity;
-      // Subtle light honey-gold gleam on every 5th scout + lead scout
-      this.glowBoost[k] = k === 0 ? 0.72 : k % 5 === 0 ? 0.48 : 0.12;
+        this.scale[k] = this.baseScale[k] * mobileScale;
+        this.opacity[k] = this.scoutOpacity;
+        // Subtle light honey-gold gleam on every 5th scout + lead scout
+        this.glowBoost[k] = k === 0 ? 0.72 : k % 5 === 0 ? 0.48 : 0.12;
+      }
     }
   }
 
@@ -834,21 +938,23 @@ export class SwarmEngine implements SwarmEngineHandle {
     const responsiveSize = this.width < 640 ? 0.72 : this.width < 1024 ? 0.88 : 1.0;
     const isPreloaderText = activeId === 'preloader';
     const isShowcase = activeId === 'showcase';
+    const isPlants = this.insectType === 'plants';
+    const speedScale = (this.reducedMotion ? 0.35 : 1.0) * this.settings.speed;
     const cxView = this.width * 0.5;
     const cyView = this.height * 0.5;
 
-    const baseRate = this.preloaderMode
+    const baseRate = (this.preloaderMode
       ? Math.min(7.8, 3.2 + this.preloaderFormElapsed * 3.5)
       : this.preloaderBurst > 0.12
         ? 4.0
         : isTransitioning
           ? 7.2
-          : 9.8;
+          : 9.8) * (isPlants ? 0.68 : 1.0);
     const posEase = 1 - Math.exp(-baseRate * dt);
     const burstDecay = Math.exp(-5.0 * dt);
     const colorEase = 1 - Math.exp(-5.5 * dt);
 
-    const maxRepelR = 64;
+    const maxRepelR = isPlants ? 92 : 64;
     const maxRepelR2 = maxRepelR * maxRepelR;
     const hasCursor = this.pointerActive && !isShowcase;
 
@@ -870,11 +976,14 @@ export class SwarmEngine implements SwarmEngineHandle {
         }
       }
 
-      // Subtle living micro-crawling jitter (organic, never bouncy)
+      // Subtle living micro-crawling jitter (or calm breeze sway in Plants mode)
       const sd = this.seed[i];
-      const jitterAmp = isPreloaderText ? 1.5 : isShowcase ? 5.0 : 2.1;
-      tx += Math.sin(time * (1.7 + sd * 1.4) + sd * 41.0) * jitterAmp;
-      ty += Math.cos(time * (1.4 + sd * 1.5) + sd * 29.0) * jitterAmp;
+      const jitterAmp = isPlants
+        ? (isPreloaderText ? 2.4 : isShowcase ? 7.8 : 4.2)
+        : (isPreloaderText ? 1.5 : isShowcase ? 5.0 : 2.1);
+      const swayFreq = isPlants ? 0.95 : 1.7;
+      tx += Math.sin(time * (swayFreq + sd * 1.1) + sd * 41.0) * jitterAmp;
+      ty += Math.cos(time * (swayFreq * 0.8 + sd * 1.2) + sd * 29.0) * jitterAmp;
 
       if (isShowcase) {
         const breathing = 1 + Math.sin(time * 1.3 + sd * 12) * 0.014;
@@ -882,16 +991,22 @@ export class SwarmEngine implements SwarmEngineHandle {
         ty = box.cy + (ty - box.cy) * breathing;
       }
 
-      // Gentle parting ripple around Honeycomb cursor
+      // Gentle parting ripple around Honeycomb cursor (swirling eddy wake in Plants mode)
       if (hasCursor) {
         const cdx = this.posX[i] - this.cursorX;
         const cdy = this.posY[i] - this.cursorY;
         const d2 = cdx * cdx + cdy * cdy;
         if (d2 < maxRepelR2 && d2 > 4) {
           const d = Math.sqrt(d2);
-          const f = (1 - d / maxRepelR) * 32;
-          tx += (cdx / d) * f;
-          ty += (cdy / d) * f;
+          const f = (1 - d / maxRepelR) * (isPlants ? 26 : 32);
+          if (isPlants) {
+            // Tangential breeze swirl rather than rigid push
+            tx += ((cdx / d) * 0.55 - (cdy / d) * 0.85) * f;
+            ty += ((cdy / d) * 0.55 + (cdx / d) * 0.85) * f;
+          } else {
+            tx += (cdx / d) * f;
+            ty += (cdy / d) * f;
+          }
         }
       }
 
@@ -913,40 +1028,52 @@ export class SwarmEngine implements SwarmEngineHandle {
       const speed = Math.hypot(vx, vy);
 
       if (speed > 20) {
-        this.angle[i] = lerpAngle(this.angle[i], Math.atan2(vy, vx), 1 - Math.exp(-12 * dt));
+        this.angle[i] = lerpAngle(this.angle[i], Math.atan2(vy, vx), 1 - Math.exp(-(isPlants ? 6 : 12) * dt));
       } else {
         const baseAng = sd * Math.PI * 2;
-        const wiggle = Math.sin(time * (2.4 + sd * 2.0) + sd * 62.8) * 0.22;
-        this.angle[i] = lerpAngle(this.angle[i], baseAng + wiggle, 1 - Math.exp(-4 * dt));
+        const wiggle = Math.sin(time * (isPlants ? 1.1 + sd : 2.4 + sd * 2.0) + sd * 62.8) * (isPlants ? 0.36 : 0.22);
+        this.angle[i] = lerpAngle(this.angle[i], baseAng + wiggle, 1 - Math.exp(-(isPlants ? 2.5 : 4) * dt));
       }
 
-      this.phase[i] += dt * (4.0 + Math.min(18, speed * 0.04));
+      this.phase[i] += dt * speedScale * (isPlants ? 1.8 + Math.min(4, speed * 0.01) : 4.0 + Math.min(18, speed * 0.04));
 
-      // Blend target shape across our 3 dark tones (#0B1221, #1A243B, #2D1F18) + 1 light honey-gold accent
-      const dc = DARK_PALETTE[this.darkToneIdx[i]];
       let tr: number;
       let tg: number;
       let tb: number;
-      if (pt.accentWeight > 0.45) {
-        // Accent parts: luminous honey gold / active section accent gleaming on dark canvas
-        tr = this.accentR * 0.92 + LIGHT_ACCENT[0] * 0.08;
-        tg = this.accentG * 0.92 + LIGHT_ACCENT[1] * 0.08;
-        tb = this.accentB * 0.92 + LIGHT_ACCENT[2] * 0.08;
+      if (isPlants) {
+        const sp = this.plantSpecies[i];
+        const pc = this.resolvePlantColor(i, sp);
+        if (pt.accentWeight > 0.45) {
+          // Highlight shape contours softly with fresh bright sage-emerald or sky dew glint
+          tr = pc[0] * 0.55 + 0.34;
+          tg = pc[1] * 0.55 + 0.44;
+          tb = pc[2] * 0.55 + 0.34;
+        } else {
+          tr = pc[0];
+          tg = pc[1];
+          tb = pc[2];
+        }
       } else {
-        // Body structure: luminous metallic slate / bronze / steel indigo (high contrast on #070C17!)
-        tr = dc[0];
-        tg = dc[1];
-        tb = dc[2];
+        const dc = DARK_PALETTE[this.darkToneIdx[i]];
+        if (pt.accentWeight > 0.45) {
+          tr = this.accentR * 0.92 + LIGHT_ACCENT[0] * 0.08;
+          tg = this.accentG * 0.92 + LIGHT_ACCENT[1] * 0.08;
+          tb = this.accentB * 0.92 + LIGHT_ACCENT[2] * 0.08;
+        } else {
+          tr = dc[0];
+          tg = dc[1];
+          tb = dc[2];
+        }
       }
 
       this.curR[i] += (tr - this.curR[i]) * colorEase;
       this.curG[i] += (tg - this.curG[i]) * colorEase;
       this.curB[i] += (tb - this.curB[i]) * colorEase;
 
-      const sizeMult = isPreloaderText ? 0.92 : isShowcase ? 0.95 : 1.0;
+      const sizeMult = (isPreloaderText ? 0.92 : isShowcase ? 0.95 : 1.0) * (isPlants ? 1.18 : 1.0);
       this.scale[i] = this.baseScale[i] * pt.scale * responsiveSize * sizeMult;
-      this.opacity[i] = isShowcase ? 0.8 + 0.14 * Math.sin(time * 2 + sd * 10) : 0.97;
-      this.glowBoost[i] = pt.accentWeight > 0.45 ? 0.38 : 0.06;
+      this.opacity[i] = (isShowcase ? 0.78 + 0.14 * Math.sin(time * 2 + sd * 10) : 0.95) * (isPlants ? 0.88 : 1.0);
+      this.glowBoost[i] = pt.accentWeight > 0.45 ? (isPlants ? 0.28 : 0.38) : (isPlants ? 0.08 : 0.06);
     }
   }
 
@@ -979,13 +1106,20 @@ export class SwarmEngine implements SwarmEngineHandle {
         }
         this.phase[i] += dt * 7;
 
-        const dc = DARK_PALETTE[this.darkToneIdx[i]];
-        const tr = pt.accentWeight > 0.45 ? this.accentR : dc[0];
-        const tg = pt.accentWeight > 0.45 ? this.accentG : dc[1];
-        const tb = pt.accentWeight > 0.45 ? this.accentB : dc[2];
-        this.curR[i] += (tr - this.curR[i]) * easePos;
-        this.curG[i] += (tg - this.curG[i]) * easePos;
-        this.curB[i] += (tb - this.curB[i]) * easePos;
+        if (this.insectType === 'plants') {
+          const pc = this.resolvePlantColor(i, this.plantSpecies[i]);
+          this.curR[i] += (pc[0] - this.curR[i]) * easePos;
+          this.curG[i] += (pc[1] - this.curG[i]) * easePos;
+          this.curB[i] += (pc[2] - this.curB[i]) * easePos;
+        } else {
+          const dc = DARK_PALETTE[this.darkToneIdx[i]];
+          const tr = pt.accentWeight > 0.45 ? this.accentR : dc[0];
+          const tg = pt.accentWeight > 0.45 ? this.accentG : dc[1];
+          const tb = pt.accentWeight > 0.45 ? this.accentB : dc[2];
+          this.curR[i] += (tr - this.curR[i]) * easePos;
+          this.curG[i] += (tg - this.curG[i]) * easePos;
+          this.curB[i] += (tb - this.curB[i]) * easePos;
+        }
         this.scale[i] = this.baseScale[i] * pt.scale * responsiveSize;
         this.opacity[i] = activeId === 'showcase' ? 0.65 : 0.96;
         this.glowBoost[i] = this.approvePulse * 0.6;
@@ -1062,13 +1196,20 @@ export class SwarmEngine implements SwarmEngineHandle {
         this.angle[i] = lerpAngle(this.angle[i], Math.atan2(vy, vx), 1 - Math.exp(-22 * dt));
       }
 
-      // Alternating dark obsidian & warm honey-gold couriers
+      // Alternating dark obsidian & warm honey-gold couriers (or sage-emerald & sky dew in Plants mode)
       const useLight = ci % 2 === 0;
-      const dc = DARK_PALETTE[ci % 3];
-      this.curR[i] = useLight ? LIGHT_ACCENT[0] : dc[0];
-      this.curG[i] = useLight ? LIGHT_ACCENT[1] : dc[1];
-      this.curB[i] = useLight ? LIGHT_ACCENT[2] : dc[2];
-      this.glowBoost[i] = useLight ? 0.8 : 0.25;
+      if (this.insectType === 'plants') {
+        this.curR[i] = useLight ? BOTANICAL_DEW_COL[0] : BOTANICAL_GREEN_PALETTE[ci % 3][0];
+        this.curG[i] = useLight ? BOTANICAL_DEW_COL[1] : BOTANICAL_GREEN_PALETTE[ci % 3][1];
+        this.curB[i] = useLight ? BOTANICAL_DEW_COL[2] : BOTANICAL_GREEN_PALETTE[ci % 3][2];
+        this.glowBoost[i] = useLight ? 0.72 : 0.25;
+      } else {
+        const dc = DARK_PALETTE[ci % 3];
+        this.curR[i] = useLight ? LIGHT_ACCENT[0] : dc[0];
+        this.curG[i] = useLight ? LIGHT_ACCENT[1] : dc[1];
+        this.curB[i] = useLight ? LIGHT_ACCENT[2] : dc[2];
+        this.glowBoost[i] = useLight ? 0.8 : 0.25;
+      }
       this.opacity[i] = norm > 0.92 ? Math.max(0.18, (1 - norm) / 0.08) : 0.98;
       this.scale[i] = 17.5 * responsiveSize * (norm > 0.85 ? 0.85 : 1.0);
       this.phase[i] += dt * 22;
@@ -1079,6 +1220,9 @@ export class SwarmEngine implements SwarmEngineHandle {
     const matArr = this.mesh.instanceMatrix.array as Float32Array;
     const colArr = this.colorAttr.array as Float32Array;
     const metaArr = this.metaAttr.array as Float32Array;
+    const density = this.settings.density;
+    const densityKeep = Math.min(1, Math.max(0.28, density));
+    const scaleBoost = 0.88 + Math.min(1.4, density) * 0.14;
 
     for (let i = 0; i < TOTAL_COUNT; i++) {
       // Colony first, workflow couriers second, cursor marching column always crisp on top!
@@ -1091,8 +1235,11 @@ export class SwarmEngine implements SwarmEngineHandle {
         drawIdx = i - SCOUT_COUNT;
       }
 
+      const isColony = i >= SCOUT_COUNT && i < COLONY_END;
+      const keep = !isColony || this.seed[i] <= densityKeep;
+
       const ang = this.angle[i];
-      const sc = this.scale[i];
+      const sc = keep ? this.scale[i] * scaleBoost : 0;
       const c = Math.cos(ang) * sc;
       const s = Math.sin(ang) * sc;
       const o = drawIdx * 16;
@@ -1122,7 +1269,7 @@ export class SwarmEngine implements SwarmEngineHandle {
       const m4 = drawIdx * 4;
       metaArr[m4] = this.resolveSpecies(i);
       metaArr[m4 + 1] = Math.floor(this.phase[i]) & 3;
-      metaArr[m4 + 2] = this.opacity[i];
+      metaArr[m4 + 2] = keep ? this.opacity[i] : 0;
       metaArr[m4 + 3] = this.glowBoost[i];
     }
 

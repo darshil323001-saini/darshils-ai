@@ -56,7 +56,10 @@ export function HeroSection({ onNavigate }: HeroSectionProps) {
         {/* Quick Feature Strip so visitors immediately know what is inside */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold">
           <span className="rounded-full border border-white/10 bg-[#131D31]/90 px-3 py-1 text-[#F5C451]">
-            9 Built-In Wellness Features
+            10 Built-In Features
+          </span>
+          <span className="rounded-full border border-white/10 bg-[#131D31]/90 px-3 py-1 text-rose-300">
+            Fight with Enemy (Manhoos)
           </span>
           <span className="rounded-full border border-white/10 bg-[#131D31]/90 px-3 py-1 text-sky-300">
             100% Anonymous & Local-First
@@ -89,7 +92,7 @@ export function HeroSection({ onNavigate }: HeroSectionProps) {
             onClick={() => onNavigate('features')}
             className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-[#0E1626]/80 px-6 py-3.5 text-sm font-semibold text-white hover:border-[#F5C451]/70 hover:text-[#F5C451] transition-all cursor-pointer"
           >
-            See All 9 Features
+            See All 10 Features
           </button>
         </div>
 

@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 
-export const ATLAS_COLS = 4; // 4 animation frames per insect species
-export const ATLAS_ROWS = 4; // 0: ant, 1: beetle, 2: firefly, 3: bee
+export const ATLAS_COLS = 4; // 4 animation frames per species
+export const ATLAS_ROWS = 8; // 0: ant, 1: beetle, 2: firefly, 3: bee, 4: green leaf, 5: dry leaf, 6: twig, 7: dew drop
 const CELL_SIZE = 128;
 
 /**
- * Generates a high-DPI multi-channel RGBA sprite atlas for 4 distinct insect species
- * across 4 leg/wing animation frames each. All insects face +X (right) so atan2(vy, vx)
- * aligns head & antennae directly with velocity.
+ * Generates a high-DPI multi-channel RGBA sprite atlas for 4 insect species
+ * and 4 botanical elements across 4 sway/gait/wing animation frames each.
+ * All silhouettes face +X (right) so atan2(vy, vx) aligns directly with velocity.
  *
  * Channel packing:
- *   R = Primary body silhouette shading (tinted by instance vColor)
- *   G = Accent / bioluminescence / stripe mask (glowing cyan tail for fireflies, gold stripes for bees)
- *   B = Wing translucency / specular chitin highlight
+ *   R = Primary body / leaf / bark silhouette density (tinted by instance vColor)
+ *   G = Accent / bioluminescence / leaf veins / bud tips / droplet refraction mask
+ *   B = Wing translucency / specular chitin or dew droplet highlight
  *   A = Combined alpha
  */
 export function createInsectAtlasTexture(): THREE.CanvasTexture {
@@ -42,7 +42,11 @@ export function createInsectAtlasTexture(): THREE.CanvasTexture {
       if (species === 0) drawAnt(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
       else if (species === 1) drawBeetle(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
       else if (species === 2) drawFirefly(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
-      else drawBee(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
+      else if (species === 3) drawBee(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
+      else if (species === 4) drawGreenLeaf(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
+      else if (species === 5) drawDryLeaf(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
+      else if (species === 6) drawTwigBranch(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
+      else drawWaterDrop(bodyC.ctx, accentC.ctx, wingC.ctx, phase);
 
       const bodyData = bodyC.ctx.getImageData(0, 0, CELL_SIZE, CELL_SIZE).data;
       const accentData = accentC.ctx.getImageData(0, 0, CELL_SIZE, CELL_SIZE).data;
@@ -448,4 +452,291 @@ function drawBee(
   body.fillRect(cx - 16, cy - 20, 7.2, 40);
   body.fillRect(cx - 29, cy - 20, 7.0, 40);
   body.restore();
+}
+
+/** 4: Fresh tender green leaf with midrib, lateral veins, petiole & soft dew sheen */
+function drawGreenLeaf(
+  body: CanvasRenderingContext2D,
+  accent: CanvasRenderingContext2D,
+  spec: CanvasRenderingContext2D,
+  phase: number,
+) {
+  const cx = 64;
+  const cy = 64;
+  const sway = Math.sin(phase) * 4.5;
+
+  body.save();
+  body.translate(cx, cy);
+  body.rotate(Math.sin(phase) * 0.08);
+  body.fillStyle = '#ffffff';
+  body.strokeStyle = '#ffffff';
+
+  // Delicate stem (petiole)
+  body.lineWidth = 3.2;
+  body.lineCap = 'round';
+  body.beginPath();
+  body.moveTo(-46, 2 + sway * 0.2);
+  body.quadraticCurveTo(-36, 1, -28, 0);
+  body.stroke();
+
+  // Lanceolate/oval leaf blade pointing +X
+  body.beginPath();
+  body.moveTo(-30, 0);
+  body.bezierCurveTo(-18, -24, 16, -26, 46, sway);
+  body.bezierCurveTo(16, 26, -18, 24, -30, 0);
+  body.closePath();
+  body.fill();
+  body.restore();
+
+  // Delicate central midrib + lateral veins into G channel
+  accent.save();
+  accent.translate(cx, cy);
+  accent.rotate(Math.sin(phase) * 0.08);
+  accent.strokeStyle = 'rgba(255,255,255,0.85)';
+  accent.lineCap = 'round';
+  accent.lineWidth = 2.4;
+  accent.beginPath();
+  accent.moveTo(-29, 0);
+  accent.quadraticCurveTo(6, sway * 0.35, 41, sway);
+  accent.stroke();
+
+  accent.lineWidth = 1.6;
+  const veins = [-14, -2, 10, 22];
+  for (const vx of veins) {
+    const spread = 14 - Math.abs(vx - 2) * 0.25;
+    accent.beginPath();
+    accent.moveTo(vx, sway * 0.2);
+    accent.quadraticCurveTo(vx + 5, -spread * 0.6, vx + 10, -spread);
+    accent.moveTo(vx, sway * 0.2);
+    accent.quadraticCurveTo(vx + 5, spread * 0.6, vx + 10, spread);
+    accent.stroke();
+  }
+  accent.restore();
+
+  // Glossy soft specular highlight along upper blade half
+  spec.save();
+  spec.translate(cx, cy);
+  spec.rotate(Math.sin(phase) * 0.08);
+  spec.fillStyle = 'rgba(255,255,255,0.48)';
+  spec.beginPath();
+  spec.ellipse(2, -9, 20, 5.2, -0.06, 0, Math.PI * 2);
+  spec.fill();
+  // Tiny glistening dew bead on leaf edge
+  spec.fillStyle = 'rgba(255,255,255,0.92)';
+  spec.beginPath();
+  spec.arc(16, -6, 3.2, 0, Math.PI * 2);
+  spec.fill();
+  spec.restore();
+}
+
+/** 5: Dry autumn leaf with warm lobed silhouette, curled edge & crisp veins */
+function drawDryLeaf(
+  body: CanvasRenderingContext2D,
+  accent: CanvasRenderingContext2D,
+  spec: CanvasRenderingContext2D,
+  phase: number,
+) {
+  const cx = 64;
+  const cy = 64;
+  const curl = Math.sin(phase) * 0.14;
+
+  body.save();
+  body.translate(cx, cy);
+  body.rotate(curl);
+  body.fillStyle = '#ffffff';
+  body.strokeStyle = '#ffffff';
+
+  // Dry crooked stem
+  body.lineWidth = 2.8;
+  body.lineCap = 'round';
+  body.beginPath();
+  body.moveTo(-46, -4);
+  body.quadraticCurveTo(-36, 2, -26, 0);
+  body.stroke();
+
+  // Slightly notched/lobed autumn leaf silhouette
+  body.beginPath();
+  body.moveTo(-27, 0);
+  body.quadraticCurveTo(-18, -14, -10, -10);
+  body.quadraticCurveTo(-2, -25, 10, -16);
+  body.quadraticCurveTo(22, -20, 30, -8);
+  body.quadraticCurveTo(42, -3, 46, 2);
+  body.quadraticCurveTo(36, 12, 26, 9);
+  body.quadraticCurveTo(18, 24, 5, 15);
+  body.quadraticCurveTo(-6, 23, -14, 11);
+  body.quadraticCurveTo(-22, 13, -27, 0);
+  body.closePath();
+  body.fill();
+  body.restore();
+
+  // Crisp autumn vein structure into G channel
+  accent.save();
+  accent.translate(cx, cy);
+  accent.rotate(curl);
+  accent.strokeStyle = 'rgba(255,255,255,0.78)';
+  accent.lineCap = 'round';
+  accent.lineWidth = 2.2;
+  accent.beginPath();
+  accent.moveTo(-26, 0);
+  accent.quadraticCurveTo(6, -2, 41, 2);
+  accent.stroke();
+  accent.lineWidth = 1.5;
+  accent.beginPath();
+  accent.moveTo(-10, -1);
+  accent.lineTo(-1, -16);
+  accent.moveTo(8, -1);
+  accent.lineTo(19, -13);
+  accent.moveTo(-6, 1);
+  accent.lineTo(2, 15);
+  accent.moveTo(12, 1);
+  accent.lineTo(21, 12);
+  accent.stroke();
+  accent.restore();
+
+  // Dry rim glint on curled edge
+  spec.save();
+  spec.translate(cx, cy);
+  spec.rotate(curl);
+  spec.strokeStyle = 'rgba(255,255,255,0.42)';
+  spec.lineWidth = 2.4;
+  spec.beginPath();
+  spec.moveTo(-2, -20);
+  spec.quadraticCurveTo(20, -19, 34, -5);
+  spec.stroke();
+  spec.restore();
+}
+
+/** 6: Delicate forked woody twig / small branch with tiny green budding tips */
+function drawTwigBranch(
+  body: CanvasRenderingContext2D,
+  accent: CanvasRenderingContext2D,
+  spec: CanvasRenderingContext2D,
+  phase: number,
+) {
+  const cx = 64;
+  const cy = 64;
+  const flex = Math.sin(phase) * 0.06;
+
+  body.save();
+  body.translate(cx, cy);
+  body.rotate(flex);
+  body.strokeStyle = '#ffffff';
+  body.lineCap = 'round';
+  body.lineJoin = 'round';
+
+  // Main slender woody stem
+  body.lineWidth = 5.4;
+  body.beginPath();
+  body.moveTo(-46, 5);
+  body.quadraticCurveTo(-8, -3, 40, -2);
+  body.stroke();
+
+  // Upper fork branch
+  body.lineWidth = 3.4;
+  body.beginPath();
+  body.moveTo(-12, 1);
+  body.quadraticCurveTo(4, -14, 24, -22);
+  body.stroke();
+
+  // Lower fork branch
+  body.lineWidth = 3.2;
+  body.beginPath();
+  body.moveTo(4, -1);
+  body.quadraticCurveTo(16, 12, 30, 20);
+  body.stroke();
+
+  // Fine side twig
+  body.lineWidth = 2.4;
+  body.beginPath();
+  body.moveTo(-28, 3);
+  body.quadraticCurveTo(-18, -11, -8, -19);
+  body.stroke();
+  body.restore();
+
+  // Tiny tender green leaf buds sprouting at twig tips (G channel)
+  accent.save();
+  accent.translate(cx, cy);
+  accent.rotate(flex);
+  accent.fillStyle = 'rgba(255,255,255,0.95)';
+  const buds: [number, number, number][] = [
+    [43, -2, 0.1],
+    [27, -24, -0.5],
+    [33, 21, 0.65],
+    [-9, -22, -0.9],
+  ];
+  for (const [bx, by, ba] of buds) {
+    accent.save();
+    accent.translate(bx, by);
+    accent.rotate(ba);
+    accent.beginPath();
+    accent.ellipse(0, 0, 7.5, 3.8, 0, 0, Math.PI * 2);
+    accent.fill();
+    accent.restore();
+  }
+  accent.restore();
+
+  // Subtle bark edge specular highlight
+  spec.save();
+  spec.translate(cx, cy);
+  spec.rotate(flex);
+  spec.strokeStyle = 'rgba(255,255,255,0.38)';
+  spec.lineWidth = 1.6;
+  spec.beginPath();
+  spec.moveTo(-40, 2.5);
+  spec.quadraticCurveTo(-8, -5, 32, -4);
+  spec.stroke();
+  spec.restore();
+}
+
+/** 7: Translucent dew / rain water droplet with specular glint & refraction rim */
+function drawWaterDrop(
+  body: CanvasRenderingContext2D,
+  accent: CanvasRenderingContext2D,
+  spec: CanvasRenderingContext2D,
+  phase: number,
+) {
+  const cx = 64;
+  const cy = 64;
+  const squash = 1 + Math.sin(phase) * 0.05;
+
+  body.save();
+  body.translate(cx, cy);
+  body.scale(squash, 1 / squash);
+  body.fillStyle = 'rgba(255,255,255,0.78)';
+  // Teardrop oriented with rounded head pointing +X (travel direction) and tapered tail -X
+  body.beginPath();
+  body.moveTo(-36, 0);
+  body.bezierCurveTo(-18, -8, 2, -26, 22, -18);
+  body.bezierCurveTo(36, -12, 36, 12, 22, 18);
+  body.bezierCurveTo(2, 26, -18, 8, -36, 0);
+  body.closePath();
+  body.fill();
+  body.restore();
+
+  // Soft aqua internal caustic refraction crescent (G channel)
+  accent.save();
+  accent.translate(cx, cy);
+  accent.scale(squash, 1 / squash);
+  const grad = accent.createRadialGradient(14, 5, 2, 12, 2, 24);
+  grad.addColorStop(0.0, 'rgba(255,255,255,0.92)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,0.38)');
+  grad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  accent.fillStyle = grad;
+  accent.beginPath();
+  accent.arc(12, 0, 22, 0, Math.PI * 2);
+  accent.fill();
+  accent.restore();
+
+  // Ultra-crisp curved glass specular highlight (B channel)
+  spec.save();
+  spec.translate(cx, cy);
+  spec.scale(squash, 1 / squash);
+  spec.fillStyle = 'rgba(255,255,255,0.98)';
+  spec.beginPath();
+  spec.ellipse(15, -8.5, 10.5, 4.2, -0.35, 0, Math.PI * 2);
+  spec.fill();
+  spec.beginPath();
+  spec.arc(1, -5, 3.0, 0, Math.PI * 2);
+  spec.fill();
+  spec.restore();
 }
