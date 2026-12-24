@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Menu, X, Mic, Music2, VolumeX, ArrowUpRight } from 'lucide-react';
+import { GeminiSparkIcon } from './MoodPopupModal';
 import type { WellnessTab } from '../types';
 import type { AiStatusInfo } from '../utils/aiClient';
 
@@ -121,6 +122,7 @@ export function Navbar({
               className="hidden md:flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0E1626]/90 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:border-[#F5C451]/70 transition-colors cursor-pointer"
               aria-live="polite"
             >
+              <GeminiSparkIcon className="h-3.5 w-3.5 shrink-0" />
               <span className={`h-2 w-2 rounded-full ${dotClass}`} />
               <span>{statusText}</span>
             </button>

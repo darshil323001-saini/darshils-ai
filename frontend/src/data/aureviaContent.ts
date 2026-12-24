@@ -10,6 +10,27 @@ export const INSECT_OPTIONS: { id: InsectType; label: string }[] = [
   { id: 'mixed', label: 'Mixed' },
 ];
 
+export interface MoodOption {
+  emoji: string;
+  label: string;
+  meaning: string;
+  color: string;
+  accentHex: string;
+}
+
+export const MOOD_OPTIONS: MoodOption[] = [
+  { emoji: '😊', label: 'Happy', meaning: 'Khush / Accha feel', color: '#F5C451', accentHex: '#F5C451' },
+  { emoji: '😌', label: 'Calm', meaning: 'Shant & relaxed', color: '#34D399', accentHex: '#34D399' },
+  { emoji: '😐', label: 'Neutral', meaning: 'Theek-thaak / Normal', color: '#94A3B8', accentHex: '#94A3B8' },
+  { emoji: '😔', label: 'Sad', meaning: 'Udaas / Mann bhaari', color: '#60A5FA', accentHex: '#60A5FA' },
+  { emoji: '🤯', label: 'Overthinking', meaning: 'Dimaag ruk nahi raha', color: '#A78BFA', accentHex: '#A78BFA' },
+  { emoji: '😰', label: 'Stressed', meaning: 'Pressure & tension', color: '#FB923C', accentHex: '#FB923C' },
+  { emoji: '😡', label: 'Angry', meaning: 'Gussa / Frustration', color: '#F87171', accentHex: '#F87171' },
+  { emoji: '😟', label: 'Anxious', meaning: 'Ghabrahat / Bechaini', color: '#FBBF24', accentHex: '#FBBF24' },
+  { emoji: '😴', label: 'Tired', meaning: 'Thaka hua / Low energy', color: '#818CF8', accentHex: '#818CF8' },
+  { emoji: '🫂', label: 'Lonely', meaning: 'Akela feel ho raha hai', color: '#F472B6', accentHex: '#F472B6' },
+];
+
 export const ROTATING_SUBTITLES = [
   'Overthinking Relief',
   'Judgment-Free Listening',
@@ -44,9 +65,22 @@ export const SUGGESTED_PROMPTS = [
 
 export const SANCTUARIES: SanctuaryItem[] = [
   {
+    id: 'mood',
+    label: 'Mood',
+    zone: 'Zone 01 • Start & End Here',
+    title: 'Mood Check-In',
+    description:
+      'Start by checking how you feel right now—and check again after chatting. Log 5 daily moods privately on your device, shift the swarm atmosphere, or request a calm AI reflection.',
+    ctaLabel: 'Check My Mood Now',
+    targetSection: 'showcase',
+    targetTab: 'mood',
+    accentHex: '#A78BFA',
+    icon: 'smile',
+  },
+  {
     id: 'chat',
     label: 'Chat',
-    zone: 'Zone 01 • Live AI Reflection',
+    zone: 'Zone 02 • Live AI Reflection',
     title: 'Chat Sanctuary',
     description:
       'Judgment-free AI conversation in English, Hinglish, or Hindi with local history, save toggle, copy, listen (TTS), stop/retry, and built-in crisis guardrails.',
@@ -58,7 +92,7 @@ export const SANCTUARIES: SanctuaryItem[] = [
   {
     id: 'clarity',
     label: 'Clarity',
-    zone: 'Zone 02 • 4-Step CBT Flow',
+    zone: 'Zone 03 • 4-Step CBT Flow',
     title: 'Clarity Cave',
     description:
       '4 gentle structured questions (Situation → Thoughts → Perspective → Next Step) to break overthinking loops and send straight into AI reflection.',
@@ -71,7 +105,7 @@ export const SANCTUARIES: SanctuaryItem[] = [
   {
     id: 'breathe',
     label: 'Breathe',
-    zone: 'Zone 03 • Offline Pacing',
+    zone: 'Zone 04 • Offline Pacing',
     title: 'Breathe Garden',
     description:
       'Guided animated breathing (Gentle 4-6, 4-4-6 Calm, 4-4-4-4 Box) plus 3-2-1 sensory room grounding. Never force breath-holding.',
@@ -84,7 +118,7 @@ export const SANCTUARIES: SanctuaryItem[] = [
   {
     id: 'frequency',
     label: 'Frequency',
-    zone: 'Zone 04 • Offline Web Audio',
+    zone: 'Zone 05 • Offline Web Audio',
     title: 'Frequency Lake',
     description:
       '12 interactive 3D flip cards of Tesla binaural beats paired with live waveform visualizer, timer (5–20m), and Soft Rain / Ocean / Brown Noise.',
@@ -93,19 +127,6 @@ export const SANCTUARIES: SanctuaryItem[] = [
     targetTab: 'frequency',
     accentHex: '#60A5FA',
     icon: 'waves',
-  },
-  {
-    id: 'mood',
-    label: 'Mood',
-    zone: 'Zone 05 • Private Tracker',
-    title: 'Mood Check-In',
-    description:
-      'Log 5 daily moods privately on your device, view summary charts, shift the swarm atmosphere visually, or request a calm 2-sentence AI reflection.',
-    ctaLabel: 'Open Mood Check-In',
-    targetSection: 'showcase',
-    targetTab: 'mood',
-    accentHex: '#A78BFA',
-    icon: 'smile',
   },
   {
     id: 'habits',
@@ -163,15 +184,25 @@ export interface FeatureHighlight {
 export const ALL_FEATURES: FeatureHighlight[] = [
   {
     num: '01',
+    title: 'Mood Check-In & Trends',
+    badge: 'START HERE',
+    badgeColor: '#A78BFA',
+    summary: 'Check your mood when you enter—and again after chatting.',
+    detail: 'Private local tracking, visual swarm shift & AI reflection.',
+    targetSection: 'showcase',
+    targetTab: 'mood',
+  },
+  {
+    num: '02',
     title: 'AI Chat Sanctuary',
     badge: 'LIVE AI',
     badgeColor: '#F5C451',
     summary: 'Judgment-free reflection in English, Hinglish & Hindi.',
-    detail: 'Local history, TTS listen, copy, stop & retry built in.',
+    detail: 'Full-page chat, natural Indian voice, copy, stop & retry.',
     targetSection: 'workflow',
   },
   {
-    num: '02',
+    num: '03',
     title: '4-Step Clarity Cave',
     badge: 'CBT FLOW',
     badgeColor: '#38BDF8',
@@ -181,7 +212,7 @@ export const ALL_FEATURES: FeatureHighlight[] = [
     openClarity: true,
   },
   {
-    num: '03',
+    num: '04',
     title: 'Frequency Lake (12 Beats)',
     badge: 'OFFLINE',
     badgeColor: '#60A5FA',
@@ -191,7 +222,7 @@ export const ALL_FEATURES: FeatureHighlight[] = [
     targetTab: 'frequency',
   },
   {
-    num: '04',
+    num: '05',
     title: 'Breathe & 3-2-1 Ground',
     badge: 'OFFLINE',
     badgeColor: '#34D399',
@@ -199,16 +230,6 @@ export const ALL_FEATURES: FeatureHighlight[] = [
     detail: 'Includes sensory 3-2-1 room grounding exercise.',
     targetSection: 'showcase',
     targetTab: 'breathe',
-  },
-  {
-    num: '05',
-    title: 'Mood Check-In & Trends',
-    badge: 'PRIVATE',
-    badgeColor: '#A78BFA',
-    summary: 'Track daily moods with visual swarm accent shifts.',
-    detail: 'Local bar summary + optional 2-sentence AI tip.',
-    targetSection: 'showcase',
-    targetTab: 'mood',
   },
   {
     num: '06',
@@ -295,14 +316,6 @@ export const BREATH_PATTERNS = {
     ],
   },
 } as const;
-
-export const MOOD_OPTIONS = [
-  { emoji: '😌', label: 'Calm', accentHex: '#2563EB' },
-  { emoji: '😊', label: 'Good', accentHex: '#0284C7' },
-  { emoji: '🌀', label: 'Overthinking', accentHex: '#4F46E5' },
-  { emoji: '😣', label: 'Stressed', accentHex: '#0E7490' },
-  { emoji: '😔', label: 'Low', accentHex: '#3730A3' },
-] as const;
 
 export const QUICK_HABITS = [
   '10 min walk',

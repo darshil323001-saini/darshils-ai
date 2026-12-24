@@ -123,6 +123,52 @@ html.lenis body {
   animation: arc-breathe 2.4s ease-in-out infinite;
 }
 
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 28s linear infinite;
+}
+
+@keyframes moodSphereSpin {
+  0% {
+    transform: perspective(260px) rotateY(0deg) rotateX(8deg);
+  }
+  50% {
+    transform: perspective(260px) rotateY(180deg) rotateX(-8deg);
+  }
+  100% {
+    transform: perspective(260px) rotateY(360deg) rotateX(8deg);
+  }
+}
+
+.animate-mood-sphere-spin {
+  animation: moodSphereSpin 2.6s linear infinite;
+  transform-style: preserve-3d;
+}
+
+@keyframes nudgeBouncePop {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  30% {
+    transform: scale(1.14) translateY(-6px);
+  }
+  65% {
+    transform: scale(1.06) translateY(-2px);
+  }
+  100% {
+    transform: scale(1.08) translateY(-3px);
+  }
+}
+
+.animate-nudge-pop {
+  animation: nudgeBouncePop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .freq-breathing {
   animation: breathePulseRing 7s ease-in-out infinite;
 }

@@ -14,6 +14,8 @@ import {
   Brain,
   CheckCircle2,
   KeyRound,
+  Maximize2,
+  Loader2,
 } from 'lucide-react';
 import {
   CLARITY_STEPS,
@@ -22,13 +24,16 @@ import {
   isCrisisMessage,
 } from '../data/aureviaContent';
 import { askAureviaAI, type AiSettings } from '../utils/aiClient';
+import { speakNaturalIndian, stopNaturalSpeech } from '../utils/hindiVoice';
 import type { ChatLanguage, ChatMessage, Conversation } from '../types';
 
 interface WorkflowDemoProps {
   panelMode: 'chat' | 'clarity';
   aiSettings: AiSettings;
   onChangePanelMode: (mode: 'chat' | 'clarity') => void;
+  onOpenFullChat: (mode?: 'chat' | 'clarity', initialPrompt?: string) => void;
   onDispatchStream: (activeSources?: [boolean, boolean, boolean], lineCount?: number) => void;
+  onSetStreaming: (active: boolean) => void;
   onCompletePulse: () => void;
   onOpenVoice: () => void;
   onOpenApiSettings: () => void;
@@ -72,7 +77,9 @@ export function WorkflowDemo({
   panelMode,
   aiSettings,
   onChangePanelMode,
+  onOpenFullChat,
   onDispatchStream,
+  onSetStreaming,
   onCompletePulse,
   onOpenVoice,
   onOpenApiSettings,
@@ -91,6 +98,7 @@ export function WorkflowDemo({
   const [loading, setLoading] = useState(false);
   const [statusLabel, setStatusLabel] = useState('Here to listen and reflect with you');
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const [voiceLoadingIdx, setVoiceLoadingIdx] = useState<number | null>(null);
   const [clarityStep, setClarityStep] = useState(0);
   const [clarityVals, setClarityVals] = useState(['', '', '', '']);
   const abortRef = useRef<AbortController | null>(null);
@@ -102,12 +110,26 @@ export function WorkflowDemo({
     scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [activeConv?.messages.length, loading]);
 
+  // Keep WebGL insects continuously streaming from the spider core into chat while searching!
+  useEffect(() => {
+    onSetStreaming(loading);
+    return () => {
+      onSetStreaming(false);
+    };
+  }, [loading, onSetStreaming]);
+
   const sendMessage = async (customText?: string, isRetry = false) => {
     const msg = (customText ?? input).trim();
     if (!msg || loading || !activeConv) return;
 
+    // Immediately expand into the dedicated Full-Page Chat the moment chatting starts!
+    if (!isRetry) {
+      setInput('');
+      onOpenFullChat('chat', msg);
+      return;
+    }
+
     onChangePanelMode('chat');
-    if (!customText) setInput('');
     onDispatchStream([true, true, true], 4);
 
     let nextConvs = conversations.map((c) => ({ ...c, messages: [...c.messages] }));
@@ -180,23 +202,32 @@ export function WorkflowDemo({
   };
 
   const handleSpeak = (text: string, idx: number) => {
-    if (!('speechSynthesis' in window)) {
-      onToast('Voice playback not supported in this browser');
-      return;
-    }
-    if (window.speechSynthesis.speaking && speakingIdx === idx) {
-      window.speechSynthesis.cancel();
+    if (speakingIdx === idx || voiceLoadingIdx === idx) {
+      stopNaturalSpeech();
       setSpeakingIdx(null);
+      setVoiceLoadingIdx(null);
       return;
     }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
-    utter.rate = 0.96;
-    utter.onend = () => setSpeakingIdx(null);
-    utter.onerror = () => setSpeakingIdx(null);
-    setSpeakingIdx(idx);
-    window.speechSynthesis.speak(utter);
+    setSpeakingIdx(null);
+    setVoiceLoadingIdx(idx);
+    void speakNaturalIndian(text, {
+      settings: aiSettings,
+      onLoading: () => setVoiceLoadingIdx(idx),
+      onStart: (source) => {
+        setVoiceLoadingIdx(null);
+        setSpeakingIdx(idx);
+        if (source === 'browser') onToast('Using browser Indian voice fallback');
+      },
+      onEnd: () => {
+        setVoiceLoadingIdx(null);
+        setSpeakingIdx(null);
+      },
+      onError: (msg) => {
+        setVoiceLoadingIdx(null);
+        setSpeakingIdx(null);
+        onToast(msg);
+      },
+    });
   };
 
   const handleRetry = () => {
@@ -242,13 +273,13 @@ export function WorkflowDemo({
           </p>
         </div>
 
-        {/* 3 Starter Suggestion Cards */}
+        {/* 3 Starter Suggestion Cards — open full-page chat directly */}
         <div className="relative z-10 mt-9 grid grid-cols-1 md:grid-cols-3 gap-4">
           {SUGGESTED_PROMPTS.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => sendMessage(item.text)}
+              onClick={() => onOpenFullChat('chat', item.text)}
               className="group flex flex-col items-start rounded-2xl border border-white/10 bg-[#0E1626]/92 p-5 text-left transition-all hover:border-[#F5C451]/65 hover:bg-[#131D31] hover:-translate-y-0.5 cursor-pointer"
             >
               <span className="rounded-full bg-[#F5C451]/15 border border-[#F5C451]/35 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-[#F5C451]">
@@ -346,6 +377,16 @@ export function WorkflowDemo({
 
               {panelMode === 'chat' && (
                 <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenFullChat(panelMode)}
+                    title="Open Full-Page Chat"
+                    aria-label="Open Full-Page Chat"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#F5C451] px-2.5 text-[11px] font-bold text-[#070C17] hover:bg-[#FDE047] cursor-pointer"
+                  >
+                    <Maximize2 className="h-3 w-3" />
+                    <span className="hidden sm:inline">Full Page</span>
+                  </button>
                   <button
                     type="button"
                     onClick={onOpenApiSettings}
@@ -452,10 +493,28 @@ export function WorkflowDemo({
                                 <button
                                   type="button"
                                   onClick={() => handleSpeak(m.text, idx)}
-                                  className="inline-flex items-center gap-1 hover:text-[#F5C451] cursor-pointer"
+                                  className={`inline-flex items-center gap-1 cursor-pointer ${
+                                    speakingIdx === idx || voiceLoadingIdx === idx
+                                      ? 'text-[#F5C451]'
+                                      : 'hover:text-[#F5C451]'
+                                  }`}
                                 >
-                                  <Volume2 className="h-3 w-3" />
-                                  {speakingIdx === idx ? 'Stop' : 'Listen'}
+                                  {voiceLoadingIdx === idx ? (
+                                    <>
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                      Voice…
+                                    </>
+                                  ) : speakingIdx === idx ? (
+                                    <>
+                                      <Square className="h-2.5 w-2.5 fill-current" />
+                                      Stop
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Volume2 className="h-3 w-3" />
+                                      Listen
+                                    </>
+                                  )}
                                 </button>
                               )}
                               <button
@@ -524,7 +583,7 @@ export function WorkflowDemo({
                           sendMessage();
                         }
                       }}
-                      placeholder="Message AUREVIA… share what's on your mind"
+                      placeholder="Start typing to open Full-Page Chat…"
                       className="flex-1 resize-none bg-transparent py-1 text-xs sm:text-sm text-white placeholder:text-slate-500 outline-none max-h-28"
                     />
                     <button

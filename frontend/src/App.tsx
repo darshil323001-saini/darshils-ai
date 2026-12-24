@@ -6,6 +6,7 @@ import { SwarmCanvas } from './components/SwarmCanvas';
 import { Preloader } from './components/Preloader';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
+import { InsectNoteBanner } from './components/InsectNoteBanner';
 import { FeatureShowcase } from './components/FeatureShowcase';
 import { WorkflowDemo } from './components/WorkflowDemo';
 import { ProductShowcase } from './components/ProductShowcase';
@@ -14,7 +15,10 @@ import { InsectSwitcher } from './components/InsectSwitcher';
 import { HoneycombCursor } from './components/HoneycombCursor';
 import { VoiceModal } from './components/VoiceModal';
 import { ApiSettingsModal } from './components/ApiSettingsModal';
-import { SANCTUARIES, type FeatureHighlight } from './data/aureviaContent';
+import { FullPageChat } from './components/FullPageChat';
+import { MoodPopupModal, type MoodPopupContext } from './components/MoodPopupModal';
+import { FloatingMoodBadge } from './components/FloatingMoodBadge';
+import { SANCTUARIES, type FeatureHighlight, type MoodOption } from './data/aureviaContent';
 import {
   checkAiHealth,
   loadAiSettings,
@@ -23,6 +27,7 @@ import {
   type AiStatusInfo,
 } from './utils/aiClient';
 import { AmbientMusicEngine } from './utils/audioEngine';
+import { isNaturalSpeechActive } from './utils/hindiVoice';
 import type {
   Conversation,
   HabitItem,
@@ -59,8 +64,10 @@ export function App() {
   const freqPlayingRef = useRef(false);
   const voiceOpenRef = useRef(false);
 
-  const [preloaderVisible, setPreloaderVisible] = useState(true);
-  const [entered, setEntered] = useState(false);
+  const [chatPageOpen, setChatPageOpen] = useState(() => window.location.hash === '#/chat');
+  const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null);
+  const [preloaderVisible, setPreloaderVisible] = useState(() => window.location.hash !== '#/chat');
+  const [entered, setEntered] = useState(() => window.location.hash === '#/chat');
   const [insectType, setInsectType] = useState<InsectType>('ants');
   const [activeSanctuary, setActiveSanctuary] = useState<SanctuaryItem>(SANCTUARIES[0]);
   const [panelMode, setPanelMode] = useState<'chat' | 'clarity'>('chat');
@@ -71,14 +78,32 @@ export function App() {
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef<number | null>(null);
 
+  // Non-blocking side badge nudge + on-demand 10-Emoji Mood Modal (never traps or interrupts the user!)
+  const [moodPopup, setMoodPopup] = useState<{
+    open: boolean;
+    context: MoodPopupContext;
+    modeName: string;
+  }>({ open: false, context: 'manual', modeName: 'AUREVIA' });
+  const [moodNudge, setMoodNudge] = useState<string | null>(null);
+  const [moodSphereSpinning, setMoodSphereSpinning] = useState(false);
+  const nudgeTimerRef = useRef<number | null>(null);
+  const lastBeforeMoodRef = useRef<MoodEntry | null>(null);
+  const welcomedRef = useRef(false);
+
+  const triggerMoodNudge = useCallback((message: string, durationMs = 6500) => {
+    setMoodNudge(message);
+    if (nudgeTimerRef.current !== null) window.clearTimeout(nudgeTimerRef.current);
+    nudgeTimerRef.current = window.setTimeout(() => setMoodNudge(null), durationMs);
+  }, []);
+
   // Live AI provider status (Gemini Flash / Local Backend / Hosted Render)
   const [aiStatus, setAiStatus] = useState<AiStatusInfo>({ state: 'waking', label: 'Checking…' });
 
-  // Ambient music
-  const [bgmEnabled, setBgmEnabled] = useState(() => localStorage.getItem('aurevia-bgm-enabled') === 'true');
+  // Ambient music (enabled by default, starts cleanly on first user gesture!)
+  const [bgmEnabled, setBgmEnabled] = useState(() => localStorage.getItem('aurevia-bgm-enabled') !== 'false');
   const [bgmVolume, setBgmVolume] = useState(() => {
     const n = Number(localStorage.getItem('aurevia-bgm-volume'));
-    return Number.isFinite(n) && n > 0 && n <= 100 ? n : 45;
+    return Number.isFinite(n) && n > 0 && n <= 100 ? n : 62;
   });
 
   // Real localStorage data (same keys as original AUREVIA!)
@@ -132,15 +157,10 @@ export function App() {
     [showToast],
   );
 
-  // Ambient music lifecycle
+  // Ambient music lifecycle (auto-ducks during Gemini Neural Hindi speech, Frequency Lake, or Voice Mode)
   useEffect(() => {
-    const engine = new AmbientMusicEngine(
-      () =>
-        Boolean(
-          (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis.speaking) ||
-            freqPlayingRef.current ||
-            voiceOpenRef.current,
-        ),
+    const engine = new AmbientMusicEngine(() =>
+      Boolean(isNaturalSpeechActive() || freqPlayingRef.current || voiceOpenRef.current),
     );
     bgmRef.current = engine;
     return () => {
@@ -148,6 +168,16 @@ export function App() {
       bgmRef.current = null;
     };
   }, []);
+
+  // Unlock & start ambient music gracefully on first user click if bypassed preloader (e.g. direct #/chat load)
+  useEffect(() => {
+    if (!bgmEnabled || !entered) return;
+    const unlock = () => {
+      bgmRef.current?.start(bgmVolume);
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, [bgmEnabled, entered, bgmVolume]);
 
   const handleToggleBgm = useCallback(() => {
     setBgmEnabled((prev) => {
@@ -271,11 +301,75 @@ export function App() {
     };
   }, [entered]);
 
+  const handleUpdateMoods = useCallback((next: MoodEntry[]) => {
+    setMoods(next);
+    localStorage.setItem('aurevia-moods', JSON.stringify(next));
+  }, []);
+
+  const openMoodPopup = useCallback(
+    (context: MoodPopupContext, modeName: string) => {
+      setMoodNudge(null);
+      setMoodSphereSpinning(true); // Continuously spins the 3D mood sphere once clicked!
+      setMoodPopup({ open: true, context, modeName });
+    },
+    [],
+  );
+
+  const handleSelectPopupMood = useCallback(
+    (option: MoodOption) => {
+      const trigger =
+        moodPopup.context === 'after-mode'
+          ? `After ${moodPopup.modeName}`
+          : moodPopup.context === 'before-mode'
+            ? `Before ${moodPopup.modeName}`
+            : 'Instant Check-In';
+
+      const entry: MoodEntry = {
+        emoji: option.emoji,
+        label: option.label,
+        trigger,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      lastBeforeMoodRef.current = entry;
+      handleUpdateMoods([entry, ...moods].slice(0, 50));
+      engineRef.current?.setAccentColor(option.color);
+      showToast(`Mood saved: ${option.emoji} ${option.label} — ${option.meaning}`);
+      setMoodPopup((prev) => ({ ...prev, open: false }));
+    },
+    [moodPopup.context, moodPopup.modeName, moods, handleUpdateMoods, showToast],
+  );
+
+  const handleSkipMoodPopup = useCallback(() => {
+    setMoodPopup((prev) => ({ ...prev, open: false }));
+  }, []);
+
+  const launchVoiceWithMoodCheck = useCallback(() => {
+    lastBeforeMoodRef.current = moods[0] || null;
+    setVoiceOpen(true);
+    triggerMoodNudge('Voice Mode khula hai — abhi mood kaisa hai?');
+  }, [moods, triggerMoodNudge]);
+
+  const closeVoiceWithMoodCheck = useCallback(() => {
+    setVoiceOpen(false);
+    triggerMoodNudge('Voice Mode ke baad — ab mood kaisa hua? Tap karein ✨', 8000);
+  }, [triggerMoodNudge]);
+
   const handleEnter = useCallback(() => {
     engineRef.current?.triggerPreloaderEnter();
+    if (bgmEnabled) {
+      void bgmRef.current?.start(bgmVolume);
+    }
     setEntered(true);
     window.setTimeout(() => setPreloaderVisible(false), 760);
-  }, []);
+    if (!welcomedRef.current) {
+      welcomedRef.current = true;
+      // Gently pop & enlarge the side mood badge instead of blocking with a popup page!
+      window.setTimeout(() => {
+        triggerMoodNudge('Abhi tumhara mood kaisa hai? Yahan tap karo ✨', 8500);
+      }, 950);
+    }
+  }, [bgmEnabled, bgmVolume, triggerMoodNudge]);
 
   const handleInsectChange = useCallback((type: InsectType) => {
     setInsectType(type);
@@ -287,53 +381,120 @@ export function App() {
     engineRef.current?.setAccentColor(item.accentHex);
   }, []);
 
-  const handleNavigate = useCallback((sectionId: string, tab?: WellnessTab) => {
-    if (tab) setWellnessTab(tab);
-    const el = document.getElementById(sectionId);
-    if (!el) return;
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, { duration: 1.2 });
-    } else {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+  // Keep URL hash (#/chat) & Lenis scroll synced with dedicated Full-Page Chat (handles browser Back button too!)
+  useEffect(() => {
+    const syncHash = () => setChatPageOpen(window.location.hash === '#/chat');
+    window.addEventListener('hashchange', syncHash);
+    window.addEventListener('popstate', syncHash);
+    return () => {
+      window.removeEventListener('hashchange', syncHash);
+      window.removeEventListener('popstate', syncHash);
+    };
   }, []);
+
+  useEffect(() => {
+    if (chatPageOpen) {
+      document.body.classList.add('preloader-locked');
+      lenisRef.current?.stop();
+    } else if (entered) {
+      document.body.classList.remove('preloader-locked');
+      lenisRef.current?.start();
+    }
+  }, [chatPageOpen, entered]);
+
+  const handleOpenFullChat = useCallback(
+    (mode: 'chat' | 'clarity' = 'chat', initialPrompt?: string) => {
+      const modeLabel = mode === 'clarity' ? 'Clarity Flow' : 'Chat';
+      lastBeforeMoodRef.current = moods[0] || null;
+      setPanelMode(mode);
+      if (initialPrompt) setChatInitialPrompt(initialPrompt);
+      setChatPageOpen(true);
+      if (window.location.hash !== '#/chat') {
+        window.history.pushState(null, '', '#/chat');
+      }
+      triggerMoodNudge(`${modeLabel} khula hai — start mood note karna hai?`, 5500);
+    },
+    [moods, triggerMoodNudge],
+  );
+
+  const handleCloseFullChat = useCallback(
+    (skipAfterNudge = false) => {
+      const exitedMode = panelMode === 'clarity' ? 'Clarity Flow' : 'Chat';
+      setChatPageOpen(false);
+      if (window.location.hash === '#/chat') {
+        window.history.pushState(null, '', window.location.pathname + window.location.search);
+      }
+      if (!skipAfterNudge) {
+        triggerMoodNudge(`${exitedMode} ke baad ab mood kaisa hua? Tap karein ✨`, 8500);
+      }
+    },
+    [panelMode, triggerMoodNudge],
+  );
+
+  const handleNavigate = useCallback(
+    (sectionId: string, tab?: WellnessTab) => {
+      if (sectionId === 'workflow') {
+        handleOpenFullChat('chat');
+        return;
+      }
+      if (tab) setWellnessTab(tab);
+      const el = document.getElementById(sectionId);
+      if (!el) return;
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(el, { duration: 1.2 });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    },
+    [handleOpenFullChat],
+  );
 
   const handleOpenSanctuary = useCallback(
     (item: SanctuaryItem) => {
       if (item.openVoice) {
-        setVoiceOpen(true);
+        launchVoiceWithMoodCheck();
         return;
       }
       if (item.openClarity) {
-        setPanelMode('clarity');
-        handleNavigate('workflow');
+        handleOpenFullChat('clarity');
         return;
       }
       if (item.targetSection === 'workflow') {
-        setPanelMode('chat');
+        handleOpenFullChat('chat');
+        return;
+      }
+      if (item.targetTab && item.targetTab !== 'mood') {
+        handleNavigate(item.targetSection, item.targetTab);
+        triggerMoodNudge(`${item.title} use karne ke baad mood kaisa laga?`, 6500);
+        return;
       }
       handleNavigate(item.targetSection, item.targetTab);
     },
-    [handleNavigate],
+    [handleNavigate, handleOpenFullChat, launchVoiceWithMoodCheck, triggerMoodNudge],
   );
 
   const handleOpenFeature = useCallback(
     (feat: FeatureHighlight) => {
       if (feat.openVoice) {
-        setVoiceOpen(true);
+        launchVoiceWithMoodCheck();
         return;
       }
       if (feat.openClarity) {
-        setPanelMode('clarity');
-        handleNavigate('workflow');
+        handleOpenFullChat('clarity');
         return;
       }
       if (feat.targetSection === 'workflow') {
-        setPanelMode('chat');
+        handleOpenFullChat('chat');
+        return;
+      }
+      if (feat.targetTab && feat.targetTab !== 'mood') {
+        handleNavigate(feat.targetSection, feat.targetTab);
+        triggerMoodNudge(`${feat.title} ke baad ab mood kaisa hai?`, 6500);
+        return;
       }
       handleNavigate(feat.targetSection, feat.targetTab);
     },
-    [handleNavigate],
+    [handleNavigate, handleOpenFullChat, launchVoiceWithMoodCheck, triggerMoodNudge],
   );
 
   // localStorage persistence handlers
@@ -371,11 +532,6 @@ export function App() {
     handleUpdateConversations(next);
     setActiveConvId(next[0].id);
   }, [activeConvId, conversations, handleUpdateConversations]);
-
-  const handleUpdateMoods = useCallback((next: MoodEntry[]) => {
-    setMoods(next);
-    localStorage.setItem('aurevia-moods', JSON.stringify(next));
-  }, []);
 
   const handleUpdateHabits = useCallback((next: HabitItem[]) => {
     setHabits(next);
@@ -427,7 +583,7 @@ export function App() {
         bgmVolume={bgmVolume}
         onToggleBgm={handleToggleBgm}
         onBgmVolumeChange={handleBgmVolumeChange}
-        onOpenVoice={() => setVoiceOpen(true)}
+        onOpenVoice={launchVoiceWithMoodCheck}
         onOpenApiSettings={() => setApiSettingsOpen(true)}
         onNavigate={handleNavigate}
       />
@@ -439,22 +595,26 @@ export function App() {
         }`}
       >
         <HeroSection onNavigate={handleNavigate} />
+        <InsectNoteBanner onOpenChat={() => handleOpenFullChat('chat')} />
         <FeatureShowcase
           activeSanctuary={activeSanctuary}
           onSelectSanctuary={handleSelectSanctuary}
           onOpenSanctuary={handleOpenSanctuary}
           onOpenFeature={handleOpenFeature}
+          onFeatureAccent={(hex) => engineRef.current?.setAccentColor(hex)}
           onNavigate={handleNavigate}
         />
         <WorkflowDemo
           panelMode={panelMode}
           aiSettings={aiSettings}
           onChangePanelMode={setPanelMode}
+          onOpenFullChat={handleOpenFullChat}
           onDispatchStream={(src, lines) =>
             engineRef.current?.triggerWorkflowRun(src || [true, true, true], lines || 4)
           }
+          onSetStreaming={(active) => engineRef.current?.setWorkflowLooping(active)}
           onCompletePulse={() => engineRef.current?.triggerWorkflowApprove()}
-          onOpenVoice={() => setVoiceOpen(true)}
+          onOpenVoice={launchVoiceWithMoodCheck}
           onOpenApiSettings={() => setApiSettingsOpen(true)}
           onToast={showToast}
           conversations={conversations}
@@ -485,8 +645,70 @@ export function App() {
         />
       </main>
 
+      {/* Dedicated Full-Page Chat Sanctuary & Clarity Flow */}
+      <FullPageChat
+        open={chatPageOpen}
+        panelMode={panelMode}
+        aiSettings={aiSettings}
+        aiStatus={aiStatus}
+        initialPrompt={chatInitialPrompt}
+        onConsumeInitialPrompt={() => setChatInitialPrompt(null)}
+        onChangePanelMode={setPanelMode}
+        onClose={() => handleCloseFullChat(false)}
+        onOpenVoice={launchVoiceWithMoodCheck}
+        onOpenApiSettings={() => setApiSettingsOpen(true)}
+        onOpenMoodCheckIn={() => {
+          handleCloseFullChat(true);
+          handleNavigate('showcase', 'mood');
+        }}
+        onQuickLogMood={(emoji, label) => {
+          const entry: MoodEntry = {
+            emoji,
+            label,
+            trigger: 'Post-chat check-in',
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          };
+          handleUpdateMoods([entry, ...moods].slice(0, 40));
+          showToast(`Mood saved: ${emoji} ${label}`);
+        }}
+        onToast={showToast}
+        conversations={conversations}
+        activeConvId={activeConvId}
+        saveChats={saveChats}
+        onToggleSaveChats={handleToggleSaveChats}
+        onNewConv={handleNewConv}
+        onSelectConv={setActiveConvId}
+        onDeleteConv={handleDeleteConv}
+        onUpdateConversations={handleUpdateConversations}
+      />
+
       {/* Unfiltered Voice Mode Modal */}
-      <VoiceModal open={voiceOpen} aiSettings={aiSettings} onClose={() => setVoiceOpen(false)} />
+      <VoiceModal
+        open={voiceOpen}
+        aiSettings={aiSettings}
+        onOpenMoodCheckIn={() => handleNavigate('showcase', 'mood')}
+        onClose={closeVoiceWithMoodCheck}
+      />
+
+      {/* Universal 10-Emoji Mood Check-In Sequence Popup */}
+      <MoodPopupModal
+        open={moodPopup.open}
+        context={moodPopup.context}
+        modeName={moodPopup.modeName}
+        beforeMood={lastBeforeMoodRef.current}
+        onSelect={handleSelectPopupMood}
+        onSkip={handleSkipMoodPopup}
+      />
+
+      {/* Always-Visible Bottom-Left Gemini Logo + Elevated 3D Spinning Mood Sphere (z-85: stays visible OVER Mood Modal!) */}
+      <FloatingMoodBadge
+        visible={entered}
+        currentMood={moods[0] || null}
+        nudgeMessage={moodNudge}
+        isSpinning={moodSphereSpinning}
+        accentHex={activeSanctuary.accentHex}
+        onClick={() => openMoodPopup('manual', 'AUREVIA')}
+      />
 
       {/* Gemini Flash Free-Tier / Backend API Settings Modal */}
       <ApiSettingsModal
@@ -496,8 +718,8 @@ export function App() {
         onClose={() => setApiSettingsOpen(false)}
       />
 
-      {/* Bottom-Right Floating Live Species Pill Switcher */}
-      <InsectSwitcher value={insectType} onChange={handleInsectChange} />
+      {/* Bottom-Right Floating Live Species Pill Switcher (hidden in full-page chat) */}
+      {!chatPageOpen && <InsectSwitcher value={insectType} onChange={handleInsectChange} />}
 
       {/* Realistic Golden Honeycomb Cursor Lure (desktop fine-pointer) */}
       <HoneycombCursor />

@@ -69,19 +69,27 @@ export function HeroSection({ onNavigate }: HeroSectionProps) {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
           <button
             type="button"
-            onClick={() => onNavigate('features')}
-            className="inline-flex items-center gap-2 rounded-full bg-[#F5C451] px-7 py-3.5 text-sm font-bold text-[#070C17] shadow-lg shadow-[#F5C451]/25 hover:bg-[#FDE047] active:scale-[0.98] transition-all cursor-pointer"
+            onClick={() => onNavigate('showcase', 'mood')}
+            className="inline-flex items-center gap-2 rounded-full bg-[#A78BFA] px-7 py-3.5 text-sm font-bold text-[#070C17] shadow-lg shadow-[#A78BFA]/30 hover:bg-[#C4B5FD] active:scale-[0.98] transition-all cursor-pointer"
           >
-            See All 9 Features
+            Check My Mood First
             <ArrowRight className="h-4 w-4" />
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('workflow')}
-            className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-[#0E1626]/80 px-6 py-3.5 text-sm font-semibold text-white hover:border-[#F5C451]/70 hover:text-[#F5C451] transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full bg-[#F5C451] px-6 py-3.5 text-sm font-bold text-[#070C17] shadow-lg shadow-[#F5C451]/25 hover:bg-[#FDE047] active:scale-[0.98] transition-all cursor-pointer"
           >
             Open Chat Sanctuary
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('features')}
+            className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-[#0E1626]/80 px-6 py-3.5 text-sm font-semibold text-white hover:border-[#F5C451]/70 hover:text-[#F5C451] transition-all cursor-pointer"
+          >
+            See All 9 Features
           </button>
         </div>
 

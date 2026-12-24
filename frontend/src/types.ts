@@ -69,6 +69,7 @@ export interface SwarmEngineHandle {
   setAccentColor: (hex: string) => void;
   triggerPreloaderEnter: () => void;
   triggerWorkflowRun: (activeSources: [boolean, boolean, boolean], lineCount: number) => void;
+  setWorkflowLooping: (looping: boolean) => void;
   triggerWorkflowApprove: () => void;
   setSectionState: (from: ShapeId, to: ShapeId, progress: number, velocity: number) => void;
   setActiveSection: (shape: ShapeId) => void;

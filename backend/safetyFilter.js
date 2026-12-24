@@ -78,7 +78,7 @@ function generateCrisisResponse(userText) {
   if (isHindiHinglish) {
     return `Maine aapki baat suni hai aur main samajh sakta hoon ki aap is waqt bohot gehre dard aur takleef se guzar rahe hain. Lekin please dhyaan dein: aap akele nahi hain aur aapki jaan bohot keemti hai.
 
-Main DARSHIL'S AI hoon — ek AI assistant — aur aisi sthiti mein human professional ki madad sabse zyada zaroori hai. Please abhi kisi bharosemand dost, family member ya niche diye gaye helpline par contact karein:
+Main AUREVIA hoon — ek AI reflection companion — aur aisi sthiti mein human professional ki madad sabse zyada zaroori hai. Please abhi kisi bharosemand dost, family member ya niche diye gaye helpline par contact karein:
 
 🚨 **Immediate Emergency (India):** Call **112**
 📞 **Tele-MANAS (24/7 Free Helpline):** **14416** ya **1800-891-4416**
@@ -90,7 +90,7 @@ Please ek gehra saans lijiye aur abhi kisi human support se baat kijiye. Log aap
 
   return `I hear how deeply overwhelmed and in pain you are feeling right now, and I want you to know that you are not alone in this dark moment. Your life and your well-being matter.
 
-I am DARSHIL'S AI — an AI assistant — and I cannot provide the clinical crisis care you deserve right now. Please reach out immediately to a trusted friend, family member, or professional counselor who can support you right now.
+I am AUREVIA — an AI reflection companion — and I cannot provide the clinical crisis care you deserve right now. Please reach out immediately to a trusted friend, family member, or professional counselor who can support you right now.
 
 🚨 **Immediate Emergency (India):** Call **112**
 📞 **Tele-MANAS (Govt. of India 24/7):** Call **14416** or **1800-891-4416**

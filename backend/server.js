@@ -34,6 +34,7 @@ const {
   testConnection,
   redactSecret,
 } = require('./aiProvider');
+const { synthesizeSpeech } = require('./ttsProvider');
 
 const PORT = Number(process.env.PORT) || 3001;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
@@ -282,6 +283,44 @@ async function handleRequest(req, res) {
           : 'AUREVIA could not respond right now. Please tap Retry.';
       console.error(`  ❌ AI error [${code}]:`, redactSecret(err.detail || err.message));
       return sendJson(res, status, { error: userMsg, code, retryable, source: 'error' });
+    }
+  }
+
+  // ─ Natural Indian Hindi/Hinglish Neural TTS Proxy ──────────────────────────
+  if (route === '/api/tts' && req.method === 'POST') {
+    const ip = getClientIp(req);
+    if (isRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'Too many voice requests. Please pause briefly.', code: 'RATE_LIMITED' });
+    }
+    let body;
+    try {
+      body = await parseBody(req);
+    } catch {
+      return sendJson(res, 413, { error: 'Request too large.' });
+    }
+    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    const voice = typeof body.voice === 'string' ? body.voice.trim() : 'Kore';
+    if (!text) {
+      return sendJson(res, 400, { error: 'Text is required.' });
+    }
+    try {
+      const clip = await synthesizeSpeech({ text, voice });
+      res.writeHead(200, {
+        'Content-Type': clip.mimeType,
+        'Content-Length': clip.buffer.length,
+        'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Secret',
+        'X-TTS-Model': clip.model,
+        'X-TTS-Cache': clip.cached ? 'HIT' : 'MISS',
+        'Cache-Control': 'private, max-age=300',
+      });
+      return res.end(clip.buffer);
+    } catch (err) {
+      const status = err instanceof AiProviderError ? err.status : 502;
+      const code = err instanceof AiProviderError ? err.code : 'TTS_ERROR';
+      console.error(`  ❌ TTS error [${code}]:`, redactSecret(err.detail || err.message));
+      return sendJson(res, status, { error: err.userMessage || 'Voice synthesis failed.', code });
     }
   }
 

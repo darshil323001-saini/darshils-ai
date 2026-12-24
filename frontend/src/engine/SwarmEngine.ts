@@ -224,6 +224,7 @@ export class SwarmEngine implements SwarmEngineHandle {
 
   // Workflow courier streams
   private workflowRunning = false;
+  private workflowLooping = false;
   private workflowTimer = 0;
   private workflowLineCount = 4;
   private courierSrcIdx = new Uint8Array(COURIER_COUNT);
@@ -400,11 +401,12 @@ export class SwarmEngine implements SwarmEngineHandle {
       }
     };
 
+    // Shift giant AUREVIA heading cleanly into the upper band so it NEVER overlaps tagline or drought crack!
     this.anchors.set('preloader', {
       cx: this.width * 0.5,
-      cy: this.height * 0.45,
-      w: Math.min(this.width * 0.92, 1180),
-      h: Math.min(this.height * 0.36, 320),
+      cy: this.height * 0.25,
+      w: Math.min(this.width * 0.88, 1080),
+      h: Math.min(this.height * 0.26, 230),
     });
 
     const ids: ShapeId[] = ['hero', 'features', 'workflow', 'showcase', 'closing'];
@@ -619,6 +621,17 @@ export class SwarmEngine implements SwarmEngineHandle {
     }
   }
 
+  public setWorkflowLooping(looping: boolean) {
+    this.workflowLooping = looping;
+    if (looping) {
+      this.workflowRunning = true;
+      this.workflowTimer = Math.max(this.workflowTimer, 2.0);
+      this.measureAnchors();
+    } else if (this.workflowTimer > 4.4) {
+      this.workflowRunning = false;
+    }
+  }
+
   public triggerWorkflowApprove() {
     this.approvePulse = 1.0;
   }
@@ -715,7 +728,7 @@ export class SwarmEngine implements SwarmEngineHandle {
 
     if (this.workflowRunning) {
       this.workflowTimer += dt;
-      if (this.workflowTimer > 4.4) this.workflowRunning = false;
+      if (this.workflowTimer > 4.4 && !this.workflowLooping) this.workflowRunning = false;
     }
 
     this.updateScouts(now, dt);
@@ -986,7 +999,8 @@ export class SwarmEngine implements SwarmEngineHandle {
 
     for (let ci = 0; ci < COURIER_COUNT; ci++) {
       const i = COLONY_END + ci;
-      const localTime = this.workflowTimer - this.courierDelay[ci];
+      const rawLocal = this.workflowTimer - this.courierDelay[ci];
+      const localTime = this.workflowLooping && rawLocal > 0 ? rawLocal % 2.4 : rawLocal;
 
       if (localTime < 0) {
         const sb = this.sourceBoxes[this.courierSrcIdx[ci]];

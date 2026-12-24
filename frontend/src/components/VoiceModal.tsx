@@ -1,58 +1,181 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, Pause, X } from 'lucide-react';
+import { Mic, Pause, Smile, X } from 'lucide-react';
 import { isCrisisMessage } from '../data/aureviaContent';
 import { askAureviaAI, type AiSettings } from '../utils/aiClient';
+import { speakNaturalIndian, stopNaturalSpeech } from '../utils/hindiVoice';
 import type { ChatMessage } from '../types';
 
 interface VoiceModalProps {
   open: boolean;
   aiSettings: AiSettings;
+  onOpenMoodCheckIn?: () => void;
   onClose: () => void;
+}
+
+interface SpeechRecognitionResultItem {
+  isFinal: boolean;
+  0: { transcript: string };
 }
 
 interface SpeechRecognitionInstance {
   lang: string;
-  onresult: ((event: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void) | null;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: { results: ArrayLike<SpeechRecognitionResultItem> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
   start: () => void;
+  stop: () => void;
   abort: () => void;
 }
 
+type VoiceLang = 'hi-IN' | 'en-IN';
+type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'paused';
+
 /**
- * AUREVIA Unfiltered Voice Mode — ocean ripple canvas + SpeechRecognition
- * + SpeechSynthesis + crisis guardrails.
+ * Upgraded Unfiltered Voice Mode:
+ *  - Hindi (hi-IN) & Hinglish/English (en-IN) mic recognition switcher
+ *  - Live interim transcript preview while speaking
+ *  - Automatic 1.15s silence commit -> instant AI reply (never stuck on "Listening...")
+ *  - AbortController + clean Pause/Exit cancellation
+ *  - Speaks reply via upgraded flagship natural Indian Hindi Gemini Neural TTS
  */
-export function VoiceModal({ open, aiSettings, onClose }: VoiceModalProps) {
+export function VoiceModal({ open, aiSettings, onOpenMoodCheckIn, onClose }: VoiceModalProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const silenceTimerRef = useRef<number | null>(null);
+  const pendingTextRef = useRef('');
+  const submittedRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
   const historyRef = useRef<ChatMessage[]>([]);
   const aiSettingsRef = useRef(aiSettings);
   aiSettingsRef.current = aiSettings;
-  const voiceStateRef = useRef<'idle' | 'listening' | 'thinking' | 'speaking' | 'paused'>('idle');
+  const voiceStateRef = useRef<VoiceState>('idle');
   const openRef = useRef(open);
   openRef.current = open;
 
-  const [status, setStatus] = useState('Idle — Ready when you are');
-  const [transcript, setTranscript] = useState('');
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>('hi-IN');
+  const voiceLangRef = useRef<VoiceLang>('hi-IN');
+  voiceLangRef.current = voiceLang;
 
-  const setState = (s: typeof voiceStateRef.current, label: string) => {
+  const [status, setStatus] = useState('Ready — Tap Speak');
+  const [stateView, setStateView] = useState<VoiceState>('idle');
+  const [transcript, setTranscript] = useState('');
+  const [hasReplied, setHasReplied] = useState(false);
+
+  const clearSilenceTimer = () => {
+    if (silenceTimerRef.current !== null) {
+      window.clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  };
+
+  const setState = (s: VoiceState, label: string) => {
     voiceStateRef.current = s;
+    setStateView(s);
     setStatus(label);
   };
 
-  const speakReply = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[*#_`~]/g, ''));
-    u.lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
-    u.rate = 0.94;
-    u.onstart = () => setState('speaking', 'AUREVIA Speaking...');
-    u.onend = () => {
-      if (openRef.current && voiceStateRef.current !== 'paused') {
-        startListening();
+  const stopAll = () => {
+    clearSilenceTimer();
+    submittedRef.current = true;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    stopNaturalSpeech();
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.abort();
+      } catch {
+        // ignore
       }
-    };
-    window.speechSynthesis.speak(u);
+      recognitionRef.current = null;
+    }
+  };
+
+  const processUserSpeech = async (rawText: string) => {
+    const userText = rawText.trim();
+    if (!userText || !openRef.current) {
+      if (openRef.current && voiceStateRef.current !== 'paused') {
+        setState('idle', 'Kuch sunai nahi diya — Tap Speak');
+      }
+      return;
+    }
+
+    submittedRef.current = true;
+    clearSilenceTimer();
+    try {
+      recognitionRef.current?.abort();
+    } catch {
+      // ignore
+    }
+    recognitionRef.current = null;
+
+    setTranscript(`“${userText}”`);
+
+    if (isCrisisMessage(userText)) {
+      const msg =
+        'Aapki jaan aur safety bahut zaroori hai. Please abhi 112 ya Tele-MANAS 14416 par call karein.';
+      setTranscript(msg);
+      speakReply(msg);
+      return;
+    }
+
+    setState('thinking', 'Soch raha hoon… (Processing)');
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = window.setTimeout(() => controller.abort(), 30000);
+
+    try {
+      const prev = historyRef.current.slice(-6);
+      historyRef.current.push({ role: 'user', text: userText });
+      const d = await askAureviaAI({
+        message: userText,
+        sessionId: 'voice-session',
+        language: voiceLangRef.current === 'hi-IN' ? 'hindi' : 'hinglish',
+        history: prev,
+        settings: aiSettingsRef.current,
+        signal: controller.signal,
+      });
+      window.clearTimeout(timeoutId);
+      if (!openRef.current || voiceStateRef.current === 'paused') return;
+
+      const reply = d.reply || 'Main sun raha hoon, thoda aur bata sakte ho?';
+      historyRef.current.push({ role: 'assistant', text: reply });
+      setHasReplied(true);
+      setTranscript(reply);
+      speakReply(reply);
+    } catch (err) {
+      window.clearTimeout(timeoutId);
+      if (!openRef.current || voiceStateRef.current === 'paused') return;
+      if (err instanceof Error && err.name === 'AbortError') return;
+      setState('idle', err instanceof Error ? err.message : 'Connection issue — Tap Speak');
+    } finally {
+      abortRef.current = null;
+    }
+  };
+
+  const speakReply = (text: string) => {
+    stopNaturalSpeech();
+    setState('thinking', 'Preparing natural Indian voice…');
+    void speakNaturalIndian(text, {
+      settings: aiSettingsRef.current,
+      onStart: () => {
+        if (openRef.current && voiceStateRef.current !== 'paused') {
+          setState('speaking', 'AUREVIA Speaking…');
+        }
+      },
+      onEnd: () => {
+        if (openRef.current && voiceStateRef.current !== 'paused') {
+          startListening();
+        }
+      },
+      onError: () => {
+        if (openRef.current && voiceStateRef.current !== 'paused') {
+          startListening();
+        }
+      },
+    });
   };
 
   const startListening = () => {
@@ -62,71 +185,81 @@ export function VoiceModal({ open, aiSettings, onClose }: VoiceModalProps) {
     };
     const SR = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!SR) {
-      setState('idle', 'Use Chrome browser for live voice recognition');
+      setState('idle', 'Please use Chrome or Edge for live voice mode.');
       return;
     }
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.abort();
-      } catch {
-        // ignore
-      }
-    }
-    const rec = new SR();
-    rec.lang = 'en-IN';
-    recognitionRef.current = rec;
-    setState('listening', 'Listening... aaram se baat bolo');
 
-    rec.onresult = async (e) => {
-      const userText = e.results[0][0].transcript;
-      setTranscript(`"${userText}"`);
-      if (isCrisisMessage(userText)) {
-        const msg = 'Your safety matters. Please call 112 or Tele-MANAS 14416 right now.';
-        setTranscript(msg);
-        speakReply(msg);
-        return;
+    stopAll();
+    submittedRef.current = false;
+    pendingTextRef.current = '';
+
+    const rec = new SR();
+    rec.lang = voiceLangRef.current;
+    rec.interimResults = true;
+    rec.continuous = false;
+    recognitionRef.current = rec;
+    setState('listening', 'Listening… aaram se boliye');
+
+    rec.onresult = (e) => {
+      if (submittedRef.current) return;
+      let combined = '';
+      let isFinal = false;
+      for (let i = 0; i < e.results.length; i++) {
+        combined += e.results[i][0].transcript + ' ';
+        if (e.results[i].isFinal) isFinal = true;
       }
-      setState('thinking', 'Reflecting...');
-      try {
-        const prev = historyRef.current.slice(-6);
-        historyRef.current.push({ role: 'user', text: userText });
-        const d = await askAureviaAI({
-          message: userText,
-          sessionId: 'voice-session',
-          language: 'hinglish',
-          history: prev,
-          settings: aiSettingsRef.current,
-        });
-        const reply = d.reply || 'Main sun raha hoon, ek baar phir bolo.';
-        historyRef.current.push({ role: 'assistant', text: reply });
-        setTranscript(reply);
-        if (openRef.current) speakReply(reply);
-      } catch (err) {
-        if (openRef.current) {
-          setState('idle', err instanceof Error ? err.message : 'Network issue — Tap Speak');
-        }
+      const cleaned = combined.trim();
+      if (!cleaned) return;
+
+      pendingTextRef.current = cleaned;
+      setTranscript(`“${cleaned}”`);
+
+      clearSilenceTimer();
+      if (isFinal) {
+        // Finalized chunk -> process swiftly after short natural pause
+        silenceTimerRef.current = window.setTimeout(() => {
+          if (!submittedRef.current) void processUserSpeech(pendingTextRef.current);
+        }, 420);
+      } else {
+        // Interim speech -> wait 1.15s of silence to auto-process!
+        silenceTimerRef.current = window.setTimeout(() => {
+          if (!submittedRef.current) void processUserSpeech(pendingTextRef.current);
+        }, 1150);
       }
     };
 
     rec.onerror = (e) => {
-      if (openRef.current) setState('idle', `Mic error (${e.error}) — Tap Speak`);
+      clearSilenceTimer();
+      if (!openRef.current || submittedRef.current) return;
+      if (e.error === 'no-speech') {
+        setState('idle', 'Awaaz nahi aayi — Tap Speak & try again');
+      } else if (e.error === 'not-allowed') {
+        setState('idle', 'Mic permission denied — allow mic in browser');
+      } else {
+        setState('idle', `Mic stopped (${e.error}) — Tap Speak`);
+      }
+    };
+
+    rec.onend = () => {
+      clearSilenceTimer();
+      if (!openRef.current || submittedRef.current || voiceStateRef.current === 'paused') return;
+      if (pendingTextRef.current.trim()) {
+        void processUserSpeech(pendingTextRef.current);
+      } else if (voiceStateRef.current === 'listening') {
+        setState('idle', 'Paused — Tap Speak whenever ready');
+      }
     };
 
     try {
       rec.start();
     } catch {
-      // ignore
+      setState('idle', 'Could not access microphone — Tap Speak');
     }
   };
 
   useEffect(() => {
     if (!open) {
-      window.speechSynthesis?.cancel();
-      try {
-        recognitionRef.current?.abort();
-      } catch {
-        // ignore
-      }
+      stopAll();
       return;
     }
 
@@ -136,7 +269,7 @@ export function VoiceModal({ open, aiSettings, onClose }: VoiceModalProps) {
     if (!ctx) return;
 
     const width = 520;
-    const height = 280;
+    const height = 260;
     canvas.width = width;
     canvas.height = height;
 
@@ -150,12 +283,14 @@ export function VoiceModal({ open, aiSettings, onClose }: VoiceModalProps) {
       lastTime = ts;
       ctx.clearRect(0, 0, width, height);
       spawnTimer += dt;
-      if (spawnTimer >= 0.55 && rings.length < 9) {
+      const st = voiceStateRef.current;
+      const cadence = st === 'speaking' ? 0.38 : st === 'thinking' ? 0.45 : st === 'listening' ? 0.52 : 0.85;
+      if (spawnTimer >= cadence && rings.length < 10) {
         spawnTimer = 0;
         rings.push({
           r: 12,
-          max: 220,
-          spd: voiceStateRef.current === 'speaking' ? 68 : voiceStateRef.current === 'thinking' ? 52 : 34,
+          max: 225,
+          spd: st === 'speaking' ? 86 : st === 'thinking' ? 72 : st === 'listening' ? 50 : 28,
         });
       }
       for (let i = rings.length - 1; i >= 0; i--) {
@@ -165,11 +300,17 @@ export function VoiceModal({ open, aiSettings, onClose }: VoiceModalProps) {
           rings.splice(i, 1);
           continue;
         }
-        const a = Math.sin((ring.r / ring.max) * Math.PI) * 0.85;
+        const a = Math.sin((ring.r / ring.max) * Math.PI) * 0.88;
         ctx.beginPath();
         ctx.ellipse(width / 2, height * 0.52, ring.r, ring.r * 0.34, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(56, 189, 248, ${a.toFixed(2)})`;
-        ctx.lineWidth = 1.8;
+        const col =
+          st === 'speaking'
+            ? `rgba(245, 196, 81, ${a.toFixed(2)})`
+            : st === 'thinking'
+              ? `rgba(167, 139, 250, ${a.toFixed(2)})`
+              : `rgba(56, 189, 248, ${a.toFixed(2)})`;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = st === 'speaking' ? 2.2 : 1.7;
         ctx.stroke();
       }
       rafId = requestAnimationFrame(renderFrame);
@@ -180,12 +321,7 @@ export function VoiceModal({ open, aiSettings, onClose }: VoiceModalProps) {
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.speechSynthesis?.cancel();
-      try {
-        recognitionRef.current?.abort();
-      } catch {
-        // ignore
-      }
+      stopAll();
     };
   }, [open]);
 
@@ -193,41 +329,95 @@ export function VoiceModal({ open, aiSettings, onClose }: VoiceModalProps) {
 
   return (
     <div
+      data-lenis-prevent
       className="fixed inset-0 z-50 flex flex-col items-center justify-between p-5 sm:p-8 text-center"
       style={{
         background: 'radial-gradient(circle at 50% 45%, #0F254A 0%, #0A162E 58%, #060D1C 100%)',
       }}
     >
-      <div className="w-full max-w-xl flex items-center justify-between">
+      <div className="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 rounded-full border border-[#38BDF8]/30 bg-[#0F172A]/80 px-3.5 py-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]" />
-          <span className="text-xs font-semibold text-sky-200">AUREVIA • Unfiltered Voice Mode</span>
+          <span
+            className={`h-2 w-2 rounded-full ${
+              stateView === 'speaking'
+                ? 'bg-[#F5C451] shadow-[0_0_8px_#F5C451]'
+                : stateView === 'thinking'
+                  ? 'bg-violet-400 animate-pulse'
+                  : stateView === 'listening'
+                    ? 'bg-[#38BDF8] shadow-[0_0_8px_#38BDF8] animate-pulse'
+                    : 'bg-slate-400'
+            }`}
+          />
+          <span className="text-xs font-semibold text-sky-200">AUREVIA • Unfiltered Voice</span>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer"
-        >
-          <X className="h-3.5 w-3.5" />
-          Exit
-        </button>
+
+        <div className="flex items-center gap-2">
+          {/* Hindi vs Hinglish recognition switcher */}
+          <div className="flex items-center rounded-full border border-white/15 bg-[#0F172A]/85 p-0.5 text-[11px]">
+            {([
+              ['hi-IN', 'हिंदी'],
+              ['en-IN', 'Hinglish'],
+            ] as const).map(([code, lbl]) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => {
+                  setVoiceLang(code);
+                  voiceLangRef.current = code;
+                  if (stateView === 'listening') startListening();
+                }}
+                className={`rounded-full px-3 py-1 font-semibold transition-colors cursor-pointer ${
+                  voiceLang === code ? 'bg-[#F5C451] text-[#070C17]' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              stopAll();
+              onClose();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+            Exit
+          </button>
+        </div>
       </div>
 
       <div className="my-auto flex w-full flex-col items-center justify-center gap-4">
-        <canvas ref={canvasRef} className="w-full max-w-[520px] h-[260px]" />
-        <div className="max-w-md px-2">
+        <canvas ref={canvasRef} className="w-full max-w-[520px] h-[240px]" />
+        <div className="max-w-lg px-3">
           <p className="text-base font-semibold text-sky-300">{status}</p>
-          <p className="mt-2 min-h-[48px] text-sm leading-relaxed text-slate-300">{transcript}</p>
+          <p className="mt-2.5 min-h-[54px] text-sm sm:text-[15px] leading-relaxed text-slate-200">
+            {transcript}
+          </p>
+
+          {hasReplied && onOpenMoodCheckIn && (
+            <button
+              type="button"
+              onClick={() => {
+                stopAll();
+                onClose();
+                onOpenMoodCheckIn();
+              }}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#A78BFA]/45 bg-[#A78BFA]/15 px-4 py-1.5 text-xs font-semibold text-purple-200 hover:bg-[#A78BFA]/25 cursor-pointer"
+            >
+              <Smile className="h-3.5 w-3.5" />
+              Ab aapka mood kaisa hai? Check Mood →
+            </button>
+          )}
         </div>
       </div>
 
       <div className="flex items-center gap-3 pb-2">
         <button
           type="button"
-          onClick={() => {
-            window.speechSynthesis?.cancel();
-            startListening();
-          }}
+          onClick={startListening}
           className="inline-flex items-center gap-2 rounded-full bg-[#2563EB] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-[#2563EB]/30 hover:bg-[#1D4ED8] cursor-pointer"
         >
           <Mic className="h-4 w-4" />
@@ -236,13 +426,8 @@ export function VoiceModal({ open, aiSettings, onClose }: VoiceModalProps) {
         <button
           type="button"
           onClick={() => {
-            window.speechSynthesis?.cancel();
-            try {
-              recognitionRef.current?.abort();
-            } catch {
-              // ignore
-            }
-            setState('paused', 'Paused');
+            stopAll();
+            setState('paused', 'Paused — Tap Speak to continue');
           }}
           className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-5 py-3 text-sm font-medium text-slate-200 hover:bg-white/15 cursor-pointer"
         >

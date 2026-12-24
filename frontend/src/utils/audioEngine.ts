@@ -1,14 +1,33 @@
-const PAD_CHORDS = [
-  [130.81, 196.0, 246.94, 293.66],
-  [146.83, 220.0, 261.63, 329.63],
-  [164.81, 246.94, 293.66, 392.0],
-  [174.61, 261.63, 329.63, 440.0],
+// F Lydian / C Major Pentatonic drifting sanctuary chord voicings
+const LYDIAN_CHORDS = [
+  [174.61, 220.0, 261.63, 329.63], // Fmaj7
+  [196.0, 246.94, 293.66, 329.63], // G6
+  [164.81, 220.0, 261.63, 329.63], // Am7/E
+  [130.81, 196.0, 246.94, 293.66], // Cmaj9
 ];
-const PIANO_NOTES = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+
+// Distant felt piano notes (Major Pentatonic / Lydian F# shimmer)
+const FELT_PIANO_NOTES = [
+  261.63, // C4
+  293.66, // D4
+  329.63, // E4
+  369.99, // F#4 (Lydian glow)
+  392.0,  // G4
+  440.0,  // A4
+  493.88, // B4
+  523.25, // C5
+  587.33, // D5
+  659.25, // E5
+];
 
 /**
- * Seamless ambient background music synthesizer matching AUREVIA's original
- * warm synth pad + soft ocean waves + gentle piano notes with auto-ducking.
+ * Ultra-calm, low-volume ambient soundscape engineered for AUREVIA ("Inner Light & Clarity"):
+ * - Warm triple-detuned synthesizer pads (F Lydian / C Major Pentatonic)
+ * - Soft flowing ocean waves (slow pink-filtered 12s tide LFO)
+ * - Subtle distant felt piano notes (soft 65ms hammer attack, zero sharp transients)
+ * - Faint 6 Hz Theta meditation binaural drone (108 Hz L / 114 Hz R)
+ * - Lush 4.2s airy procedural convolution reverb
+ * - Seamless looping, zero drums, zero percussion, zero vocals, auto-ducks on speech (~-20 LUFS)
  */
 export class AmbientMusicEngine {
   private ctx: AudioContext | null = null;
@@ -16,12 +35,12 @@ export class AmbientMusicEngine {
   private duckGain: GainNode | null = null;
   private activeNodes: AudioNode[] = [];
   private pianoTimer: number | null = null;
-  private waveInterval: number | null = null;
+  private chordInterval: number | null = null;
   private duckInterval: number | null = null;
   private chordIdx = 0;
   private running = false;
   private fadingOut = false;
-  private volume = 45;
+  private volume = 62;
   private shouldDuckFn: () => boolean;
 
   constructor(shouldDuckFn: () => boolean) {
@@ -29,175 +48,228 @@ export class AmbientMusicEngine {
   }
 
   private targetGain(): number {
-    return (this.volume / 100) * 0.34;
+    // Gentle low-volume calibration (~ -18 to -24 LUFS background sanctuary level)
+    return (this.volume / 100) * 0.42;
   }
 
-  private createNoiseBuffer(audioCtx: AudioContext, seconds = 5): AudioBuffer {
+  private createPinkNoiseBuffer(audioCtx: AudioContext, seconds = 7): AudioBuffer {
     const length = Math.floor(audioCtx.sampleRate * seconds);
     const buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
     const data = buffer.getChannelData(0);
-    let b0 = 0;
-    let b1 = 0;
-    let b2 = 0;
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
     for (let i = 0; i < length; i++) {
       const white = Math.random() * 2 - 1;
-      b0 = 0.99765 * b0 + white * 0.099046;
-      b1 = 0.963 * b1 + white * 0.2965164;
-      b2 = 0.57 * b2 + white * 1.0526913;
-      data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.14;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.969 * b2 + white * 0.153852;
+      b3 = 0.8665 * b3 + white * 0.3104856;
+      b4 = 0.55 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.016898;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+      b6 = white * 0.115926;
     }
     return buffer;
   }
 
-  private playPianoNote(forceImmediate = false) {
-    if (!this.ctx || !this.duckGain || !this.running || this.fadingOut) return;
+  /** Generates a silky 4.2s airy hall impulse response for long natural decay */
+  private createAiryReverbBuffer(audioCtx: AudioContext, seconds = 4.2): AudioBuffer {
+    const length = Math.floor(audioCtx.sampleRate * seconds);
+    const impulse = audioCtx.createBuffer(2, length, audioCtx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        const progress = i / length;
+        const fadeIn = Math.min(1, i / (audioCtx.sampleRate * 0.04));
+        const decay = Math.pow(1 - progress, 2.8);
+        d[i] = (Math.random() * 2 - 1) * decay * fadeIn * 0.42;
+      }
+    }
+    return impulse;
+  }
+
+  /** Soft distant felt piano note — zero sharp transient attack */
+  private playFeltPianoNote(reverbSend: AudioNode, dryBus: AudioNode, forceSoft = false) {
+    if (!this.ctx || !this.running || this.fadingOut) return;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     const now = this.ctx.currentTime;
-    const freq = PIANO_NOTES[Math.floor(Math.random() * PIANO_NOTES.length)];
-    const vel = forceImmediate ? 0.16 : 0.11 + Math.random() * 0.08;
+    const freq = FELT_PIANO_NOTES[Math.floor(Math.random() * FELT_PIANO_NOTES.length)];
+    const peak = forceSoft ? 0.11 : 0.085 + Math.random() * 0.055;
 
-    const osc = this.ctx.createOscillator();
-    const overtone = this.ctx.createOscillator();
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
     const overtoneGain = this.ctx.createGain();
-    const filter = this.ctx.createBiquadFilter();
-    const noteGain = this.ctx.createGain();
+    const feltFilter = this.ctx.createBiquadFilter();
+    const env = this.ctx.createGain();
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    overtone.type = 'triangle';
-    overtone.frequency.setValueAtTime(freq * 2, now);
-    overtoneGain.gain.setValueAtTime(0.2, now);
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2.001, now);
+    overtoneGain.gain.setValueAtTime(0.08, now);
 
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1400, now);
-    filter.frequency.exponentialRampToValueAtTime(480, now + 3.2);
+    // Warm muffled felt-hammer lowpass filter
+    feltFilter.type = 'lowpass';
+    feltFilter.frequency.setValueAtTime(920, now);
+    feltFilter.frequency.exponentialRampToValueAtTime(340, now + 4.0);
 
-    noteGain.gain.setValueAtTime(0.0005, now);
-    noteGain.gain.linearRampToValueAtTime(vel, now + 0.12);
-    noteGain.gain.exponentialRampToValueAtTime(0.0005, now + 3.5);
+    // Very soft 65ms attack (no click/sharp transient) + long gentle release
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(peak, now + 0.07);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 4.8);
 
-    osc.connect(filter);
-    overtone.connect(overtoneGain);
-    overtoneGain.connect(filter);
-    filter.connect(noteGain);
-    noteGain.connect(this.duckGain);
+    osc1.connect(feltFilter);
+    osc2.connect(overtoneGain);
+    overtoneGain.connect(feltFilter);
+    feltFilter.connect(env);
+    env.connect(dryBus);
+    env.connect(reverbSend);
 
-    osc.start(now);
-    overtone.start(now);
-    osc.stop(now + 3.6);
-    overtone.stop(now + 3.6);
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 4.95);
+    osc2.stop(now + 4.95);
   }
 
   private buildGraph() {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
+
     const ctx = new AudioCtx();
     this.ctx = ctx;
     const now = ctx.currentTime;
 
     const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.0005, now);
-    masterGain.gain.linearRampToValueAtTime(this.targetGain(), now + 0.8);
+    masterGain.gain.setValueAtTime(0.0001, now);
+    masterGain.gain.linearRampToValueAtTime(this.targetGain(), now + 2.8);
     this.masterGain = masterGain;
 
     const duckGain = ctx.createGain();
     duckGain.gain.setValueAtTime(1.0, now);
     this.duckGain = duckGain;
 
-    const delay = ctx.createDelay(2.0);
-    delay.delayTime.setValueAtTime(0.42, now);
-    const feedback = ctx.createGain();
-    feedback.gain.setValueAtTime(0.24, now);
-    const delayFilter = ctx.createBiquadFilter();
-    delayFilter.type = 'lowpass';
-    delayFilter.frequency.setValueAtTime(1000, now);
+    // Long airy convolution reverb bus
+    const reverb = ctx.createConvolver();
+    reverb.buffer = this.createAiryReverbBuffer(ctx, 4.2);
+    const reverbGain = ctx.createGain();
+    reverbGain.gain.setValueAtTime(0.58, now);
+    const reverbFilter = ctx.createBiquadFilter();
+    reverbFilter.type = 'lowpass';
+    reverbFilter.frequency.setValueAtTime(2200, now);
 
+    const dryBus = ctx.createGain();
+    dryBus.gain.setValueAtTime(0.62, now);
+
+    dryBus.connect(duckGain);
+    reverb.connect(reverbFilter);
+    reverbFilter.connect(reverbGain);
+    reverbGain.connect(duckGain);
     duckGain.connect(masterGain);
-    duckGain.connect(delay);
-    delay.connect(delayFilter);
-    delayFilter.connect(feedback);
-    feedback.connect(delay);
-    delayFilter.connect(masterGain);
     masterGain.connect(ctx.destination);
 
-    // Warm pad
+    // 1. Warm triple-detuned synthesizer pads (F Lydian / C Major Pentatonic)
     const padFilter = ctx.createBiquadFilter();
     padFilter.type = 'lowpass';
-    padFilter.frequency.setValueAtTime(620, now);
-    padFilter.Q.setValueAtTime(0.7, now);
+    padFilter.frequency.setValueAtTime(440, now);
+    padFilter.Q.setValueAtTime(0.6, now);
     const padGain = ctx.createGain();
-    padGain.gain.setValueAtTime(0.32, now);
+    padGain.gain.setValueAtTime(0.0001, now);
+    padGain.gain.linearRampToValueAtTime(0.24, now + 3.4);
     padFilter.connect(padGain);
-    padGain.connect(duckGain);
+    padGain.connect(dryBus);
+    padGain.connect(reverb);
 
-    const chord = PAD_CHORDS[this.chordIdx % PAD_CHORDS.length];
-    const padOscs: OscillatorNode[] = [];
+    const chord = LYDIAN_CHORDS[this.chordIdx % LYDIAN_CHORDS.length];
+    const padGroups: OscillatorNode[][] = [];
     chord.forEach((f, idx) => {
-      const o1 = ctx.createOscillator();
-      const o2 = ctx.createOscillator();
-      o1.type = idx === 0 ? 'sine' : 'triangle';
-      o2.type = 'sine';
-      o1.frequency.setValueAtTime(f, now);
-      o2.frequency.setValueAtTime(f * 1.0025, now);
-      o1.connect(padFilter);
-      o2.connect(padFilter);
-      o1.start(now);
-      o2.start(now);
-      padOscs.push(o1, o2);
+      const detunes = [-4.5, 0, 4.5];
+      const group = detunes.map((cents, di) => {
+        const osc = ctx.createOscillator();
+        osc.type = idx === 0 && di === 1 ? 'sine' : di === 2 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        osc.detune.setValueAtTime(cents, now);
+        osc.connect(padFilter);
+        osc.start(now);
+        return osc;
+      });
+      padGroups.push(group);
     });
 
-    // Soft ocean wave texture
-    const oceanSource = ctx.createBufferSource();
-    oceanSource.buffer = this.createNoiseBuffer(ctx, 5);
-    oceanSource.loop = true;
-    const oceanFilter = ctx.createBiquadFilter();
-    oceanFilter.type = 'bandpass';
-    oceanFilter.frequency.setValueAtTime(380, now);
-    oceanFilter.Q.setValueAtTime(0.55, now);
+    // 2. Soft flowing ocean waves (~12s calm tide LFO on pink noise)
+    const oceanSrc = ctx.createBufferSource();
+    oceanSrc.buffer = this.createPinkNoiseBuffer(ctx, 7);
+    oceanSrc.loop = true;
+    const oceanBand = ctx.createBiquadFilter();
+    oceanBand.type = 'lowpass';
+    oceanBand.frequency.setValueAtTime(360, now);
+    oceanBand.Q.setValueAtTime(0.5, now);
     const oceanGain = ctx.createGain();
-    oceanGain.gain.setValueAtTime(0.24, now);
-    const waveLfo = ctx.createOscillator();
-    waveLfo.type = 'sine';
-    waveLfo.frequency.setValueAtTime(0.12, now);
-    const waveLfoDepth = ctx.createGain();
-    waveLfoDepth.gain.setValueAtTime(0.11, now);
-    waveLfo.connect(waveLfoDepth);
-    waveLfoDepth.connect(oceanGain.gain);
-    oceanSource.connect(oceanFilter);
-    oceanFilter.connect(oceanGain);
-    oceanGain.connect(duckGain);
-    oceanSource.start(now);
-    waveLfo.start(now);
+    oceanGain.gain.setValueAtTime(0.28, now);
+    const tideLfo = ctx.createOscillator();
+    tideLfo.type = 'sine';
+    tideLfo.frequency.setValueAtTime(0.085, now);
+    const tideDepth = ctx.createGain();
+    tideDepth.gain.setValueAtTime(0.14, now);
+    tideLfo.connect(tideDepth);
+    tideDepth.connect(oceanGain.gain);
+    oceanSrc.connect(oceanBand);
+    oceanBand.connect(oceanGain);
+    oceanGain.connect(dryBus);
+    oceanSrc.start(now);
+    tideLfo.start(now);
 
-    this.activeNodes = [...padOscs, oceanSource, waveLfo];
-    window.setTimeout(() => this.playPianoNote(true), 120);
+    // 3. Faint 6 Hz Theta meditation binaural drone (108 Hz L / 114 Hz R)
+    const thetaGain = ctx.createGain();
+    thetaGain.gain.setValueAtTime(0.0001, now);
+    thetaGain.gain.linearRampToValueAtTime(0.085, now + 4.0);
+    const thetaL = ctx.createOscillator();
+    const thetaR = ctx.createOscillator();
+    thetaL.type = 'sine';
+    thetaR.type = 'sine';
+    thetaL.frequency.setValueAtTime(108, now);
+    thetaR.frequency.setValueAtTime(114, now); // exact 6 Hz Theta difference
+    const panL = ctx.createStereoPanner();
+    const panR = ctx.createStereoPanner();
+    panL.pan.setValueAtTime(-0.85, now);
+    panR.pan.setValueAtTime(0.85, now);
+    thetaL.connect(panL).connect(thetaGain);
+    thetaR.connect(panR).connect(thetaGain);
+    thetaGain.connect(dryBus);
+    thetaL.start(now);
+    thetaR.start(now);
 
-    this.waveInterval = window.setInterval(() => {
+    this.activeNodes = [...padGroups.flat(), oceanSrc, tideLfo, thetaL, thetaR];
+
+    // Gentle opening felt piano note + sparse serene phrasing
+    window.setTimeout(() => this.playFeltPianoNote(reverb, dryBus, true), 450);
+
+    this.chordInterval = window.setInterval(() => {
       if (!this.ctx || !this.running || this.fadingOut) return;
-      this.chordIdx = (this.chordIdx + 1) % PAD_CHORDS.length;
-      const next = PAD_CHORDS[this.chordIdx];
+      this.chordIdx = (this.chordIdx + 1) % LYDIAN_CHORDS.length;
+      const next = LYDIAN_CHORDS[this.chordIdx];
       const t = this.ctx.currentTime;
       next.forEach((f, idx) => {
-        padOscs[idx * 2]?.frequency.setTargetAtTime(f, t, 2.2);
-        padOscs[idx * 2 + 1]?.frequency.setTargetAtTime(f * 1.0025, t, 2.2);
+        padGroups[idx]?.forEach((osc) => osc.frequency.setTargetAtTime(f, t, 3.2));
       });
-    }, 13000);
+    }, 16000);
 
-    const scheduleNext = () => {
+    const schedulePiano = () => {
       if (!this.running || this.fadingOut) return;
       this.pianoTimer = window.setTimeout(() => {
-        this.playPianoNote(false);
-        scheduleNext();
-      }, 3400 + Math.random() * 1600);
+        this.playFeltPianoNote(reverb, dryBus, false);
+        schedulePiano();
+      }, 4200 + Math.random() * 3200);
     };
-    scheduleNext();
+    schedulePiano();
 
+    // Smooth auto-duck whenever speech/voice/binaural preset is active
     this.duckInterval = window.setInterval(() => {
       if (!this.ctx || !this.duckGain || !this.running || this.fadingOut) return;
-      this.duckGain.gain.setTargetAtTime(this.shouldDuckFn() ? 0.25 : 1.0, this.ctx.currentTime, 0.22);
-    }, 350);
+      this.duckGain.gain.setTargetAtTime(this.shouldDuckFn() ? 0.2 : 1.0, this.ctx.currentTime, 0.35);
+    }, 320);
   }
 
   public async start(volume: number) {
@@ -213,15 +285,18 @@ export class AmbientMusicEngine {
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setValueAtTime(Math.max(0.0005, this.masterGain.gain.value), now);
-      this.masterGain.gain.linearRampToValueAtTime(this.targetGain(), now + 0.8);
+      this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+      this.masterGain.gain.linearRampToValueAtTime(this.targetGain(), now + 1.4);
     }
   }
 
   public setVolume(volume: number) {
     this.volume = volume;
+    if (this.ctx && this.ctx.state === 'suspended' && volume > 0) {
+      this.ctx.resume().catch(() => {});
+    }
     if (this.ctx && this.masterGain && this.running && !this.fadingOut) {
-      this.masterGain.gain.setTargetAtTime(this.targetGain(), this.ctx.currentTime, 0.08);
+      this.masterGain.gain.setTargetAtTime(this.targetGain(), this.ctx.currentTime, 0.1);
     }
   }
 
@@ -234,28 +309,28 @@ export class AmbientMusicEngine {
     this.fadingOut = true;
     const now = this.ctx.currentTime;
     this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setValueAtTime(Math.max(0.0005, this.masterGain.gain.value), now);
-    this.masterGain.gain.linearRampToValueAtTime(0.0005, now + 0.7);
+    this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+    this.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.9);
     window.setTimeout(() => {
       if (!this.running && this.fadingOut) {
         this.fadingOut = false;
         this.teardown();
       }
-    }, 760);
+    }, 960);
   }
 
   public teardown() {
     if (this.pianoTimer !== null) window.clearTimeout(this.pianoTimer);
-    if (this.waveInterval !== null) window.clearInterval(this.waveInterval);
+    if (this.chordInterval !== null) window.clearInterval(this.chordInterval);
     if (this.duckInterval !== null) window.clearInterval(this.duckInterval);
-    this.pianoTimer = this.waveInterval = this.duckInterval = null;
+    this.pianoTimer = this.chordInterval = this.duckInterval = null;
     this.activeNodes.forEach((n) => {
       try {
         if ('stop' in n && typeof (n as OscillatorNode).stop === 'function') {
           (n as OscillatorNode).stop();
         }
       } catch {
-        // ignore already stopped
+        // ignore
       }
       try {
         n.disconnect();
@@ -310,7 +385,9 @@ export class FrequencyAudioEngine {
 
   public play(base: number, beat: number, beatVol: number, ambType: AmbientNoiseType, ambVol: number) {
     this.stop();
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     this.ctx = ctx;
