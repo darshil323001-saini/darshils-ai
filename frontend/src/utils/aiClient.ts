@@ -10,10 +10,15 @@ export interface AiSettings {
 
 const STORAGE_KEY = 'aurevia-backend-settings';
 const ENV_API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '');
+const IS_LOCAL_HOST =
+  typeof window !== 'undefined' &&
+  /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname);
 
-// In local dev, empty string routes through Vite's secure /api proxy -> http://localhost:3001
+// Auto-detect environment:
+// - On localhost -> route through Vite's /api proxy -> http://localhost:3001
+// - On any live/deployed domain (Vercel, etc.) -> auto-connect to Render cloud backend!
 export const DEFAULT_AI_SETTINGS: AiSettings = {
-  mode: 'local',
+  mode: ENV_API_URL || IS_LOCAL_HOST ? 'local' : 'hosted',
   customBackendUrl: ENV_API_URL || '',
 };
 
@@ -24,12 +29,17 @@ export function loadAiSettings(): AiSettings {
     localStorage.removeItem('aurevia-ai-settings');
     if (!raw) return DEFAULT_AI_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AiSettings>;
+    const customBackendUrl =
+      typeof parsed.customBackendUrl === 'string'
+        ? parsed.customBackendUrl.trim().replace(/\/+$/, '')
+        : ENV_API_URL || '';
+    // On a live deployed site, auto-heal stale saved 'local' mode with no custom URL -> 'hosted'
+    const rawMode: BackendMode = parsed.mode === 'hosted' ? 'hosted' : 'local';
+    const mode: BackendMode =
+      !IS_LOCAL_HOST && rawMode === 'local' && !customBackendUrl ? 'hosted' : rawMode;
     return {
-      mode: parsed.mode === 'hosted' ? 'hosted' : 'local',
-      customBackendUrl:
-        typeof parsed.customBackendUrl === 'string'
-          ? parsed.customBackendUrl.trim().replace(/\/+$/, '')
-          : ENV_API_URL || '',
+      mode,
+      customBackendUrl,
     };
   } catch {
     return DEFAULT_AI_SETTINGS;
@@ -55,8 +65,9 @@ export async function checkAiHealth(settings: AiSettings): Promise<AiStatusInfo>
   const baseUrl = getActiveBackendUrl(settings);
   try {
     const res = await fetch(`${baseUrl}/api/ai/status`, {
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(12000),
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (data.online) {
       return {
