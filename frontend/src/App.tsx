@@ -19,6 +19,7 @@ import { ApiSettingsModal } from './components/ApiSettingsModal';
 import { FullPageChat } from './components/FullPageChat';
 import { StickmanArena } from './components/StickmanArena';
 import { MoodPopupModal, type MoodPopupContext } from './components/MoodPopupModal';
+import type { MoodAction } from './data/moodPlaybooks';
 import { FloatingMoodBadge } from './components/FloatingMoodBadge';
 import { SANCTUARIES, type FeatureHighlight, type MoodOption } from './data/aureviaContent';
 import {
@@ -89,6 +90,7 @@ export function App() {
   const [activeSanctuary, setActiveSanctuary] = useState<SanctuaryItem>(SANCTUARIES[0]);
   const [panelMode, setPanelMode] = useState<'chat' | 'clarity'>('chat');
   const [wellnessTab, setWellnessTab] = useState<WellnessTab>('frequency');
+  const [suggestedFreqId, setSuggestedFreqId] = useState<string | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [apiSettingsOpen, setApiSettingsOpen] = useState(false);
   const [aiSettings, setAiSettings] = useState<AiSettings>(() => loadAiSettings());
@@ -358,8 +360,7 @@ export function App() {
       lastBeforeMoodRef.current = entry;
       handleUpdateMoods([entry, ...moods].slice(0, 50));
       engineRef.current?.setAccentColor(option.color);
-      showToast(`Mood saved: ${option.emoji} ${option.label} — ${option.meaning}`);
-      setMoodPopup((prev) => ({ ...prev, open: false }));
+      showToast(`Mood saved: ${option.emoji} ${option.label} — suggested reset plan ready!`);
     },
     [moodPopup.context, moodPopup.modeName, moods, handleUpdateMoods, showToast],
   );
@@ -512,6 +513,32 @@ export function App() {
       }
     },
     [handleOpenFullChat],
+  );
+
+  const handleLaunchMoodAction = useCallback(
+    (action: MoodAction) => {
+      if (action.type === 'arena') {
+        handleOpenArena();
+        return;
+      }
+      if (action.type === 'voice') {
+        launchVoiceWithMoodCheck();
+        return;
+      }
+      if (action.type === 'clarity') {
+        handleOpenFullChat('clarity');
+        return;
+      }
+      if (action.type === 'chat') {
+        handleOpenFullChat('chat', action.prompt);
+        return;
+      }
+      if (action.type === 'tab') {
+        if (action.freqId) setSuggestedFreqId(action.freqId);
+        handleNavigate('showcase', action.tab);
+      }
+    },
+    [handleOpenArena, launchVoiceWithMoodCheck, handleOpenFullChat, handleNavigate],
   );
 
   const handleOpenSanctuary = useCallback(
@@ -712,6 +739,9 @@ export function App() {
         <ProductShowcase
           activeTab={wellnessTab}
           aiSettings={aiSettings}
+          suggestedFreqId={suggestedFreqId}
+          onConsumeSuggestedFreq={() => setSuggestedFreqId(null)}
+          onLaunchMoodAction={handleLaunchMoodAction}
           onTabChange={setWellnessTab}
           onMoodAccent={(hex) => engineRef.current?.setAccentColor(hex)}
           onFreqPlayingChange={handleFreqPlayingChange}
@@ -773,13 +803,14 @@ export function App() {
         onClose={closeVoiceWithMoodCheck}
       />
 
-      {/* Universal 10-Emoji Mood Check-In Sequence Popup */}
+      {/* Universal 10-Emoji Mood Check-In + Adaptive Feature Guidance Popup */}
       <MoodPopupModal
         open={moodPopup.open}
         context={moodPopup.context}
         modeName={moodPopup.modeName}
         beforeMood={lastBeforeMoodRef.current}
         onSelect={handleSelectPopupMood}
+        onLaunchAction={handleLaunchMoodAction}
         onSkip={handleSkipMoodPopup}
       />
 

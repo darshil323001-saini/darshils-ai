@@ -185,7 +185,7 @@ export function HoneycombCursor({ mode = 'ants' }: HoneycombCursorProps) {
     <div
       ref={rootRef}
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-[60] hidden md:block transition-opacity duration-200 will-change-transform"
+      className="pointer-events-none fixed left-0 top-0 z-[999] hidden md:block transition-opacity duration-200 will-change-transform"
       style={{ opacity: 0 }}
     >
       {/* Expanding water-ripple ring (Plants mode only) */}

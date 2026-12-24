@@ -1,18 +1,52 @@
 import { useEffect, useRef, useState } from 'react';
-import { Waves, Wind, Smile, Sprout, Play, Pause, Square, Plus, Trash2, Check } from 'lucide-react';
+import {
+  Waves,
+  Wind,
+  Smile,
+  Sprout,
+  Play,
+  Pause,
+  Square,
+  Plus,
+  Trash2,
+  Check,
+  ArrowRight,
+  Swords,
+  Sparkles,
+  MessageSquare,
+  Mic,
+} from 'lucide-react';
 import {
   BREATH_PATTERNS,
   FREQ_DATA,
   MOOD_OPTIONS,
   QUICK_HABITS,
 } from '../data/aureviaContent';
+import {
+  MOOD_PLAYBOOKS,
+  type MoodAction,
+  type MoodStepIcon,
+} from '../data/moodPlaybooks';
 import { askAureviaAI, type AiSettings } from '../utils/aiClient';
 import { FrequencyAudioEngine, type AmbientNoiseType } from '../utils/audioEngine';
 import type { FrequencyPreset, HabitItem, MoodEntry, WellnessTab } from '../types';
 
+const PLAYBOOK_ICONS: Record<MoodStepIcon, typeof Wind> = {
+  wind: Wind,
+  swords: Swords,
+  waves: Waves,
+  sparkles: Sparkles,
+  message: MessageSquare,
+  mic: Mic,
+  sprout: Sprout,
+};
+
 interface ProductShowcaseProps {
   activeTab: WellnessTab;
   aiSettings: AiSettings;
+  suggestedFreqId?: string | null;
+  onConsumeSuggestedFreq?: () => void;
+  onLaunchMoodAction?: (action: MoodAction) => void;
   onTabChange: (tab: WellnessTab) => void;
   onMoodAccent: (hex: string) => void;
   onFreqPlayingChange: (playing: boolean) => void;
@@ -26,6 +60,9 @@ interface ProductShowcaseProps {
 export function ProductShowcase({
   activeTab,
   aiSettings,
+  suggestedFreqId,
+  onConsumeSuggestedFreq,
+  onLaunchMoodAction,
   onTabChange,
   onMoodAccent,
   onFreqPlayingChange,
@@ -56,6 +93,19 @@ export function ProductShowcase({
       cancelAnimationFrame(waveRafRef.current);
     };
   }, []);
+
+  // Auto-highlight exact recommended Frequency preset when launched from Mood Guidance
+  useEffect(() => {
+    if (!suggestedFreqId) return;
+    const found = FREQ_DATA.find((f) => f.id === suggestedFreqId);
+    if (found) {
+      setFcCondition(found.id);
+      setFcMatch(found);
+      setFlippedId(found.id);
+      onToast(`Recommended beat ready: ${found.title} (${found.hzLabel})`);
+    }
+    onConsumeSuggestedFreq?.();
+  }, [suggestedFreqId, onConsumeSuggestedFreq, onToast]);
 
   useEffect(() => {
     onFreqPlayingChange(freqPlaying);
@@ -682,6 +732,69 @@ export function ProductShowcase({
                         >
                           {moodLoading ? 'Reflecting…' : 'Save & Get AI Reflection'}
                         </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedMood && MOOD_PLAYBOOKS[selectedMood.label] && (
+                    <div
+                      className="rounded-2xl border p-4 space-y-3"
+                      style={{
+                        borderColor: `${selectedMood.color}45`,
+                        background: `linear-gradient(135deg, ${selectedMood.color}12, rgba(15,23,42,0.7))`,
+                      }}
+                    >
+                      <div>
+                        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.15em]" style={{ color: selectedMood.color }}>
+                          Smart Suggestion for {selectedMood.emoji} {selectedMood.label}
+                        </div>
+                        <h4 className="mt-0.5 font-display text-sm font-extrabold text-white">
+                          {MOOD_PLAYBOOKS[selectedMood.label].headline}
+                        </h4>
+                        <p className="mt-1 text-[11px] text-slate-300 leading-relaxed">
+                          {MOOD_PLAYBOOKS[selectedMood.label].scienceNote}
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {MOOD_PLAYBOOKS[selectedMood.label].steps.map((st) => {
+                          const SIcon = PLAYBOOK_ICONS[st.icon];
+                          return (
+                            <button
+                              key={st.stage}
+                              type="button"
+                              onClick={() => {
+                                if (onLaunchMoodAction) {
+                                  onLaunchMoodAction(st.action);
+                                } else if (st.action.type === 'tab') {
+                                  const fid = st.action.freqId;
+                                  if (fid) {
+                                    const found = FREQ_DATA.find((f) => f.id === fid);
+                                    if (found) {
+                                      setFcCondition(found.id);
+                                      setFcMatch(found);
+                                      setFlippedId(found.id);
+                                    }
+                                  }
+                                  onTabChange(st.action.tab);
+                                }
+                              }}
+                              className="flex flex-col justify-between gap-2 rounded-xl border border-white/12 bg-[#0B1221]/90 p-3 text-left transition-all hover:-translate-y-0.5 hover:bg-[#131D31] cursor-pointer"
+                            >
+                              <div>
+                                <div className="flex items-center gap-1.5 font-mono text-[9px] font-extrabold uppercase tracking-[0.1em]" style={{ color: st.accentHex }}>
+                                  <SIcon className="h-3 w-3 shrink-0" />
+                                  <span className="truncate">{st.stage.replace(/^STEP \d+ • /, '')}</span>
+                                </div>
+                                <div className="mt-1 text-[11.5px] font-bold text-white leading-snug">
+                                  {st.featureName}
+                                </div>
+                              </div>
+                              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold" style={{ color: st.accentHex }}>
+                                {st.cta} <ArrowRight className="h-3 w-3" />
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
