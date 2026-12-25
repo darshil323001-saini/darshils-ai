@@ -470,11 +470,11 @@ export class SwarmEngine implements SwarmEngineHandle {
       }
     };
 
-    // Shift giant AUREVIA heading cleanly into the upper band so it NEVER overlaps tagline or drought crack!
+    // Keep preloader "AUREVIA" cleanly centered & sized generously inside the upper band
     this.anchors.set('preloader', {
       cx: this.width * 0.5,
       cy: this.height * 0.25,
-      w: Math.min(this.width * 0.88, 1080),
+      w: Math.min(this.width * 0.92, 1080),
       h: Math.min(this.height * 0.26, 230),
     });
 
@@ -892,8 +892,9 @@ export class SwarmEngine implements SwarmEngineHandle {
     this.idleBlend += (targetIdle - this.idleBlend) * (1 - Math.exp(-idleRate * dt));
 
     const time = this.elapsed;
-    // Crisp boosted visibility on phones so ants/fireflies/leaves never look like invisible specks!
+    // Crisp visibility on phones, with exact 1/3 trail length (15 scouts vs 44 on desktop!)
     const mobileScale = this.width < 640 ? 1.04 : 1.0;
+    const activeScouts = isMobileView ? Math.max(12, Math.round(SCOUT_COUNT / 3)) : SCOUT_COUNT;
     const isPlants = this.insectType === 'plants';
     const speedScale = (this.reducedMotion ? 0.35 : 1.0) * this.settings.speed;
 
@@ -902,6 +903,11 @@ export class SwarmEngine implements SwarmEngineHandle {
     const angleFactor = 1 - Math.exp(-(isPlants ? 9.0 : 22.0) * dt);
 
     for (let k = 0; k < SCOUT_COUNT; k++) {
+      if (k >= activeScouts) {
+        this.opacity[k] = 0;
+        this.scale[k] = 0;
+        continue;
+      }
       // 1. Moving: tight insect line OR gentle swirling botanical trail
       const sample = this.sampleTrailAtArcDist(
         COLUMN_START_DIST + k * (isPlants ? 13.5 : COLUMN_SPACING) * mobileScale,
@@ -1031,11 +1037,11 @@ export class SwarmEngine implements SwarmEngineHandle {
         }
       }
 
-      // Subtle living micro-crawling jitter (or calm breeze sway in Plants mode)
+      // Subtle living micro-crawling jitter (keep preloader text EXTRA tight so letters stay razor clear!)
       const sd = this.seed[i];
       const jitterAmp = isPlants
-        ? (isPreloaderText ? 2.4 : isShowcase ? 7.8 : 4.2)
-        : (isPreloaderText ? 1.5 : isShowcase ? 5.0 : 2.1);
+        ? (isPreloaderText ? 0.9 : isShowcase ? 7.8 : 4.2)
+        : (isPreloaderText ? 0.45 : isShowcase ? 5.0 : 2.1);
       const swayFreq = isPlants ? 0.95 : 1.7;
       tx += Math.sin(time * (swayFreq + sd * 1.1) + sd * 41.0) * jitterAmp;
       ty += Math.cos(time * (swayFreq * 0.8 + sd * 1.2) + sd * 29.0) * jitterAmp;
@@ -1135,9 +1141,14 @@ export class SwarmEngine implements SwarmEngineHandle {
       this.curG[i] += (tg - this.curG[i]) * colorEase;
       this.curB[i] += (tb - this.curB[i]) * colorEase;
 
-      const sizeMult = (isPreloaderText ? 0.92 : isShowcase ? 0.95 : 1.0) * (isPlants ? 1.18 : 1.0);
+      // Crisp tiny sprites during preloader wordmark so A-U-R-E-V-I-A strokes stay ultra-sharp!
+      const sizeMult = isPreloaderText
+        ? (this.width < 640 ? 0.44 : 0.62)
+        : (isShowcase ? 0.95 : 1.0) * (isPlants ? 1.18 : 1.0);
       this.scale[i] = this.baseScale[i] * pt.scale * responsiveSize * sizeMult;
-      this.opacity[i] = (isShowcase ? 0.78 + 0.14 * Math.sin(time * 2 + sd * 10) : 0.95) * (isPlants ? 0.88 : 1.0);
+      this.opacity[i] = isPreloaderText
+        ? 0.98
+        : (isShowcase ? 0.78 + 0.14 * Math.sin(time * 2 + sd * 10) : 0.95) * (isPlants ? 0.88 : 1.0);
       this.glowBoost[i] = pt.accentWeight > 0.45 ? (isPlants ? 0.28 : 0.38) : (isPlants ? 0.08 : 0.06);
     }
   }
@@ -1288,6 +1299,7 @@ export class SwarmEngine implements SwarmEngineHandle {
     const density = this.settings.density;
     const densityKeep = Math.min(1, Math.max(0.28, density));
     const scaleBoost = 0.88 + Math.min(1.4, density) * 0.14;
+    const activeScouts = this.width < 768 ? Math.max(12, Math.round(SCOUT_COUNT / 3)) : SCOUT_COUNT;
 
     for (let i = 0; i < TOTAL_COUNT; i++) {
       // Colony first, workflow couriers second, cursor marching column always crisp on top!
@@ -1301,7 +1313,8 @@ export class SwarmEngine implements SwarmEngineHandle {
       }
 
       const isColony = i >= SCOUT_COUNT && i < COLONY_END;
-      const keep = !isColony || this.seed[i] <= densityKeep;
+      const isHiddenScout = i < SCOUT_COUNT && i >= activeScouts;
+      const keep = !isHiddenScout && (!isColony || this.seed[i] <= densityKeep);
 
       const ang = this.angle[i];
       const sc = keep ? this.scale[i] * scaleBoost : 0;

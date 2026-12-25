@@ -169,43 +169,111 @@ export function sampleShape(
   }
 }
 
-/** Preloader: giant centered "AUREVIA" with horizontal gradient #1A2B49 -> #2563EB */
+/** Preloader: ultra-crisp, razor-legible "AUREVIA" wordmark with clean gradient & ZERO stray noise dots */
 function samplePreloaderText(count: number, width: number, height: number): SampledPoint[] {
-  const cw = Math.max(640, Math.min(1200, Math.round(width * 0.92)));
-  const ch = Math.max(220, Math.min(360, Math.round(height * 0.42)));
+  const cw = 960;
+  const ch = 260;
 
   const canvas = document.createElement('canvas');
   canvas.width = cw;
   canvas.height = ch;
   const ctx = canvas.getContext('2d')!;
 
-  const fontSize = Math.min(cw * 0.165, ch * 0.72, 168);
-  ctx.font = `800 ${fontSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
+  // Generous bold tracked letters so A, U, R, E, V, I, A have crisp wide gaps between strokes
+  const fontSize = 152;
+  ctx.font = `900 ${fontSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const grad = ctx.createLinearGradient(cw * 0.12, 0, cw * 0.88, 0);
+  const grad = ctx.createLinearGradient(cw * 0.1, 0, cw * 0.9, 0);
   grad.addColorStop(0.0, '#1A2B49');
-  grad.addColorStop(0.42, '#1A2B49');
-  grad.addColorStop(0.72, '#1D4ED8');
+  grad.addColorStop(0.32, '#1A2B49');
+  grad.addColorStop(0.68, '#1D4ED8');
   grad.addColorStop(1.0, '#2563EB');
 
+  // Slight manual letter tracking so adjacent strokes NEVER merge together on small phones!
+  const letters = 'AUREVIA'.split('');
+  const tracking = 18;
+  const widths = letters.map((chStr) => ctx.measureText(chStr).width);
+  const totalW = widths.reduce((a, b) => a + b, 0) + tracking * (letters.length - 1);
+  let cursorX = (cw - totalW) * 0.5;
   ctx.fillStyle = grad;
-  ctx.fillText('AUREVIA', cw * 0.5, ch * 0.52);
-
-  // Subtle decorative swarming spark dots flanking the text
-  const rand = mulberry32(99);
-  for (let i = 0; i < 16; i++) {
-    const px = cw * (0.1 + rand() * 0.8);
-    const py = ch * (0.14 + rand() * 0.72);
-    ctx.beginPath();
-    ctx.fillStyle = rand() > 0.5 ? '#2563EB' : '#1A2B49';
-    ctx.arc(px, py, 2 + rand() * 2.5, 0, Math.PI * 2);
-    ctx.fill();
+  for (let i = 0; i < letters.length; i++) {
+    ctx.fillText(letters[i], cursorX + widths[i] * 0.5, ch * 0.52);
+    cursorX += widths[i] + tracking;
   }
 
-  const scaleFactor = Math.min(1.0, (width * 0.92) / cw);
-  return sampleCanvas(canvas, count, 101, scaleFactor);
+  // Fit generously across anchor box on both narrow 320px phones and wide desktops
+  const scaleX = (width * 0.96) / Math.max(1, totalW + 24);
+  const scaleY = (height * 0.92) / (fontSize + 18);
+  const scaleFactor = Math.min(scaleX, scaleY, 1.15);
+
+  const img = ctx.getImageData(0, 0, cw, ch).data;
+  const edgePts: SampledPoint[] = [];
+  const fillPts: SampledPoint[] = [];
+  const stride = 2;
+  const halfW = cw * 0.5;
+  const halfH = ch * 0.5;
+  const rand = mulberry32(101 + 17);
+
+  for (let y = stride; y < ch - stride; y += stride) {
+    for (let x = stride; x < cw - stride; x += stride) {
+      const i = (y * cw + x) * 4;
+      if (img[i + 3] < 140) continue;
+
+      const r = img[i] / 255;
+      const g = img[i + 1] / 255;
+      const b = img[i + 2] / 255;
+
+      const aL = img[(y * cw + (x - stride)) * 4 + 3];
+      const aR = img[(y * cw + (x + stride)) * 4 + 3];
+      const aU = img[((y - stride) * cw + x) * 4 + 3];
+      const aD = img[((y + stride) * cw + x) * 4 + 3];
+      const isEdge = aL < 120 || aR < 120 || aU < 120 || aD < 120;
+      const blueness = Math.max(0, Math.min(1, (b - 0.36) / 0.52));
+
+      const pt: SampledPoint = {
+        x: (x - halfW) * scaleFactor,
+        y: (y - halfH) * scaleFactor,
+        r,
+        g,
+        b,
+        accentWeight: blueness,
+        scale: isEdge ? 0.95 : 0.72,
+      };
+      if (isEdge) edgePts.push(pt);
+      else fillPts.push(pt);
+    }
+  }
+
+  shuffleInPlace(edgePts, 104);
+  shuffleInPlace(fillPts, 110);
+
+  // Heavy 76% edge bias makes every single letter contour razor-sharp!
+  const out: SampledPoint[] = [];
+  const edgeQuota = Math.min(edgePts.length, Math.floor(count * 0.76));
+  for (let i = 0; i < edgeQuota; i++) out.push(edgePts[i]);
+  const fillQuota = Math.min(fillPts.length, count - out.length);
+  for (let i = 0; i < fillQuota; i++) out.push(fillPts[i]);
+
+  const baseLen = Math.max(1, out.length);
+  let k = 0;
+  while (out.length < count) {
+    const src = out[k % baseLen];
+    out.push({
+      x: src.x + (rand() - 0.5) * 0.8,
+      y: src.y + (rand() - 0.5) * 0.8,
+      r: src.r,
+      g: src.g,
+      b: src.b,
+      accentWeight: src.accentWeight,
+      scale: src.scale,
+    });
+    k++;
+  }
+
+  shuffleInPlace(out, 142);
+  return out;
 }
 
 /** Hero: Circular royal-blue badge containing a detailed top-down insect silhouette */
