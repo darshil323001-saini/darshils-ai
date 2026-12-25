@@ -562,7 +562,7 @@ export function FullPageChat({
           Conversations
         </div>
 
-        <div className="flex-1 overflow-y-auto space-y-1 pr-1">
+        <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain space-y-1 pr-1">
           {conversations.map((c) => {
             const active = c.id === activeConv?.id;
             return (
@@ -960,15 +960,24 @@ export function FullPageChat({
                     </div>
                   </div>
                 )}
-                {activeConv && activeConv.messages.some((m) => m.role === 'assistant' && !m.isError) && !loading && (
+                {activeConv &&
+                  !loading &&
+                  activeConv.messages.some((m) => m.role === 'assistant' && !m.isError) &&
+                  activeConv.messages.some(
+                    (m) =>
+                      m.role === 'user' &&
+                      /\b(bye|goodbye|good night|gn|chalta|chalti|ja raha|ja rahi|so raha|so rahi|bas ab|shukriya|alvida|thanks|thank you|later|tc)\b/i.test(
+                        m.text,
+                      ),
+                  ) && (
                   <div className="rounded-2xl border border-[#A78BFA]/30 bg-[#0E1626]/85 p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-bold text-purple-200">
-                          Ab tumhara mood kaisa hai?
+                          Starting aur ab ke mood mein kya difference aaya?
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          10 moods — tap your current expression or open the full tracker.
+                          Jaane se pehle Mood Mode mein jaakar apna final mood note kar sakte ho.
                         </div>
                       </div>
                       <button
@@ -1085,7 +1094,7 @@ export function FullPageChat({
           </>
         ) : (
           /* Full-Page 4-Step Clarity Flow */
-          <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-10 flex items-center justify-center">
+          <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-8 py-10 flex items-center justify-center">
             <div className="w-full max-w-2xl">
               <p className="text-xs text-slate-400 mb-4">
                 A gentle, optional reflection exercise. Skip any step you do not want to answer.

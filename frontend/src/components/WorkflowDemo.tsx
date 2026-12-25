@@ -458,7 +458,7 @@ export function WorkflowDemo({
                   </label>
                 </div>
 
-                <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3.5 bg-[#0B1221]" data-output-line="0">
+                <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-3.5 bg-[#0B1221]" data-output-line="0">
                   {(!activeConv || activeConv.messages.length === 0) ? (
                     <div className="flex h-full flex-col items-center justify-center py-10 text-center">
                       <p className="font-display text-base font-bold text-white">{statusLabel}</p>

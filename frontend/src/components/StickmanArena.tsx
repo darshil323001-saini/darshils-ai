@@ -742,7 +742,7 @@ export function StickmanArena({ open, onClose, onOpenWellness }: StickmanArenaPr
 
       {/* PAUSE OVERLAY */}
       {hud && hud.paused && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div data-lenis-prevent className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto overscroll-contain">
           <div className="w-full max-w-xs rounded-3xl border border-[#F5C451]/35 bg-[#0E1626]/95 p-6 text-center shadow-2xl space-y-3">
             <h3 className="font-display text-2xl font-black tracking-wider text-white">PAUSED</h3>
             <button
@@ -779,7 +779,7 @@ export function StickmanArena({ open, onClose, onOpenWellness }: StickmanArenaPr
 
       {/* MATCH END SUMMARY */}
       {hud && hud.phase === 'matchEnd' && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
+        <div data-lenis-prevent className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 overflow-y-auto overscroll-contain">
           <div className="w-full max-w-lg rounded-3xl border border-[#F5C451]/45 bg-[#0E1626]/96 p-6 sm:p-8 text-center shadow-2xl">
             <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#F5C451]">
               {hud.winner === 'player'

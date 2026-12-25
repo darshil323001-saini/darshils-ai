@@ -304,20 +304,20 @@ export function ProductShowcase({
   return (
     <section
       id="showcase"
-      className="relative flex min-h-screen w-full flex-col items-center justify-center px-5 sm:px-8 py-28"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center px-3.5 sm:px-8 py-14 sm:py-28"
     >
       <div className="mx-auto w-full max-w-6xl">
         {/* Centered Header */}
-        <div className="mx-auto max-w-2xl text-center mb-11">
-          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-[#F5C451] uppercase">
+        <div className="mx-auto max-w-2xl text-center mb-6 sm:mb-11">
+          <span className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-bold tracking-[0.2em] sm:tracking-[0.22em] text-[#F5C451] uppercase">
             <span className="h-1.5 w-1.5 rounded-full bg-[#F5C451]" />
-            FEATURES 03–06 • 100% OFFLINE TOOLS
+            OFFLINE CALM SANCTUARIES
           </span>
-          <h2 className="mt-4 font-display text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white">
+          <h2 className="mt-2.5 sm:mt-4 font-display text-2xl sm:text-4xl md:text-5xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white">
             Calm sanctuaries{' '}
             <span className="text-[#F5C451]">in action</span>
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-slate-300">
+          <p className="mt-2.5 sm:mt-4 text-xs sm:text-base text-slate-300">
             Frequency Lake, Breathe Garden, Mood Check-In, and Daily Habits run privately right inside your browser—even offline.
           </p>
         </div>
@@ -839,7 +839,7 @@ export function ProductShowcase({
                         </button>
                       )}
                     </div>
-                    <div className="space-y-2 max-h-52 overflow-y-auto">
+                    <div data-lenis-prevent className="space-y-2 max-h-52 overflow-y-auto overscroll-contain">
                       {moods.length === 0 ? (
                         <p className="py-6 text-center text-xs text-slate-500">No check-ins yet.</p>
                       ) : (

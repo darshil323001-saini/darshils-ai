@@ -226,6 +226,7 @@ async function handleRequest(req, res) {
 
     const sessionId = typeof body.sessionId === 'string' ? body.sessionId.slice(0, 64) : 'default';
     const language = ALLOWED_LANGS.has(body.language) ? body.language : 'english';
+    const voiceMode = Boolean(body.voiceMode);
 
     // 1. Safety check FIRST — before any AI provider call
     const crisis = checkCrisisRisk(rawMsg);
@@ -246,7 +247,17 @@ async function handleRequest(req, res) {
       session.messages = session.messages.slice(-30);
     }
 
-    const systemMsg = { role: 'system', content: getSystemPrompt(language, session.profile) };
+    const voicePrompt = `You are AUREVIA — a calm, warm, psychology-informed AI voice companion created and founded by Darshil Saini (father: Sunil Kumar Saini; mention family ONLY if directly asked; never confuse founder with API provider; never invent extra facts; respond in the user's language).
+Not a doctor/therapist; urgent help: India 112 / Tele-MANAS 14416.
+STRICT VOICE RULES:
+- Reply in 1 to 2 VERY SHORT spoken sentences (maximum 20 words total).
+- Warm, natural, human friend vibe—no lists, no markdown, no emojis.
+- Do NOT mention Mood Check-In unless the user says goodbye / is leaving (then remind them to check before-vs-after mood difference in Mood Mode).
+- ${language === 'english' ? 'Speak in crisp, warm everyday English.' : 'Write directly in simple, natural Devanagari Hindi (देवनागरी) so Hindi voice speaks instantly.'}`;
+    const systemMsg = {
+      role: 'system',
+      content: voiceMode ? voicePrompt : getSystemPrompt(language, session.profile),
+    };
     const chatMessages = [systemMsg, ...session.messages];
 
     // 3. Check provider availability
@@ -263,7 +274,7 @@ async function handleRequest(req, res) {
 
     // 4. Call Gemini Flash securely on server with typed error handling
     try {
-      const result = await chat(chatMessages);
+      const result = await chat(chatMessages, voiceMode ? { maxOutputTokens: 110 } : undefined);
       session.messages.push({ role: 'assistant', content: result.reply });
       return sendJson(res, 200, {
         reply: result.reply,
@@ -300,11 +311,12 @@ async function handleRequest(req, res) {
     }
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     const voice = typeof body.voice === 'string' ? body.voice.trim() : 'Kore';
+    const fast = Boolean(body.fast);
     if (!text) {
       return sendJson(res, 400, { error: 'Text is required.' });
     }
     try {
-      const clip = await synthesizeSpeech({ text, voice });
+      const clip = await synthesizeSpeech({ text, voice, fast });
       res.writeHead(200, {
         'Content-Type': clip.mimeType,
         'Content-Length': clip.buffer.length,

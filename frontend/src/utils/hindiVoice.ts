@@ -126,6 +126,8 @@ export function stopNaturalSpeech(): void {
 export interface SpeakOptions {
   settings: AiSettings;
   voice?: AureviaVoiceName;
+  fast?: boolean;
+  preferInstantBrowser?: boolean;
   onLoading?: () => void;
   onStart?: (source: 'neural' | 'browser') => void;
   onEnd?: () => void;
@@ -193,6 +195,11 @@ export async function speakNaturalIndian(rawText: string, options: SpeakOptions)
   }
 
   options.onLoading?.();
+  if (options.preferInstantBrowser) {
+    await speakBrowserFallback(cleaned, token, options.onStart, options.onEnd);
+    return;
+  }
+
   const baseUrl = getActiveBackendUrl(options.settings);
   const voice = options.voice || loadSavedVoice();
 
@@ -203,7 +210,7 @@ export async function speakNaturalIndian(rawText: string, options: SpeakOptions)
     const res = await fetch(`${baseUrl}/api/tts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: cleaned, voice }),
+      body: JSON.stringify({ text: cleaned, voice, fast: Boolean(options.fast) }),
       signal: controller.signal,
     });
 

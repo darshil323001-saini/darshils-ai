@@ -127,6 +127,7 @@ export interface AskAiParams {
   language: ChatLanguage;
   history?: ChatMessage[];
   settings: AiSettings;
+  voiceMode?: boolean;
   signal?: AbortSignal;
 }
 
@@ -145,6 +146,7 @@ export async function askAureviaAI({
   sessionId,
   language,
   settings,
+  voiceMode = false,
   signal,
 }: AskAiParams): Promise<AskAiResult> {
   const baseUrl = getActiveBackendUrl(settings);
@@ -153,7 +155,7 @@ export async function askAureviaAI({
     res = await fetch(`${baseUrl}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, sessionId, language }),
+      body: JSON.stringify({ message, sessionId, language, voiceMode }),
       signal,
     });
   } catch (err) {

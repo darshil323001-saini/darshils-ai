@@ -5,6 +5,12 @@
 
 const { AiProviderError, redactSecret } = require('./aiProvider');
 
+const FAST_TTS_MODELS = [
+  'gemini-3.8-flash-lite-tts',
+  process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',
+  'gemini-2.5-flash-preview-tts',
+];
+
 const TTS_MODELS = [
   process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',
   'gemini-3.8-flash-lite-tts',
@@ -174,7 +180,7 @@ async function callGeminiTtsModel(apiKey, modelName, spokenText, voiceName, lang
   }
 }
 
-async function synthesizeSpeech({ text, voice = 'Sulafat' }) {
+async function synthesizeSpeech({ text, voice = 'Sulafat', fast = false }) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     throw new AiProviderError(
@@ -203,8 +209,9 @@ async function synthesizeSpeech({ text, voice = 'Sulafat' }) {
     ? await transliterateHinglishToDevanagari(apiKey, cleaned)
     : cleaned;
 
+  const modelList = fast ? FAST_TTS_MODELS : TTS_MODELS;
   let lastErr = null;
-  for (const modelName of TTS_MODELS) {
+  for (const modelName of modelList) {
     try {
       const clip = await callGeminiTtsModel(apiKey, modelName, spokenText, safeVoice, languageCode);
       setCachedClip(cacheKey, clip);

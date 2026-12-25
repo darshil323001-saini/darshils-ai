@@ -285,11 +285,12 @@ async function chatWithGroq(messages) {
 }
 
 // ── Unified Chat Function (preserves systemPrompt.js!) ──────────────────────
-async function chat(messages) {
+async function chat(messages, options = {}) {
+  const maxOutputTokens = Number(options?.maxOutputTokens) || 650;
   const p = currentConfig.provider;
   if (p === 'gemini') {
     try {
-      return await chatWithGemini(messages);
+      return await chatWithGemini(messages, maxOutputTokens);
     } catch (err) {
       if (currentConfig.groqApiKey && err.code !== 'INVALID_API_KEY') {
         return await chatWithGroq(messages);

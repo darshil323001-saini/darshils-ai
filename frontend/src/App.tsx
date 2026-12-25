@@ -372,12 +372,14 @@ export function App() {
   const launchVoiceWithMoodCheck = useCallback(() => {
     lastBeforeMoodRef.current = moods[0] || null;
     setVoiceOpen(true);
-    triggerMoodNudge('Voice Mode khula hai — abhi mood kaisa hai?');
-  }, [moods, triggerMoodNudge]);
+  }, [moods]);
 
   const closeVoiceWithMoodCheck = useCallback(() => {
     setVoiceOpen(false);
-    triggerMoodNudge('Voice Mode ke baad — ab mood kaisa hua? Tap karein ✨', 8000);
+    triggerMoodNudge(
+      'Start aur Unfiltered use karne ke baad mood mein kya difference aaya? Mood Mode mein select karein ✨',
+      8500,
+    );
   }, [triggerMoodNudge]);
 
   const handleEnter = useCallback(() => {
@@ -436,13 +438,14 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const modalLocksScroll = voiceOpen || moodPopup.open || apiSettingsOpen;
     if (arenaOpen) {
       document.body.classList.add('preloader-locked', 'arena-active');
       lenisRef.current?.stop();
       bgmRef.current?.stop();
     } else {
       document.body.classList.remove('arena-active');
-      if (chatPageOpen) {
+      if (chatPageOpen || modalLocksScroll) {
         document.body.classList.add('preloader-locked');
         lenisRef.current?.stop();
       } else if (entered) {
@@ -451,7 +454,7 @@ export function App() {
         if (bgmEnabled) void bgmRef.current?.start(bgmVolume);
       }
     }
-  }, [arenaOpen, chatPageOpen, entered, bgmEnabled, bgmVolume]);
+  }, [arenaOpen, chatPageOpen, voiceOpen, moodPopup.open, apiSettingsOpen, entered, bgmEnabled, bgmVolume]);
 
   const handleOpenArena = useCallback(() => {
     setChatPageOpen(false);
@@ -470,7 +473,6 @@ export function App() {
 
   const handleOpenFullChat = useCallback(
     (mode: 'chat' | 'clarity' = 'chat', initialPrompt?: string) => {
-      const modeLabel = mode === 'clarity' ? 'Clarity Flow' : 'Chat';
       lastBeforeMoodRef.current = moods[0] || null;
       setPanelMode(mode);
       if (initialPrompt) setChatInitialPrompt(initialPrompt);
@@ -478,9 +480,8 @@ export function App() {
       if (window.location.hash !== '#/chat') {
         window.history.pushState(null, '', '#/chat');
       }
-      triggerMoodNudge(`${modeLabel} khula hai — start mood note karna hai?`, 5500);
     },
-    [moods, triggerMoodNudge],
+    [moods],
   );
 
   const handleCloseFullChat = useCallback(
@@ -491,7 +492,10 @@ export function App() {
         window.history.pushState(null, '', window.location.pathname + window.location.search);
       }
       if (!skipAfterNudge) {
-        triggerMoodNudge(`${exitedMode} ke baad ab mood kaisa hua? Tap karein ✨`, 8500);
+        triggerMoodNudge(
+          `Start aur ${exitedMode} ke baad mood mein kya difference aaya? Mood Mode mein select karein ✨`,
+          8500,
+        );
       }
     },
     [panelMode, triggerMoodNudge],
@@ -559,14 +563,9 @@ export function App() {
         handleOpenFullChat('chat');
         return;
       }
-      if (item.targetTab && item.targetTab !== 'mood') {
-        handleNavigate(item.targetSection, item.targetTab);
-        triggerMoodNudge(`${item.title} use karne ke baad mood kaisa laga?`, 6500);
-        return;
-      }
       handleNavigate(item.targetSection, item.targetTab);
     },
-    [handleNavigate, handleOpenFullChat, handleOpenArena, launchVoiceWithMoodCheck, triggerMoodNudge],
+    [handleNavigate, handleOpenFullChat, handleOpenArena, launchVoiceWithMoodCheck],
   );
 
   const handleOpenFeature = useCallback(
@@ -587,14 +586,9 @@ export function App() {
         handleOpenFullChat('chat');
         return;
       }
-      if (feat.targetTab && feat.targetTab !== 'mood') {
-        handleNavigate(feat.targetSection, feat.targetTab);
-        triggerMoodNudge(`${feat.title} ke baad ab mood kaisa hai?`, 6500);
-        return;
-      }
       handleNavigate(feat.targetSection, feat.targetTab);
     },
-    [handleNavigate, handleOpenFullChat, handleOpenArena, launchVoiceWithMoodCheck, triggerMoodNudge],
+    [handleNavigate, handleOpenFullChat, handleOpenArena, launchVoiceWithMoodCheck],
   );
 
   // localStorage persistence handlers

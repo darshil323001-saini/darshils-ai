@@ -16,16 +16,16 @@ export function ClosingSection({
   return (
     <section
       id="closing"
-      className="relative flex min-h-screen w-full flex-col justify-between px-5 sm:px-8 pt-28 pb-12"
+      className="relative flex min-h-screen w-full flex-col justify-between px-3.5 sm:px-8 pt-14 pb-28 sm:pt-28 sm:pb-12"
     >
-      <div className="mx-auto my-auto grid w-full max-w-7xl grid-cols-1 lg:grid-cols-12 items-center gap-12">
-        <div className="lg:col-span-7 relative z-10 space-y-6">
-          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-[#F5C451] uppercase">
+      <div className="mx-auto my-auto grid w-full max-w-7xl grid-cols-1 lg:grid-cols-12 items-center gap-7 sm:gap-12">
+        <div className="lg:col-span-7 relative z-10 space-y-4 sm:space-y-6">
+          <span className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-bold tracking-[0.18em] sm:tracking-[0.22em] text-[#F5C451] uppercase">
             <span className="h-1.5 w-1.5 rounded-full bg-[#F5C451]" />
             FEATURE 10 • PRIVACY, SAFETY & HOW AUREVIA WORKS
           </span>
 
-          <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold leading-[1.03] tracking-[-0.035em] text-white">
+          <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-extrabold leading-[1.04] tracking-[-0.035em] text-white">
             Your mind matters.
             <br />
             Let’s understand
@@ -105,19 +105,19 @@ export function ClosingSection({
         <div className="lg:col-span-5 flex items-center justify-center">
           <div
             data-swarm-anchor="closing"
-            className="relative h-[270px] sm:h-[340px] md:h-[400px] w-full max-w-[540px]"
+            className="relative h-[185px] sm:h-[310px] md:h-[400px] w-full max-w-[540px]"
             aria-hidden="true"
           />
         </div>
       </div>
 
-      <footer className="relative z-10 mx-auto mt-16 flex w-full max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-slate-400">
+      <footer className="relative z-10 mx-auto mt-10 sm:mt-16 flex w-full max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 border-t border-white/10 pt-6 sm:pt-8 text-[11px] sm:text-xs text-slate-400">
         <div className="flex items-center gap-2.5 font-display font-extrabold tracking-[0.14em] text-white">
           <span className="h-2 w-2 rounded-full bg-[#F5C451]" />
           AUREVIA
         </div>
-        <div>Built for educational & personal wellness use • Not a clinical tool</div>
-        <div className="flex items-center gap-5 pb-14 sm:pb-0 sm:pr-60">
+        <div className="text-center">Built for educational & personal wellness use • Not a clinical tool</div>
+        <div className="flex items-center gap-5 pb-4 sm:pb-0 sm:pr-60">
           <button type="button" onClick={() => onNavigate('features')} className="hover:text-[#F5C451] cursor-pointer">
             Features
           </button>

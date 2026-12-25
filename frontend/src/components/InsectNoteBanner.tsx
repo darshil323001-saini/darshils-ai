@@ -275,9 +275,9 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
   return (
     <section
       aria-label="How AUREVIA Helps"
-      className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8 pt-4 pb-24"
+      className="relative z-10 mx-auto w-full max-w-7xl px-3.5 sm:px-8 pt-2 pb-12 sm:pt-4 sm:pb-24"
     >
-      <div className="rounded-[2rem] border border-[#F5C451]/25 bg-[#0B1221]/88 p-6 sm:p-10 shadow-[0_30px_80px_-24px_rgba(0,0,0,0.8)] backdrop-blur-sm overflow-hidden">
+      <div className="rounded-3xl sm:rounded-[2rem] border border-[#F5C451]/25 bg-[#0B1221]/88 p-4 sm:p-10 shadow-[0_30px_80px_-24px_rgba(0,0,0,0.8)] backdrop-blur-sm overflow-hidden">
         <div className="flex items-center justify-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#F5C451] mb-1">
           <span className="h-1.5 w-1.5 rounded-full bg-[#F5C451] shadow-[0_0_8px_#F5C451]" />
           INNER LIGHT & CLARITY • LIVING SWARM HEADLINE
@@ -293,20 +293,20 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
         </div>
 
         {/* Psychological Hook */}
-        <p className="mx-auto mt-2 max-w-2xl text-center font-display text-lg sm:text-2xl font-bold tracking-[-0.02em] text-white leading-snug">
+        <p className="mx-auto mt-1 sm:mt-2 max-w-2xl text-center font-display text-sm sm:text-2xl font-bold tracking-[-0.02em] text-white leading-snug">
           When your mind won’t stop replaying the same loop,{' '}
           <span className="text-[#F5C451]">AUREVIA helps you pause, reframe, and breathe again.</span>
         </p>
 
-        {/* 4 Core Power Pillars */}
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* 4 Core Power Pillars (sleek 2x2 grid on phones!) */}
+        <div className="mt-5 sm:mt-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {pillars.map(({ icon: Icon, color, title, desc }) => (
             <div
               key={title}
-              className="rounded-2xl border border-white/10 bg-[#0E1626]/95 p-5 flex flex-col gap-2 hover:border-white/25 transition-colors"
+              className="rounded-2xl border border-white/10 bg-[#0E1626]/95 p-3 sm:p-5 flex flex-col gap-1.5 sm:gap-2 hover:border-white/25 transition-colors"
             >
               <span
-                className="flex h-10 w-10 items-center justify-center rounded-xl border"
+                className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl border"
                 style={{
                   backgroundColor: `${color}1F`,
                   borderColor: `${color}55`,
@@ -314,32 +314,32 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
                   boxShadow: `0 0 18px -6px ${color}80`,
                 }}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <h3 className="mt-1 font-display text-sm font-extrabold text-white">{title}</h3>
-              <p className="text-xs leading-relaxed text-slate-300">{desc}</p>
+              <h3 className="mt-0.5 sm:mt-1 font-display text-[11.5px] sm:text-sm font-extrabold text-white leading-snug">{title}</h3>
+              <p className="text-[10px] sm:text-xs leading-relaxed text-slate-300 line-clamp-3 sm:line-clamp-none">{desc}</p>
             </div>
           ))}
         </div>
 
-        {/* 4 Real-Life Scenarios */}
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* 4 Real-Life Scenarios (sleek 2x2 grid on phones!) */}
+        <div className="mt-3 sm:mt-6 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
           {scenarios.map(({ icon: Icon, label, text }) => (
             <div
               key={label}
-              className="rounded-xl border border-[#F5C451]/16 bg-[#131D31]/75 p-4"
+              className="rounded-xl border border-[#F5C451]/16 bg-[#131D31]/75 p-2.5 sm:p-4"
             >
-              <div className="flex items-center gap-2 text-xs font-bold text-[#F5C451]">
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span>{label}</span>
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[10.5px] sm:text-xs font-bold text-[#F5C451]">
+                <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
               </div>
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-300">{text}</p>
+              <p className="mt-1 sm:mt-1.5 text-[10px] sm:text-[11.5px] leading-snug sm:leading-relaxed text-slate-300 line-clamp-3 sm:line-clamp-none">{text}</p>
             </div>
           ))}
         </div>
 
         {/* Playful Anger-Release Arena Spotlight inside Note */}
-        <div className="mt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-500/12 via-[#131D31]/90 to-[#0E1626]/95 p-5 shadow-lg">
+        <div className="mt-4 sm:mt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-500/12 via-[#131D31]/90 to-[#0E1626]/95 p-3.5 sm:p-5 shadow-lg">
           <div className="flex items-start gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-400/50 bg-rose-500/20 text-rose-300 shadow-[0_0_20px_-4px_rgba(244,63,94,0.65)]">
               <Swords className="h-5 w-5" />

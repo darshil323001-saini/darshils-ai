@@ -132,12 +132,12 @@ export function FeatureShowcase({
   return (
     <section
       id="features"
-      className="relative flex min-h-screen w-full flex-col justify-center px-5 sm:px-8 py-28"
+      className="relative flex min-h-screen w-full flex-col justify-center px-3.5 sm:px-8 py-14 sm:py-28"
     >
       {/* STICKY FLOATING TOP FEATURE COUNTER PILL (Counts 1 → 10 automatically while scrolling!) */}
       <div
         aria-live="polite"
-        className={`fixed top-[74px] left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-full border bg-[#0B1221]/92 px-4 py-2 backdrop-blur-xl shadow-2xl transition-all duration-400 ${
+        className={`fixed top-[60px] sm:top-[74px] left-1/2 -translate-x-1/2 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 sm:gap-3 rounded-full border bg-[#0B1221]/92 px-3 sm:px-4 py-1.5 sm:py-2 backdrop-blur-xl shadow-2xl transition-all duration-400 ${
           showTracker
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 -translate-y-4 pointer-events-none'
@@ -195,18 +195,18 @@ export function FeatureShowcase({
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-7xl space-y-20">
+      <div className="mx-auto w-full max-w-7xl space-y-12 sm:space-y-20">
         {/* Top Split: Side-View WebGL Insect + Selected Sanctuary Spotlight */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 sm:gap-10">
           <div className="lg:col-span-7 flex flex-col items-center">
             <div
               data-swarm-anchor="features"
-              className="relative h-[240px] sm:h-[300px] md:h-[340px] w-full max-w-[560px]"
+              className="relative h-[165px] sm:h-[280px] md:h-[340px] w-full max-w-[560px]"
               aria-hidden="true"
             />
 
             <div
-              className="relative z-10 mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 max-w-xl"
+              className="relative z-10 mt-3 sm:mt-5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 max-w-xl"
               role="tablist"
               aria-label="AUREVIA sanctuaries and tools"
             >
@@ -220,9 +220,9 @@ export function FeatureShowcase({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => onSelectSanctuary(item)}
-                    className={`group flex flex-col items-center gap-1.5 rounded-2xl border px-3 py-2.5 sm:w-[68px] transition-all duration-250 cursor-pointer ${
+                    className={`group flex flex-col items-center gap-1 sm:gap-1.5 rounded-xl sm:rounded-2xl border px-2 py-1.5 sm:px-3 sm:py-2.5 w-[60px] sm:w-[68px] transition-all duration-250 cursor-pointer ${
                       isActive
-                        ? 'bg-[#131D31] -translate-y-1 scale-105'
+                        ? 'bg-[#131D31] -translate-y-0.5 sm:-translate-y-1 scale-105'
                         : 'bg-[#0E1626]/85 border-white/12 hover:bg-[#131D31] hover:border-white/30'
                     }`}
                     style={{
@@ -231,17 +231,17 @@ export function FeatureShowcase({
                     }}
                   >
                     <span
-                      className="flex h-8 w-8 items-center justify-center rounded-xl transition-all"
+                      className="flex h-6.5 w-6.5 sm:h-8 sm:w-8 items-center justify-center rounded-lg sm:rounded-xl transition-all"
                       style={{
                         backgroundColor: `${item.accentHex}${isActive ? '33' : '1A'}`,
                         color: item.accentHex,
                         boxShadow: isActive ? `0 0 18px ${item.accentHex}55` : undefined,
                       }}
                     >
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                     <span
-                      className={`text-[10px] font-bold tracking-[-0.01em] leading-none ${
+                      className={`text-[9px] sm:text-[10px] font-bold tracking-[-0.01em] leading-none truncate max-w-full ${
                         isActive ? 'text-white' : 'text-slate-300 group-hover:text-white'
                       }`}
                     >
@@ -331,7 +331,7 @@ export function FeatureShowcase({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             {ALL_FEATURES.map((feat, idx) => {
               const Icon = FEATURE_ICONS[idx] || Sparkles;
               return (
@@ -339,7 +339,7 @@ export function FeatureShowcase({
                   key={feat.num}
                   type="button"
                   onClick={() => onOpenFeature(feat)}
-                  className="group relative flex flex-col justify-between rounded-2xl border border-white/12 bg-[#0E1626]/92 p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:bg-[#131D31] cursor-pointer overflow-hidden"
+                  className="group relative flex flex-col justify-between rounded-2xl border border-white/12 bg-[#0E1626]/92 p-3 sm:p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:bg-[#131D31] cursor-pointer overflow-hidden"
                   style={{
                     boxShadow: `0 10px 30px -16px rgba(0,0,0,0.7)`,
                   }}
@@ -347,16 +347,16 @@ export function FeatureShowcase({
                   {/* Soft ambient glow corner */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-15 group-hover:opacity-35 blur-2xl transition-opacity duration-300"
+                    className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 sm:h-28 sm:w-28 rounded-full opacity-15 group-hover:opacity-35 blur-2xl transition-opacity duration-300"
                     style={{ backgroundColor: feat.badgeColor }}
                   />
 
                   <div className="relative z-10">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                         {/* Highlighted Luminous Icon Medallion */}
                         <span
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-transform duration-300 group-hover:scale-110"
+                          className="flex h-8 w-8 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border transition-transform duration-300 group-hover:scale-110"
                           style={{
                             backgroundColor: `${feat.badgeColor}22`,
                             borderColor: `${feat.badgeColor}55`,
@@ -364,15 +364,15 @@ export function FeatureShowcase({
                             boxShadow: `0 0 22px -4px ${feat.badgeColor}65`,
                           }}
                         >
-                          <Icon className="h-5 w-5" />
+                          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                         </span>
 
-                        <div>
-                          <div className="font-mono text-[10px] font-bold text-slate-400 tracking-[0.14em] tabular-nums">
-                            FEATURE {feat.num}
+                        <div className="min-w-0">
+                          <div className="font-mono text-[9px] sm:text-[10px] font-bold text-slate-400 tracking-[0.12em] tabular-nums">
+                            #{feat.num}
                           </div>
                           <span
-                            className="inline-block mt-0.5 rounded-full px-2 py-0.5 text-[9.5px] font-bold tracking-[0.12em]"
+                            className="hidden sm:inline-block mt-0.5 rounded-full px-2 py-0.5 text-[9.5px] font-bold tracking-[0.12em]"
                             style={{
                               backgroundColor: `${feat.badgeColor}20`,
                               color: feat.badgeColor,
@@ -383,20 +383,20 @@ export function FeatureShowcase({
                           </span>
                         </div>
                       </div>
-                      <ArrowUpRight className="h-4 w-4 text-slate-500 group-hover:text-[#F5C451] transition-colors shrink-0" />
+                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-500 group-hover:text-[#F5C451] transition-colors shrink-0" />
                     </div>
 
-                    <h4 className="mt-4 font-display text-base sm:text-lg font-bold text-white group-hover:text-[#F5C451] transition-colors">
+                    <h4 className="mt-2.5 sm:mt-4 font-display text-xs sm:text-lg font-bold leading-snug text-white group-hover:text-[#F5C451] transition-colors">
                       {feat.title}
                     </h4>
-                    <p className="mt-1.5 text-xs sm:text-[13px] font-medium text-slate-200/90 leading-relaxed">
+                    <p className="mt-1 sm:mt-1.5 text-[10px] sm:text-[13px] font-medium text-slate-200/90 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
                       {feat.summary}
                     </p>
-                    <p className="mt-1 text-xs text-slate-400 leading-relaxed">{feat.detail}</p>
+                    <p className="hidden sm:block mt-1 text-xs text-slate-400 leading-relaxed">{feat.detail}</p>
                   </div>
 
                   <span
-                    className="relative z-10 mt-4 block h-[2.5px] w-12 rounded-full opacity-80 group-hover:w-full transition-all duration-300"
+                    className="relative z-10 mt-3 sm:mt-4 block h-[2px] sm:h-[2.5px] w-8 sm:w-12 rounded-full opacity-80 group-hover:w-full transition-all duration-300"
                     style={{ backgroundColor: feat.badgeColor }}
                   />
                 </button>
@@ -405,8 +405,8 @@ export function FeatureShowcase({
           </div>
         </div>
 
-        {/* SCROLL-ACTIVATED FULL FEATURE PAGES (Features 1 → 10 auto-open & highlight on scroll!) */}
-        <div ref={chaptersWrapRef} className="relative z-10 space-y-12 pt-10">
+        {/* SCROLL-ACTIVATED FULL FEATURE PAGES (Compact cards on phones, cinematic chapters on laptop!) */}
+        <div ref={chaptersWrapRef} className="relative z-10 space-y-4 sm:space-y-8 lg:space-y-12 pt-4 sm:pt-10">
           {ALL_FEATURES.map((feat, idx) => {
             const Icon = FEATURE_ICONS[idx] || Sparkles;
             const isCurrent = idx === activeChapterIdx;
@@ -420,15 +420,12 @@ export function FeatureShowcase({
                 ref={(el: HTMLDivElement | null) => {
                   chapterRefs.current[idx] = el;
                 }}
-                className={`relative overflow-hidden rounded-[2rem] border p-7 sm:p-11 lg:p-14 transition-all duration-500 ${
+                className={`relative overflow-hidden rounded-2xl sm:rounded-[2rem] border p-4 sm:p-10 lg:p-14 transition-all duration-500 lg:min-h-[54vh] flex items-center ${
                   isCurrent
                     ? 'opacity-100 scale-100 bg-[#0E1626]/95'
-                    : 'opacity-72 scale-[0.985] bg-[#0B1221]/82'
+                    : 'opacity-80 lg:opacity-72 lg:scale-[0.985] bg-[#0B1221]/82'
                 }`}
                 style={{
-                  minHeight: '56vh',
-                  display: 'flex',
-                  alignItems: 'center',
                   borderColor: isCurrent ? `${feat.badgeColor}75` : 'rgba(255,255,255,0.1)',
                   boxShadow: isCurrent
                     ? `0 28px 80px -24px ${feat.badgeColor}48, inset 0 1px 0 ${feat.badgeColor}35`
@@ -438,7 +435,7 @@ export function FeatureShowcase({
                 {/* Giant watermark feature number */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-6 bottom-0 font-display text-[130px] sm:text-[190px] font-black leading-none select-none opacity-[0.05] tabular-nums"
+                  className="pointer-events-none absolute right-4 bottom-0 font-display text-[76px] sm:text-[140px] lg:text-[190px] font-black leading-none select-none opacity-[0.06] tabular-nums"
                   style={{ color: feat.badgeColor }}
                 >
                   {feat.num}
@@ -447,39 +444,39 @@ export function FeatureShowcase({
                 {/* Soft radial aura */}
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -top-24 h-72 w-72 rounded-full blur-3xl transition-opacity duration-500 ${
+                  className={`pointer-events-none absolute -top-24 h-52 w-52 sm:h-72 sm:w-72 rounded-full blur-3xl transition-opacity duration-500 ${
                     reverse ? '-left-16' : '-right-16'
                   } ${isCurrent ? 'opacity-28' : 'opacity-10'}`}
                   style={{ backgroundColor: feat.badgeColor }}
                 />
 
                 <div
-                  className={`relative z-10 grid w-full grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12 ${
+                  className={`relative z-10 grid w-full grid-cols-1 lg:grid-cols-12 items-center gap-4 sm:gap-8 lg:gap-12 ${
                     reverse ? 'lg:flex-row-reverse' : ''
                   }`}
                 >
-                  {/* Luminous Oversized Icon Medallion Visual */}
+                  {/* Luminous Icon Medallion (sleek & compact on mobile, oversized on laptop!) */}
                   <div
-                    className={`lg:col-span-5 flex items-center justify-center ${
+                    className={`lg:col-span-5 flex items-center justify-start lg:justify-center ${
                       reverse ? 'lg:order-2' : 'lg:order-1'
                     }`}
                   >
-                    <div className="relative flex h-48 w-48 sm:h-56 sm:w-56 items-center justify-center">
+                    <div className="relative flex h-16 w-16 sm:h-40 sm:w-40 lg:h-56 lg:w-56 items-center justify-center shrink-0">
                       <span
-                        className={`absolute inset-0 rounded-full border border-dashed ${
+                        className={`hidden sm:block absolute inset-0 rounded-full border border-dashed ${
                           isCurrent ? 'animate-spin-slow' : ''
                         }`}
                         style={{ borderColor: `${feat.badgeColor}55` }}
                       />
                       <span
-                        className="absolute inset-5 rounded-full border"
+                        className="absolute inset-0 sm:inset-5 rounded-2xl sm:rounded-full border"
                         style={{
                           borderColor: `${feat.badgeColor}45`,
                           background: `radial-gradient(circle, ${feat.badgeColor}28 0%, transparent 72%)`,
                         }}
                       />
                       <span
-                        className={`relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-3xl border-2 transition-transform duration-500 ${
+                        className={`relative flex h-12 w-12 sm:h-20 sm:w-20 lg:h-28 lg:w-28 items-center justify-center rounded-2xl sm:rounded-3xl border-2 transition-transform duration-500 ${
                           isCurrent ? 'scale-105' : 'scale-95'
                         }`}
                         style={{
@@ -487,14 +484,14 @@ export function FeatureShowcase({
                           borderColor: feat.badgeColor,
                           color: feat.badgeColor,
                           boxShadow: isCurrent
-                            ? `0 0 46px ${feat.badgeColor}70`
-                            : `0 0 20px ${feat.badgeColor}30`,
+                            ? `0 0 36px ${feat.badgeColor}65`
+                            : `0 0 18px ${feat.badgeColor}30`,
                         }}
                       >
-                        <Icon className="h-12 w-12 sm:h-14 sm:w-14" />
+                        <Icon className="h-6 w-6 sm:h-10 sm:w-10 lg:h-14 lg:w-14" />
                       </span>
                       <span
-                        className="absolute -bottom-1 rounded-full px-3 py-1 font-mono text-[11px] font-extrabold tracking-[0.16em] text-[#070C17]"
+                        className="hidden sm:inline-block absolute -bottom-1 rounded-full px-3 py-1 font-mono text-[11px] font-extrabold tracking-[0.16em] text-[#070C17]"
                         style={{ backgroundColor: feat.badgeColor }}
                       >
                         {feat.num} / {String(ALL_FEATURES.length).padStart(2, '0')}
@@ -508,9 +505,9 @@ export function FeatureShowcase({
                       reverse ? 'lg:order-1' : 'lg:order-2'
                     }`}
                   >
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className="inline-flex items-center gap-2 rounded-full px-3.5 py-1 font-mono text-[11px] font-extrabold tracking-[0.16em] uppercase"
+                        className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-3.5 py-0.5 sm:py-1 font-mono text-[9.5px] sm:text-[11px] font-extrabold tracking-[0.14em] uppercase"
                         style={{
                           backgroundColor: `${feat.badgeColor}22`,
                           color: feat.badgeColor,
@@ -524,26 +521,26 @@ export function FeatureShowcase({
                             boxShadow: `0 0 8px ${feat.badgeColor}`,
                           }}
                         />
-                        FEATURE {idx + 1} • {feat.badge}
+                        FEATURE {idx + 1} / {ALL_FEATURES.length} • {feat.badge}
                       </span>
                     </div>
 
-                    <h3 className="mt-4 font-display text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white">
+                    <h3 className="mt-2.5 sm:mt-4 font-display text-xl sm:text-4xl md:text-5xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white">
                       {feat.title}
                     </h3>
 
-                    <p className="mt-4 text-base sm:text-lg font-medium text-slate-200 leading-relaxed max-w-xl">
+                    <p className="mt-2 sm:mt-4 text-xs sm:text-lg font-medium text-slate-200 leading-relaxed max-w-xl">
                       {feat.summary}
                     </p>
-                    <p className="mt-2 text-sm text-slate-400 leading-relaxed max-w-xl">
+                    <p className="hidden sm:block mt-2 text-sm text-slate-400 leading-relaxed max-w-xl">
                       {feat.detail}
                     </p>
 
-                    <div className="mt-6 flex flex-wrap gap-2">
+                    <div className="mt-3 sm:mt-6 flex flex-wrap gap-1.5 sm:gap-2">
                       {bullets.map((b) => (
                         <span
                           key={b}
-                          className="rounded-full border border-white/12 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-slate-200"
+                          className="rounded-full border border-white/12 bg-white/5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium text-slate-200"
                         >
                           {b}
                         </span>
@@ -553,14 +550,14 @@ export function FeatureShowcase({
                     <button
                       type="button"
                       onClick={() => onOpenFeature(feat)}
-                      className="mt-8 inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold text-[#070C17] transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                      className="mt-4 sm:mt-8 inline-flex items-center gap-2 rounded-full px-5 sm:px-7 py-2.5 sm:py-3.5 text-xs sm:text-sm font-bold text-[#070C17] transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                       style={{
                         backgroundColor: feat.badgeColor,
                         boxShadow: `0 12px 28px -8px ${feat.badgeColor}85`,
                       }}
                     >
                       Open {feat.title}
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </button>
                   </div>
                 </div>

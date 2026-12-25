@@ -71,13 +71,13 @@ export function Navbar({
             : 'bg-transparent py-4'
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-8 pt-[env(safe-area-inset-top)]">
           <button
             type="button"
             onClick={() => onNavigate('hero')}
-            className="flex items-center gap-2.5 cursor-pointer group focus:outline-none shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group focus:outline-none shrink-0"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#F5C451]/45 bg-[#0E1626] shadow-md group-hover:border-[#F5C451] transition-colors">
+            <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[#F5C451]/45 bg-[#0E1626] shadow-md group-hover:border-[#F5C451] transition-colors">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="9.5" stroke="#F5C451" strokeWidth="1.5" strokeDasharray="3 2" />
                 <ellipse cx="12" cy="15.2" rx="2.3" ry="3.2" fill="#CBD5E1" />
@@ -198,12 +198,15 @@ export function Navbar({
 
       {/* Dark slide-over navigation menu */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div data-lenis-prevent className="fixed inset-0 z-50 flex justify-end">
           <div
             className="absolute inset-0 bg-black/65 backdrop-blur-xs"
             onClick={() => setMenuOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-full max-w-sm flex-col justify-between bg-[#0E1626] p-8 shadow-2xl border-l border-white/10 overflow-y-auto">
+          <aside
+            data-lenis-prevent
+            className="relative z-10 flex h-full w-full max-w-sm flex-col justify-between bg-[#0E1626] p-8 shadow-2xl border-l border-white/10 overflow-y-auto overscroll-contain"
+          >
             <div>
               <div className="flex items-center justify-between pb-5 border-b border-white/10">
                 <span className="font-display text-sm font-bold tracking-[0.14em] uppercase text-[#F5C451]">

@@ -204,8 +204,10 @@ export function InsectSwitcher({
   return (
     <div
       ref={rootRef}
-      className={`fixed max-w-[calc(100vw-2.5rem)] ${
-        compact ? 'top-[74px] right-4 z-50' : 'bottom-5 right-5 z-40'
+      className={`fixed ${
+        compact
+          ? 'top-[70px] right-3 z-50 max-w-[calc(100vw-1.5rem)]'
+          : 'bottom-[max(0.65rem,env(safe-area-inset-bottom))] inset-x-2.5 md:inset-x-auto md:bottom-5 md:right-5 z-40 flex flex-col items-center md:items-end'
       }`}
       role="group"
       aria-label="Swarm and botanical mode selector"
@@ -213,7 +215,7 @@ export function InsectSwitcher({
       {SubSettingsPanel}
 
       <div
-        className={`flex items-center gap-0.5 overflow-x-auto rounded-full border p-1 shadow-xl shadow-black/50 backdrop-blur-md transition-colors duration-300 ${
+        className={`no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border p-1 shadow-xl shadow-black/50 backdrop-blur-md transition-colors duration-300 ${
           isPlants
             ? 'border-emerald-400/35 bg-[#0A1714]/92'
             : 'border-[#F5C451]/25 bg-[#0E1626]/92'
@@ -230,7 +232,7 @@ export function InsectSwitcher({
                 onChange(opt.id);
               }}
               aria-pressed={active}
-              className={`relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer ${
+              className={`relative inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap rounded-full px-2 sm:px-3 md:px-3.5 py-1.5 text-[10px] sm:text-[11px] md:text-xs font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer ${
                 active
                   ? plantOpt
                     ? 'bg-emerald-400 text-[#052018] shadow-sm shadow-emerald-400/40'
@@ -240,7 +242,7 @@ export function InsectSwitcher({
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
               }`}
             >
-              {plantOpt && <Leaf className="h-3 w-3 shrink-0" />}
+              {plantOpt && <Leaf className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />}
               {opt.label}
             </button>
           );
