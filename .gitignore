@@ -10,6 +10,7 @@ the-swarm/.env.local
 node_modules/
 the-swarm/node_modules/
 the-swarm/dist/
+backend/data/
 *.log
 *.tsbuildinfo
 

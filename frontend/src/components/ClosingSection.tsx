@@ -5,12 +5,14 @@ import type { WellnessTab } from '../types';
 interface ClosingSectionProps {
   onExportData: () => void;
   onDeleteAllData: () => void;
+  onOpenAnalytics: () => void;
   onNavigate: (sectionId: string, tab?: WellnessTab) => void;
 }
 
 export function ClosingSection({
   onExportData,
   onDeleteAllData,
+  onOpenAnalytics,
   onNavigate,
 }: ClosingSectionProps) {
   return (
@@ -42,6 +44,7 @@ export function ClosingSection({
               <ul className="mt-2.5 space-y-1.5 text-xs text-slate-300 leading-relaxed">
                 <li>• <strong className="text-white">No account required:</strong> Use AUREVIA anonymously.</li>
                 <li>• <strong className="text-white">Local storage only:</strong> Moods, habits & chats stay in your browser.</li>
+                <li>• <strong className="text-white">Minimal anonymous telemetry:</strong> Only device type & session duration are counted — never chat text or mood contents.</li>
                 <li>• <strong className="text-white">Full control:</strong> Export JSON or erase everything anytime.</li>
               </ul>
               <div className="mt-4 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
@@ -126,6 +129,9 @@ export function ClosingSection({
           </button>
           <button type="button" onClick={() => onNavigate('showcase', 'frequency')} className="hover:text-[#F5C451] cursor-pointer">
             Frequency
+          </button>
+          <button type="button" onClick={onOpenAnalytics} className="hover:text-sky-300 cursor-pointer">
+            Stats
           </button>
         </div>
       </footer>

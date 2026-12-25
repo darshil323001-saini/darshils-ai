@@ -17,6 +17,8 @@ import { PlantsOverlayCanvas } from './components/PlantsOverlayCanvas';
 import { MobileInsectDecor } from './components/MobileInsectDecor';
 import { VoiceModal } from './components/VoiceModal';
 import { ApiSettingsModal } from './components/ApiSettingsModal';
+import { AnalyticsModal } from './components/AnalyticsModal';
+import { startUsageTracker, trackUsageMode } from './utils/usageTracker';
 import { FullPageChat } from './components/FullPageChat';
 import { StickmanArena } from './components/StickmanArena';
 import { MoodPopupModal, type MoodPopupContext } from './components/MoodPopupModal';
@@ -94,7 +96,10 @@ export function App() {
   const [suggestedFreqId, setSuggestedFreqId] = useState<string | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [apiSettingsOpen, setApiSettingsOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(() => window.location.hash === '#/stats');
   const [aiSettings, setAiSettings] = useState<AiSettings>(() => loadAiSettings());
+  const aiSettingsRef = useRef<AiSettings>(aiSettings);
+  aiSettingsRef.current = aiSettings;
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef<number | null>(null);
 
@@ -154,6 +159,11 @@ export function App() {
     if (enteredRef.current) {
       handle.triggerPreloaderEnter();
     }
+  }, []);
+
+  // Start anonymous device & session duration tracker (zero chat/mood content sent!)
+  useEffect(() => {
+    return startUsageTracker(() => aiSettingsRef.current);
   }, []);
 
   // Poll active AI provider health (Gemini Flash key or configured backend)
@@ -371,6 +381,7 @@ export function App() {
   }, []);
 
   const launchVoiceWithMoodCheck = useCallback(() => {
+    trackUsageMode('Voice');
     lastBeforeMoodRef.current = moods[0] || null;
     setVoiceOpen(true);
   }, [moods]);
@@ -424,11 +435,12 @@ export function App() {
     engineRef.current?.setAccentColor(item.accentHex);
   }, []);
 
-  // Keep URL hash (#/chat & #/arena) & Lenis scroll synced cleanly
+  // Keep URL hash (#/chat, #/arena, #/stats) & Lenis scroll synced cleanly
   useEffect(() => {
     const syncHash = () => {
       setChatPageOpen(window.location.hash === '#/chat');
       setArenaOpen(window.location.hash === '#/arena');
+      setAnalyticsOpen(window.location.hash === '#/stats');
     };
     window.addEventListener('hashchange', syncHash);
     window.addEventListener('popstate', syncHash);
@@ -439,7 +451,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const modalLocksScroll = voiceOpen || moodPopup.open || apiSettingsOpen;
+    const modalLocksScroll = voiceOpen || moodPopup.open || apiSettingsOpen || analyticsOpen;
     if (arenaOpen) {
       document.body.classList.add('preloader-locked', 'arena-active');
       lenisRef.current?.stop();
@@ -455,9 +467,10 @@ export function App() {
         if (bgmEnabled) void bgmRef.current?.start(bgmVolume);
       }
     }
-  }, [arenaOpen, chatPageOpen, voiceOpen, moodPopup.open, apiSettingsOpen, entered, bgmEnabled, bgmVolume]);
+  }, [arenaOpen, chatPageOpen, voiceOpen, moodPopup.open, apiSettingsOpen, analyticsOpen, entered, bgmEnabled, bgmVolume]);
 
   const handleOpenArena = useCallback(() => {
+    trackUsageMode('Manhoos');
     setChatPageOpen(false);
     setArenaOpen(true);
     if (window.location.hash !== '#/arena') {
@@ -474,6 +487,7 @@ export function App() {
 
   const handleOpenFullChat = useCallback(
     (mode: 'chat' | 'clarity' = 'chat', initialPrompt?: string) => {
+      trackUsageMode(mode === 'clarity' ? 'Clarity' : 'Chat');
       lastBeforeMoodRef.current = moods[0] || null;
       setPanelMode(mode);
       if (initialPrompt) setChatInitialPrompt(initialPrompt);
@@ -508,7 +522,18 @@ export function App() {
         handleOpenFullChat('chat');
         return;
       }
-      if (tab) setWellnessTab(tab);
+      if (tab) {
+        setWellnessTab(tab);
+        const tabModeMap: Record<WellnessTab, 'Frequency' | 'Breathe' | 'Mood' | 'Habits'> = {
+          frequency: 'Frequency',
+          breathe: 'Breathe',
+          mood: 'Mood',
+          habits: 'Habits',
+        };
+        trackUsageMode(tabModeMap[tab]);
+      } else if (sectionId === 'closing') {
+        trackUsageMode('Safety');
+      }
       const el = document.getElementById(sectionId);
       if (!el) return;
       if (lenisRef.current) {
@@ -694,6 +719,12 @@ export function App() {
         onBgmVolumeChange={handleBgmVolumeChange}
         onOpenVoice={launchVoiceWithMoodCheck}
         onOpenApiSettings={() => setApiSettingsOpen(true)}
+        onOpenAnalytics={() => {
+          setAnalyticsOpen(true);
+          if (window.location.hash !== '#/stats') {
+            window.history.pushState(null, '', '#/stats');
+          }
+        }}
         onOpenArena={handleOpenArena}
         onNavigate={handleNavigate}
       />
@@ -758,6 +789,12 @@ export function App() {
         <ClosingSection
           onExportData={handleExportData}
           onDeleteAllData={handleDeleteAllData}
+          onOpenAnalytics={() => {
+            setAnalyticsOpen(true);
+            if (window.location.hash !== '#/stats') {
+              window.history.pushState(null, '', '#/stats');
+            }
+          }}
           onNavigate={handleNavigate}
         />
       </main>
@@ -846,6 +883,22 @@ export function App() {
         settings={aiSettings}
         onSave={handleSaveAiSettings}
         onClose={() => setApiSettingsOpen(false)}
+      />
+
+      {/* Owner-Only Device & Session Duration Analytics Modal (#/stats) */}
+      <AnalyticsModal
+        open={analyticsOpen}
+        aiSettings={aiSettings}
+        onSwitchToLocal={() => {
+          handleSaveAiSettings({ mode: 'local', customBackendUrl: '' });
+        }}
+        onClose={() => {
+          setAnalyticsOpen(false);
+          if (window.location.hash === '#/stats') {
+            window.history.pushState(null, '', window.location.pathname + window.location.search);
+          }
+        }}
+        onToast={showToast}
       />
 
       {/* Bottom-Right Floating Mode Switcher + Sub Settings (hidden inside Fight Arena) */}

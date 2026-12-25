@@ -35,6 +35,7 @@ const {
   redactSecret,
 } = require('./aiProvider');
 const { synthesizeSpeech } = require('./ttsProvider');
+const analyticsStore = require('./analyticsStore');
 
 const PORT = Number(process.env.PORT) || 3001;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
@@ -77,6 +78,19 @@ function getSession(id) {
   return s;
 }
 
+// ── Separate Analytics Heartbeat Rate Limiter (90 req / min per IP) ─────────
+const analyticsRateMap = new Map();
+function isAnalyticsRateLimited(ip) {
+  const now = Date.now();
+  const entry = analyticsRateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    analyticsRateMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > 90;
+}
+
 setInterval(() => {
   const now = Date.now();
   for (const [k, v] of sessions.entries()) {
@@ -84,6 +98,9 @@ setInterval(() => {
   }
   for (const [ip, v] of rateMap.entries()) {
     if (now > v.resetAt) rateMap.delete(ip);
+  }
+  for (const [ip, v] of analyticsRateMap.entries()) {
+    if (now > v.resetAt) analyticsRateMap.delete(ip);
   }
 }, 10 * 60 * 1000).unref();
 
@@ -121,7 +138,7 @@ function sendJson(res, status, data) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Secret',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
@@ -138,7 +155,7 @@ async function handleRequest(req, res) {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Secret',
     });
     return res.end();
@@ -351,6 +368,46 @@ STRICT SPOKEN VOICE RULES:
       // ignore
     }
     return sendJson(res, 200, { success: true });
+  }
+
+  // ─ Privacy-First Anonymous Device & Duration Analytics ─────────────────────
+  if (route === '/api/analytics/ping' && req.method === 'POST') {
+    const ip = getClientIp(req);
+    if (isAnalyticsRateLimited(ip)) {
+      return sendJson(res, 429, { ok: false, error: 'Too many pings' });
+    }
+    try {
+      const body = await parseBody(req);
+      const result = analyticsStore.recordPing(body, req.headers['user-agent'] || '');
+      return sendJson(res, 200, result);
+    } catch {
+      return sendJson(res, 400, { ok: false });
+    }
+  }
+
+  if (route === '/api/admin/analytics' && req.method === 'GET') {
+    const adminSecret = process.env.ADMIN_SECRET;
+    if (!adminSecret) {
+      return sendJson(res, 503, {
+        error: 'ADMIN_SECRET is not set on this server. Add ADMIN_SECRET in backend/.env (or Render Env Vars) to unlock usage stats.',
+        code: 'ADMIN_SECRET_NOT_CONFIGURED',
+      });
+    }
+    if (!analyticsStore.verifyAdminSecret(req.headers['x-admin-secret'], adminSecret)) {
+      return sendJson(res, 403, { error: 'Invalid admin password.', code: 'FORBIDDEN' });
+    }
+    return sendJson(res, 200, analyticsStore.getSummary());
+  }
+
+  if (route === '/api/admin/analytics' && req.method === 'DELETE') {
+    const adminSecret = process.env.ADMIN_SECRET;
+    if (!adminSecret) {
+      return sendJson(res, 503, { error: 'ADMIN_SECRET is not configured.', code: 'ADMIN_SECRET_NOT_CONFIGURED' });
+    }
+    if (!analyticsStore.verifyAdminSecret(req.headers['x-admin-secret'], adminSecret)) {
+      return sendJson(res, 403, { error: 'Invalid admin password.', code: 'FORBIDDEN' });
+    }
+    return sendJson(res, 200, analyticsStore.resetAll());
   }
 
   // ─ Emergency Resources ─────────────────────────────────────────────────────

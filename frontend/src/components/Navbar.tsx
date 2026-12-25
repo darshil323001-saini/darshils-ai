@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, X, Mic, Music2, VolumeX, ArrowUpRight, Swords } from 'lucide-react';
+import { Menu, X, Mic, Music2, VolumeX, ArrowUpRight, Swords, BarChart3 } from 'lucide-react';
 import { GeminiSparkIcon } from './MoodPopupModal';
 import type { WellnessTab } from '../types';
 import type { AiStatusInfo } from '../utils/aiClient';
@@ -13,6 +13,7 @@ interface NavbarProps {
   onBgmVolumeChange: (val: number) => void;
   onOpenVoice: () => void;
   onOpenApiSettings: () => void;
+  onOpenAnalytics: () => void;
   onOpenArena: () => void;
   onNavigate: (sectionId: string, tab?: WellnessTab) => void;
 }
@@ -26,6 +27,7 @@ export function Navbar({
   onBgmVolumeChange,
   onOpenVoice,
   onOpenApiSettings,
+  onOpenAnalytics,
   onOpenArena,
   onNavigate,
 }: NavbarProps) {
@@ -298,6 +300,20 @@ export function Navbar({
                   <span className={`h-2 w-2 rounded-full ${dotClass}`} />
                   {statusText}
                 </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenAnalytics();
+                }}
+                className="flex w-full items-center justify-between rounded-xl border border-white/12 bg-[#131D31] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 hover:text-sky-300 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <BarChart3 className="h-3.5 w-3.5 text-sky-300" />
+                  Owner Stats (Devices & Time)
+                </span>
+                <span className="text-[10px] text-slate-400">LOCKED</span>
               </button>
               <p>Emergency (India): <strong className="text-white">112</strong> • Tele-MANAS: <strong className="text-white">14416</strong></p>
             </div>
