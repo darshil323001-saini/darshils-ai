@@ -1037,11 +1037,11 @@ export class SwarmEngine implements SwarmEngineHandle {
         }
       }
 
-      // Subtle living micro-crawling jitter (keep preloader text EXTRA tight so letters stay razor clear!)
+      // Subtle living micro-crawling jitter (keep preloader text EXTRA tight so pure insect letters read razor-clear!)
       const sd = this.seed[i];
       const jitterAmp = isPlants
-        ? (isPreloaderText ? 0.9 : isShowcase ? 7.8 : 4.2)
-        : (isPreloaderText ? 0.45 : isShowcase ? 5.0 : 2.1);
+        ? (isPreloaderText ? 0.6 : isShowcase ? 7.8 : 4.2)
+        : (isPreloaderText ? 0.25 : isShowcase ? 5.0 : 2.1);
       const swayFreq = isPlants ? 0.95 : 1.7;
       tx += Math.sin(time * (swayFreq + sd * 1.1) + sd * 41.0) * jitterAmp;
       ty += Math.cos(time * (swayFreq * 0.8 + sd * 1.2) + sd * 29.0) * jitterAmp;
@@ -1137,13 +1137,21 @@ export class SwarmEngine implements SwarmEngineHandle {
         }
       }
 
+      // Crisp bright contrast on #070C17 obsidian during preloader so pure insect AUREVIA pops immediately!
+      if (isPreloaderText && !isPlants) {
+        const leftFrac = Math.max(0, Math.min(1, (pt.x + box.w * 0.45) / Math.max(1, box.w * 0.9)));
+        // Luminous cool sky-slate on left -> pure glowing honey gold on right
+        tr = 0.58 + leftFrac * 0.39;
+        tg = 0.72 + leftFrac * 0.08;
+        tb = 0.92 - leftFrac * 0.58;
+      }
       this.curR[i] += (tr - this.curR[i]) * colorEase;
       this.curG[i] += (tg - this.curG[i]) * colorEase;
       this.curB[i] += (tb - this.curB[i]) * colorEase;
 
-      // Crisp tiny sprites during preloader wordmark so A-U-R-E-V-I-A strokes stay ultra-sharp!
+      // Crisp tiny sprites during preloader wordmark so pure A-U-R-E-V-I-A strokes stay ultra-sharp!
       const sizeMult = isPreloaderText
-        ? (this.width < 640 ? 0.44 : 0.62)
+        ? (this.width < 640 ? 0.38 : 0.54)
         : (isShowcase ? 0.95 : 1.0) * (isPlants ? 1.18 : 1.0);
       this.scale[i] = this.baseScale[i] * pt.scale * responsiveSize * sizeMult;
       this.opacity[i] = isPreloaderText

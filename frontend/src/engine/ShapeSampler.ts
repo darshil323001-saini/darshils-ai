@@ -180,7 +180,7 @@ function samplePreloaderText(count: number, width: number, height: number): Samp
   const ctx = canvas.getContext('2d')!;
 
   // Generous bold tracked letters so A, U, R, E, V, I, A have crisp wide gaps between strokes
-  const fontSize = 152;
+  const fontSize = 158;
   ctx.font = `900 ${fontSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -191,15 +191,20 @@ function samplePreloaderText(count: number, width: number, height: number): Samp
   grad.addColorStop(0.68, '#1D4ED8');
   grad.addColorStop(1.0, '#2563EB');
 
-  // Slight manual letter tracking so adjacent strokes NEVER merge together on small phones!
+  // Slight manual letter tracking + subtle stroke reinforcement so every stroke reads solid in pure insects!
   const letters = 'AUREVIA'.split('');
-  const tracking = 18;
+  const tracking = 22;
   const widths = letters.map((chStr) => ctx.measureText(chStr).width);
   const totalW = widths.reduce((a, b) => a + b, 0) + tracking * (letters.length - 1);
   let cursorX = (cw - totalW) * 0.5;
   ctx.fillStyle = grad;
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
   for (let i = 0; i < letters.length; i++) {
-    ctx.fillText(letters[i], cursorX + widths[i] * 0.5, ch * 0.52);
+    const lx = cursorX + widths[i] * 0.5;
+    ctx.strokeText(letters[i], lx, ch * 0.52);
+    ctx.fillText(letters[i], lx, ch * 0.52);
     cursorX += widths[i] + tracking;
   }
 

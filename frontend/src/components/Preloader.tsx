@@ -440,31 +440,10 @@ export function Preloader({ visible, onEnter }: PreloaderProps) {
         <span className="hidden sm:inline tabular-nums">10 Features • Privacy-First</span>
       </div>
 
-      {/* Razor-clean subtle luminous wordmark guide behind WebGL insects so "AUREVIA" reads PERFECTLY on every screen! */}
+      {/* Pure living WebGL insect wordmark sits cleanly in the upper band (NO duplicate HTML AUREVIA text behind it!) */}
       <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed left-1/2 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap text-center font-display font-black tracking-[0.14em] transition-opacity duration-700 ${
-          exiting ? 'opacity-0' : 'opacity-100'
-        }`}
-        style={{
-          top: '25%',
-          zIndex: 1,
-          fontSize: 'clamp(42px, 11.2vw, 134px)',
-          backgroundImage: 'linear-gradient(90deg, rgba(147,180,232,0.28) 0%, rgba(245,196,81,0.34) 55%, rgba(245,196,81,0.42) 100%)',
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
-          WebkitTextStroke: '1px rgba(245, 196, 81, 0.22)',
-          filter: 'drop-shadow(0 0 28px rgba(245, 196, 81, 0.22))',
-        }}
-      >
-        AUREVIA
-      </div>
-
-      {/* Generous empty upper zone for raised WebGL "AUREVIA" wordmark — ZERO overlap with tagline or crack! */}
-      <div
-        className="relative z-10 flex flex-col items-center justify-end w-full max-w-5xl px-5 min-h-[82vh] pb-14"
-        style={{ paddingTop: 'clamp(250px, 41vh, 360px)' }}
+        className="relative z-10 flex flex-col items-center justify-end w-full max-w-5xl px-4 sm:px-5 min-h-[84svh] sm:min-h-[82vh] pb-10 sm:pb-14"
+        style={{ paddingTop: 'clamp(190px, 38vh, 340px)' }}
       >
         <h1 className="sr-only">AUREVIA</h1>
 
