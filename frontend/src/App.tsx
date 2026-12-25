@@ -14,6 +14,7 @@ import { ClosingSection } from './components/ClosingSection';
 import { InsectSwitcher } from './components/InsectSwitcher';
 import { HoneycombCursor } from './components/HoneycombCursor';
 import { PlantsOverlayCanvas } from './components/PlantsOverlayCanvas';
+import { MobileInsectDecor } from './components/MobileInsectDecor';
 import { VoiceModal } from './components/VoiceModal';
 import { ApiSettingsModal } from './components/ApiSettingsModal';
 import { FullPageChat } from './components/FullPageChat';
@@ -673,6 +674,11 @@ export function App() {
           settings={swarmSettings}
           overChat={chatPageOpen}
         />
+      )}
+
+      {/* Always-on lightweight mobile/tablet insect flight trails, edge companions & touch tap ripples */}
+      {!arenaOpen && !chatPageOpen && (
+        <MobileInsectDecor mode={insectType} visible={entered} />
       )}
 
       {/* 100vh AUREVIA Preloader Splash Overlay */}

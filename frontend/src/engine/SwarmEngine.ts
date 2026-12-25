@@ -259,8 +259,9 @@ export class SwarmEngine implements SwarmEngineHandle {
   private preloaderFormElapsed = 0;
   private approvePulse = 0;
 
-  // High-precision zero-bounce arc-length trail (1:1 synced to Honeycomb cursor)
+  // High-precision zero-bounce arc-length trail (supports desktop mouse + mobile touch + ambient patrol!)
   private pointerActive = false;
+  private lastInputWasTouch = false;
   private cursorX = 0;
   private cursorY = 0;
   private lastPointerMoveMs = 0;
@@ -268,6 +269,11 @@ export class SwarmEngine implements SwarmEngineHandle {
   private scoutOpacity = 0;
   private trail: TrailPoint[] = [];
   private totalTrailDist = 0;
+  private patrolActive = false;
+  private patrolPhase = 0;
+  private burstPulse = 0;
+  private burstX = 0;
+  private burstY = 0;
 
   // Workflow courier streams
   private workflowRunning = false;
@@ -528,6 +534,8 @@ export class SwarmEngine implements SwarmEngineHandle {
 
   private bindEvents() {
     window.addEventListener('pointermove', this.handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', this.handlePointerDown, { passive: true });
+    window.addEventListener('touchmove', this.handleTouchMove, { passive: true });
     window.addEventListener('pointerleave', this.handlePointerLeave);
     window.addEventListener('resize', this.handleResize);
 
@@ -566,45 +574,64 @@ export class SwarmEngine implements SwarmEngineHandle {
     }
   }
 
-  private handlePointerMove = (e: PointerEvent) => {
-    if (e.pointerType === 'touch') return;
+  private seedInitialTrail(x: number, y: number) {
+    this.trail = [];
+    this.totalTrailDist = 0;
+    const totalLen = COLUMN_START_DIST + SCOUT_COUNT * COLUMN_SPACING + 40;
+    const steps = Math.ceil(totalLen / TRAIL_SUBDIV_PX);
+    for (let s = steps; s >= 0; s--) {
+      const d = s * TRAIL_SUBDIV_PX;
+      this.pushTrailSegment(x - d * 0.7, y + Math.sin(d * 0.025) * 16);
+    }
+    for (let k = 0; k < SCOUT_COUNT; k++) {
+      const sample = this.sampleTrailAtArcDist(COLUMN_START_DIST + k * COLUMN_SPACING);
+      this.posX[k] = sample.x;
+      this.posY[k] = sample.y;
+      this.angle[k] = Math.atan2(sample.ty, sample.tx);
+    }
+  }
+
+  private updatePointerCoord(x: number, y: number, isTouch: boolean) {
     const now = performance.now();
+    this.lastInputWasTouch = isTouch;
+    this.patrolActive = false;
 
     if (!this.pointerActive) {
       this.pointerActive = true;
-      this.cursorX = e.clientX;
-      this.cursorY = e.clientY;
+      this.cursorX = x;
+      this.cursorY = y;
       this.lastPointerMoveMs = now;
-      this.trail = [];
-      this.totalTrailDist = 0;
-
-      // Seed a clean initial curved line behind the Honeycomb lure so there is zero snap on frame 1!
-      const totalLen = COLUMN_START_DIST + SCOUT_COUNT * COLUMN_SPACING + 40;
-      const steps = Math.ceil(totalLen / TRAIL_SUBDIV_PX);
-      for (let s = steps; s >= 0; s--) {
-        const d = s * TRAIL_SUBDIV_PX;
-        const sx = e.clientX - d;
-        const sy = e.clientY + Math.sin(d * 0.025) * 14;
-        this.pushTrailSegment(sx, sy);
-      }
-
-      for (let k = 0; k < SCOUT_COUNT; k++) {
-        const sample = this.sampleTrailAtArcDist(COLUMN_START_DIST + k * COLUMN_SPACING);
-        this.posX[k] = sample.x;
-        this.posY[k] = sample.y;
-        this.angle[k] = Math.atan2(sample.ty, sample.tx);
-      }
+      this.seedInitialTrail(x, y);
       return;
     }
 
-    const moved = Math.hypot(e.clientX - this.cursorX, e.clientY - this.cursorY);
-    this.cursorX = e.clientX;
-    this.cursorY = e.clientY;
+    const moved = Math.hypot(x - this.cursorX, y - this.cursorY);
+    this.cursorX = x;
+    this.cursorY = y;
 
     if (moved > 0.8) {
-      this.pushTrailSegment(e.clientX, e.clientY);
+      this.pushTrailSegment(x, y);
       this.lastPointerMoveMs = now;
     }
+  }
+
+  private handlePointerMove = (e: PointerEvent) => {
+    this.updatePointerCoord(e.clientX, e.clientY, e.pointerType === 'touch');
+  };
+
+  private handlePointerDown = (e: PointerEvent) => {
+    this.burstX = e.clientX;
+    this.burstY = e.clientY;
+    this.burstPulse = 1.0;
+    if (e.pointerType === 'touch') {
+      this.updatePointerCoord(e.clientX, e.clientY, true);
+    }
+  };
+
+  private handleTouchMove = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (!t) return;
+    this.updatePointerCoord(t.clientX, t.clientY, true);
   };
 
   private handlePointerLeave = () => {
@@ -805,6 +832,7 @@ export class SwarmEngine implements SwarmEngineHandle {
 
     if (this.preloaderBurst > 0) this.preloaderBurst = Math.max(0, this.preloaderBurst - dt * 1.45);
     if (this.approvePulse > 0) this.approvePulse = Math.max(0, this.approvePulse - dt * 1.1);
+    if (this.burstPulse > 0) this.burstPulse = Math.max(0, this.burstPulse - dt * 2.2);
     this.scrollVelocity *= Math.exp(-4.5 * dt);
     if (this.preloaderMode) this.preloaderFormElapsed += dt;
 
@@ -822,23 +850,50 @@ export class SwarmEngine implements SwarmEngineHandle {
   };
 
   /**
-   * ZERO-BOUNCE, ZERO-GAP realistic single-file marching column behind the Honeycomb lure.
-   * Uses exact arc-length lookup + exponential overdamped convergence (1 - exp(-k*dt)):
-   * mathematically impossible to bounce, overshoot, or break ranks!
+   * Living scout column:
+   * - Desktop: razor-sharp single-file line behind the Honeycomb / 3D water drop cursor
+   * - Mobile/Tablet (touch): follows thumb taps/swipes AND gracefully patrols around
+   *   the visible viewport perimeter whenever idle so insects NEVER disappear on phones!
    */
   private updateScouts(now: number, dt: number) {
-    if (!this.pointerActive) return;
-
-    this.scoutOpacity = Math.min(1, this.scoutOpacity + dt * 6.0);
-
+    const isMobileView = this.width < 768;
     const idleMs = now - this.lastPointerMoveMs;
-    const isIdle = idleMs > 220;
+
+    // On mobile / touch, keep scouts ALWAYS alive along a soft perimeter figure-8 when not actively swiping
+    if (!this.pointerActive || ((isMobileView || this.lastInputWasTouch) && idleMs > 2600)) {
+      if (isMobileView || this.lastInputWasTouch) {
+        this.patrolActive = true;
+        this.patrolPhase += dt * (this.reducedMotion ? 0.14 : 0.42) * this.settings.speed;
+        const marginX = Math.max(24, this.width * 0.08);
+        const spanX = Math.max(80, this.width - marginX * 2);
+        const px = this.width * 0.5 + Math.sin(this.patrolPhase) * (spanX * 0.46);
+        const py = this.height * 0.46 + Math.sin(this.patrolPhase * 2) * (this.height * 0.28);
+
+        if (!this.pointerActive) {
+          this.pointerActive = true;
+          this.cursorX = px;
+          this.cursorY = py;
+          this.seedInitialTrail(px, py);
+        } else {
+          this.cursorX = px;
+          this.cursorY = py;
+          this.pushTrailSegment(px, py);
+        }
+      } else {
+        return;
+      }
+    }
+
+    this.scoutOpacity = Math.min(1, this.scoutOpacity + dt * 5.0);
+
+    const isIdle = !this.patrolActive && idleMs > 220;
     const targetIdle = isIdle ? 1 : 0;
     const idleRate = isIdle ? 4.5 : 14.0;
     this.idleBlend += (targetIdle - this.idleBlend) * (1 - Math.exp(-idleRate * dt));
 
     const time = this.elapsed;
-    const mobileScale = this.width < 640 ? 0.8 : 1.0;
+    // Crisp boosted visibility on phones so ants/fireflies/leaves never look like invisible specks!
+    const mobileScale = this.width < 640 ? 1.04 : 1.0;
     const isPlants = this.insectType === 'plants';
     const speedScale = (this.reducedMotion ? 0.35 : 1.0) * this.settings.speed;
 
@@ -935,7 +990,7 @@ export class SwarmEngine implements SwarmEngineHandle {
     const shapePts = this.shapes.get(activeId)!;
     const box = this.anchors.get(activeId)!;
 
-    const responsiveSize = this.width < 640 ? 0.72 : this.width < 1024 ? 0.88 : 1.0;
+    const responsiveSize = this.width < 640 ? 0.94 : this.width < 1024 ? 0.96 : 1.0;
     const isPreloaderText = activeId === 'preloader';
     const isShowcase = activeId === 'showcase';
     const isPlants = this.insectType === 'plants';
@@ -991,8 +1046,8 @@ export class SwarmEngine implements SwarmEngineHandle {
         ty = box.cy + (ty - box.cy) * breathing;
       }
 
-      // Gentle parting ripple around Honeycomb cursor (swirling eddy wake in Plants mode)
-      if (hasCursor) {
+      // Gentle parting ripple around cursor or brief radial tap burst ripple on mobile!
+      if (hasCursor && !this.patrolActive) {
         const cdx = this.posX[i] - this.cursorX;
         const cdy = this.posY[i] - this.cursorY;
         const d2 = cdx * cdx + cdy * cdy;
@@ -1000,13 +1055,23 @@ export class SwarmEngine implements SwarmEngineHandle {
           const d = Math.sqrt(d2);
           const f = (1 - d / maxRepelR) * (isPlants ? 26 : 32);
           if (isPlants) {
-            // Tangential breeze swirl rather than rigid push
             tx += ((cdx / d) * 0.55 - (cdy / d) * 0.85) * f;
             ty += ((cdy / d) * 0.55 + (cdx / d) * 0.85) * f;
           } else {
             tx += (cdx / d) * f;
             ty += (cdy / d) * f;
           }
+        }
+      }
+      if (this.burstPulse > 0.05) {
+        const bdx = this.posX[i] - this.burstX;
+        const bdy = this.posY[i] - this.burstY;
+        const bd2 = bdx * bdx + bdy * bdy;
+        if (bd2 < 120 * 120 && bd2 > 4) {
+          const bd = Math.sqrt(bd2);
+          const bf = (1 - bd / 120) * 42 * this.burstPulse;
+          tx += (bdx / bd) * bf;
+          ty += (bdy / bd) * bf;
         }
       }
 
@@ -1283,6 +1348,8 @@ export class SwarmEngine implements SwarmEngineHandle {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     if (this.resizeTimer !== null) window.clearTimeout(this.resizeTimer);
     window.removeEventListener('pointermove', this.handlePointerMove);
+    window.removeEventListener('pointerdown', this.handlePointerDown);
+    window.removeEventListener('touchmove', this.handleTouchMove);
     window.removeEventListener('pointerleave', this.handlePointerLeave);
     window.removeEventListener('resize', this.handleResize);
     this.resizeObserver?.disconnect();

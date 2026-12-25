@@ -328,19 +328,19 @@ export function ProductShowcase({
           className="relative z-10 overflow-hidden rounded-[28px] bg-[#0B1221] border border-[#F5C451]/20 shadow-2xl shadow-black/60"
         >
           {/* Window Bar & 4 Real Wellness Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-5 sm:px-7 py-4 bg-white/[0.02]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 px-4 sm:px-7 py-3.5 sm:py-4 bg-white/[0.02]">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400/75" />
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-300/75" />
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
               </div>
-              <span className="ml-1 text-xs font-medium text-slate-300/85">
+              <span className="ml-1 text-[11px] sm:text-xs font-medium text-slate-300/85">
                 aurevia.sanctuary · offline-first
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-full bg-white/5 p-1 border border-white/10">
+            <div className="no-scrollbar flex flex-nowrap sm:flex-wrap items-center gap-1 overflow-x-auto rounded-full bg-white/5 p-1 border border-white/10 max-w-full">
               {tabs.map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -349,7 +349,7 @@ export function ProductShowcase({
                     key={t.id}
                     type="button"
                     onClick={() => onTabChange(t.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium transition-all cursor-pointer ${
                       active ? 'bg-[#F5C451] text-[#070C17] font-bold shadow-sm' : 'text-slate-300/75 hover:text-white'
                     }`}
                   >
@@ -361,7 +361,7 @@ export function ProductShowcase({
             </div>
           </div>
 
-          <div className="p-5 sm:p-8 min-h-[430px]">
+          <div className="p-3.5 sm:p-8 min-h-[360px] sm:min-h-[430px]">
             {/* TAB 1: FREQUENCY LAKE (12 3D flip cards + real Web Audio engine) */}
             {activeTab === 'frequency' && (
               <div className="space-y-6">

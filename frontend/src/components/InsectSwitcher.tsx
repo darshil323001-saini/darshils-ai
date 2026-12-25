@@ -232,7 +232,7 @@ export function InsectSwitcher({
                 onChange(opt.id);
               }}
               aria-pressed={active}
-              className={`relative inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap rounded-full px-2 sm:px-3 md:px-3.5 py-1.5 text-[10px] sm:text-[11px] md:text-xs font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer ${
+              className={`relative inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap rounded-full px-1.5 sm:px-3 md:px-3.5 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] md:text-xs font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer ${
                 active
                   ? plantOpt
                     ? 'bg-emerald-400 text-[#052018] shadow-sm shadow-emerald-400/40'

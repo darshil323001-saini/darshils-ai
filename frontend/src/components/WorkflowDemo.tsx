@@ -294,7 +294,7 @@ export function WorkflowDemo({
         </div>
 
         {/* 3-Column Dark Interactive Stage */}
-        <div className="relative mt-9 grid grid-cols-1 lg:grid-cols-[190px_220px_1fr] items-center gap-6 rounded-3xl border border-white/10 bg-[#0E1626]/65 p-4 sm:p-6 backdrop-blur-sm">
+        <div className="relative mt-6 sm:mt-9 grid grid-cols-1 lg:grid-cols-[190px_220px_1fr] items-center gap-4 sm:gap-6 rounded-3xl border border-white/10 bg-[#0E1626]/65 p-3 sm:p-6 backdrop-blur-sm">
           <svg
             aria-hidden="true"
             className="pointer-events-none hidden lg:block absolute inset-0 h-full w-full opacity-30"
@@ -342,7 +342,7 @@ export function WorkflowDemo({
           <div className="relative flex flex-col items-center justify-center">
             <div
               data-swarm-anchor="workflow"
-              className="h-[190px] w-[190px] sm:h-[215px] sm:w-[215px]"
+              className="h-[145px] w-[145px] sm:h-[215px] sm:w-[215px]"
               aria-hidden="true"
             />
           </div>
