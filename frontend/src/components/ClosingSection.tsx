@@ -16,7 +16,7 @@ export function ClosingSection({
   return (
     <section
       id="closing"
-      className="relative flex min-h-screen w-full flex-col justify-between px-3.5 sm:px-8 pt-14 pb-28 sm:pt-28 sm:pb-12"
+      className="relative flex min-h-screen w-full flex-col justify-between px-3.5 sm:px-8 pt-14 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:pt-28 sm:pb-12"
     >
       <div className="mx-auto my-auto grid w-full max-w-7xl grid-cols-1 lg:grid-cols-12 items-center gap-7 sm:gap-12">
         <div className="lg:col-span-7 relative z-10 space-y-4 sm:space-y-6">
@@ -44,11 +44,11 @@ export function ClosingSection({
                 <li>• <strong className="text-white">Local storage only:</strong> Moods, habits & chats stay in your browser.</li>
                 <li>• <strong className="text-white">Full control:</strong> Export JSON or erase everything anytime.</li>
               </ul>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-4 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={onExportData}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C451]/35 bg-[#F5C451]/12 px-3.5 py-1.5 text-[11px] font-semibold text-[#F5C451] hover:bg-[#F5C451]/22 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#F5C451]/35 bg-[#F5C451]/12 px-3.5 py-2.5 sm:py-1.5 text-[11px] font-semibold text-[#F5C451] hover:bg-[#F5C451]/22 cursor-pointer"
                 >
                   <Download className="h-3 w-3" />
                   Export JSON
@@ -56,10 +56,10 @@ export function ClosingSection({
                 <button
                   type="button"
                   onClick={onDeleteAllData}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/12 px-3.5 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/22 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/12 px-3.5 py-2.5 sm:py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/22 cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />
-                  Delete All Data
+                  Delete All
                 </button>
               </div>
             </div>
@@ -72,11 +72,11 @@ export function ClosingSection({
               <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
                 AUREVIA is a reflection companion inspired by CBT, ACT & mindfulness—not a medical tool.
               </p>
-              <ul className="mt-2.5 space-y-1 text-xs">
+              <ul className="mt-2.5 space-y-1.5 text-[11px] sm:text-xs">
                 {HELPLINES.map((h) => (
-                  <li key={h.label} className="flex items-center justify-between gap-2">
+                  <li key={h.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <span className="text-slate-400">{h.label}</span>
-                    <strong className="tabular-nums text-white">{h.value}</strong>
+                    <strong className="tabular-nums text-white whitespace-nowrap">{h.value}</strong>
                   </li>
                 ))}
               </ul>

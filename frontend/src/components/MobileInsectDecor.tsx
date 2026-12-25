@@ -117,6 +117,20 @@ export function MobileInsectDecor({ mode, visible }: MobileInsectDecorProps) {
         )}
       </div>
 
+      {/* Soft twinkling firefly / spore motes along phone margins */}
+      <span
+        className="mobile-mote-twinkle absolute left-5 top-[34%] h-1.5 w-1.5 rounded-full"
+        style={{ backgroundColor: accent, boxShadow: `0 0 10px ${accent}` }}
+      />
+      <span
+        className="mobile-mote-twinkle-delay absolute right-5 top-[63%] h-1.5 w-1.5 rounded-full"
+        style={{ backgroundColor: secondary, boxShadow: `0 0 10px ${secondary}` }}
+      />
+      <span
+        className="mobile-mote-twinkle absolute right-4 top-[14%] h-1 w-1 rounded-full"
+        style={{ backgroundColor: accent, boxShadow: `0 0 8px ${accent}` }}
+      />
+
       {/* Crisp tactile touch ripples when tapping anywhere on Android / iPhone */}
       {ripples.map((r) => (
         <span

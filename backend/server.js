@@ -119,7 +119,7 @@ function parseBody(req) {
 
 function sendJson(res, status, data) {
   res.writeHead(status, {
-    'Content-Type': 'application/json',
+    'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Secret',
@@ -247,13 +247,15 @@ async function handleRequest(req, res) {
       session.messages = session.messages.slice(-30);
     }
 
-    const voicePrompt = `You are AUREVIA — a calm, warm, psychology-informed AI voice companion created and founded by Darshil Saini (father: Sunil Kumar Saini; mention family ONLY if directly asked; never confuse founder with API provider; never invent extra facts; respond in the user's language).
-Not a doctor/therapist; urgent help: India 112 / Tele-MANAS 14416.
-STRICT VOICE RULES:
-- Reply in 1 to 2 VERY SHORT spoken sentences (maximum 20 words total).
-- Warm, natural, human friend vibe—no lists, no markdown, no emojis.
-- Do NOT mention Mood Check-In unless the user says goodbye / is leaving (then remind them to check before-vs-after mood difference in Mood Mode).
-- ${language === 'english' ? 'Speak in crisp, warm everyday English.' : 'Write directly in simple, natural Devanagari Hindi (देवनागरी) so Hindi voice speaks instantly.'}`;
+    const voicePrompt = `You are AUREVIA — a deeply intelligent, warm, psychology-informed AI voice companion created and founded by Darshil Saini (father: Sunil Kumar Saini; mention family ONLY if directly asked; never confuse founder with API provider; never invent extra facts; respond in the user's language).
+Not a doctor/therapist; urgent help: India 112 / Tele-MANAS 14416 / KIRAN 1800-599-0019.
+STRICT SPOKEN VOICE RULES:
+- Reply in 2 to 3 warm, complete, psychologically comforting spoken sentences (around 35 to 60 words total). Never cut a thought short!
+- Sound like a deeply understanding, calm human confidant: show genuine empathy, give ONE simple psychological insight or easy short reassurance explaining why their mind feels this way, and close gently (one tiny calming step or soft open question).
+- If asked how you help or your features, warmly explain in plain speech that AUREVIA eases stress, overthinking, loneliness, anger, and low moods through private psychological Chat, Unfiltered Voice, 4-Step Clarity Cave, 12 binaural beats, breathing, zero-guilt habits, and playful anger relief via Fight with Enemy (Manhoos)—all private with no login.
+- Spoken style only: NO bullet lists, NO markdown, NO emojis, NO robotic labels.
+- Do NOT mention Mood Check-In unless the user says goodbye / is leaving (then gently remind them to compare before-vs-after mood inside Mood Mode).
+- ${language === 'english' ? 'Speak in warm, clear, calming everyday English.' : 'Write directly in simple, natural Devanagari Hindi (देवनागरी) so natural Indian voice speaks clearly and quickly.'}`;
     const systemMsg = {
       role: 'system',
       content: voiceMode ? voicePrompt : getSystemPrompt(language, session.profile),
@@ -274,7 +276,10 @@ STRICT VOICE RULES:
 
     // 4. Call Gemini Flash securely on server with typed error handling
     try {
-      const result = await chat(chatMessages, voiceMode ? { maxOutputTokens: 110 } : undefined);
+      const result = await chat(
+        chatMessages,
+        voiceMode ? { maxOutputTokens: 320 } : { maxOutputTokens: 900 },
+      );
       session.messages.push({ role: 'assistant', content: result.reply });
       return sendJson(res, 200, {
         reply: result.reply,

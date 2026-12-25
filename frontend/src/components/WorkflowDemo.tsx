@@ -256,39 +256,47 @@ export function WorkflowDemo({
   return (
     <section
       id="workflow"
-      className="relative flex min-h-screen w-full flex-col justify-center px-5 sm:px-8 py-28"
+      className="relative flex min-h-screen w-full flex-col justify-center px-3.5 sm:px-8 py-14 sm:py-28"
     >
       <div className="mx-auto w-full max-w-7xl">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-[#F5C451] uppercase">
+          <span className="inline-flex items-center gap-2 text-[10.5px] sm:text-[11px] font-bold tracking-[0.2em] sm:tracking-[0.22em] text-[#F5C451] uppercase">
             <span className="h-1.5 w-1.5 rounded-full bg-[#F5C451]" />
             FEATURES 01 & 02 • LIVE AI SANCTUARY
           </span>
-          <h2 className="mt-4 font-display text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white">
+          <h2 className="mt-3 sm:mt-4 font-display text-[28px] sm:text-4xl md:text-5xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white">
             How is your mind feeling{' '}
             <span className="text-[#F5C451]">right now?</span>
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-slate-300">
+          <p className="mt-3 sm:mt-4 text-xs sm:text-base text-slate-300">
             Write freely in English, Hinglish, or Hindi — or tap a starter card below to watch golden courier insects stream into AUREVIA.
           </p>
         </div>
 
-        {/* 3 Starter Suggestion Cards — open full-page chat directly */}
-        <div className="relative z-10 mt-9 grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Mobile swipe cue */}
+        <div className="mt-6 flex items-center justify-between px-0.5 md:hidden">
+          <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            Quick Starters
+          </span>
+          <span className="text-[10px] font-semibold text-[#F5C451]/85">Swipe prompts →</span>
+        </div>
+
+        {/* 3 Starter Suggestion Cards — horizontal snap-swipe deck on phones, 3-col grid on desktop */}
+        <div className="no-scrollbar relative z-10 mt-2 md:mt-9 -mx-3.5 px-3.5 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 gap-3 md:gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-smooth pb-1">
           {SUGGESTED_PROMPTS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => onOpenFullChat('chat', item.text)}
-              className="group flex flex-col items-start rounded-2xl border border-white/10 bg-[#0E1626]/92 p-5 text-left transition-all hover:border-[#F5C451]/65 hover:bg-[#131D31] hover:-translate-y-0.5 cursor-pointer"
+              className="group flex w-[78vw] max-w-[290px] md:w-auto md:max-w-none shrink-0 snap-start flex-col items-start rounded-2xl border border-white/12 bg-[#0E1626]/92 p-4 sm:p-5 text-left transition-all hover:border-[#F5C451]/65 hover:bg-[#131D31] hover:-translate-y-0.5 cursor-pointer"
             >
               <span className="rounded-full bg-[#F5C451]/15 border border-[#F5C451]/35 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-[#F5C451]">
                 {item.tag}
               </span>
-              <h3 className="mt-2.5 font-display text-base font-bold text-white group-hover:text-[#F5C451] transition-colors">
+              <h3 className="mt-2.5 font-display text-[15px] sm:text-base font-bold text-white group-hover:text-[#F5C451] transition-colors">
                 “{item.text}”
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{item.summary}</p>
+              <p className="mt-1.5 text-[11.5px] sm:text-xs leading-relaxed text-slate-400">{item.summary}</p>
             </button>
           ))}
         </div>
@@ -315,7 +323,7 @@ export function WorkflowDemo({
                 <div
                   key={node.title}
                   data-source-anchor={idx}
-                  className={`relative flex items-center gap-2.5 rounded-2xl border bg-[#131D31] p-3 shadow-md transition-all ${
+                  className={`relative flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 rounded-2xl border bg-[#131D31] px-3 py-2.5 sm:p-3 shadow-md transition-all min-w-[76px] sm:min-w-0 ${
                     loading ? 'border-[#F5C451]/70 shadow-[#F5C451]/15' : 'border-white/10'
                   }`}
                 >
@@ -328,6 +336,9 @@ export function WorkflowDemo({
                     }`}
                   >
                     <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-[9.5px] font-bold text-slate-200 sm:hidden leading-none">
+                    {node.title.split(' ')[0]}
                   </span>
                   <div className="hidden sm:block min-w-0">
                     <div className="truncate text-[11px] font-bold text-white">{node.title}</div>

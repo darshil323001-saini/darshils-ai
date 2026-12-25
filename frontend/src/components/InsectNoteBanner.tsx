@@ -298,7 +298,7 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
           <span className="text-[#F5C451]">AUREVIA helps you pause, reframe, and breathe again.</span>
         </p>
 
-        {/* 4 Core Power Pillars (sleek 2x2 grid on phones!) */}
+        {/* 4 Core Power Pillars (crisp 2x2 grid on phones — zero awkward truncation!) */}
         <div className="mt-5 sm:mt-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {pillars.map(({ icon: Icon, color, title, desc }) => (
             <div
@@ -316,42 +316,50 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
               >
                 <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <h3 className="mt-0.5 sm:mt-1 font-display text-[11.5px] sm:text-sm font-extrabold text-white leading-snug">{title}</h3>
-              <p className="text-[10px] sm:text-xs leading-relaxed text-slate-300 line-clamp-3 sm:line-clamp-none">{desc}</p>
+              <h3 className="mt-0.5 sm:mt-1 font-display text-[12px] sm:text-sm font-extrabold text-white leading-snug">{title}</h3>
+              <p className="text-[10.5px] sm:text-xs leading-relaxed text-slate-300">{desc}</p>
             </div>
           ))}
         </div>
 
-        {/* 4 Real-Life Scenarios (sleek 2x2 grid on phones!) */}
-        <div className="mt-3 sm:mt-6 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        {/* Mobile swipe cue for real-life scenario deck */}
+        <div className="mt-4 flex items-center justify-between px-0.5 lg:hidden">
+          <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            Real-Life Scenarios
+          </span>
+          <span className="text-[10px] font-semibold text-[#F5C451]/85">Swipe →</span>
+        </div>
+
+        {/* 4 Real-Life Scenarios (silky snap-swipe deck on phones, 4-col grid on desktop!) */}
+        <div className="no-scrollbar mt-2 lg:mt-6 -mx-4 px-4 lg:mx-0 lg:px-0 flex lg:grid lg:grid-cols-4 gap-2.5 lg:gap-3 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scroll-smooth pb-1">
           {scenarios.map(({ icon: Icon, label, text }) => (
             <div
               key={label}
-              className="rounded-xl border border-[#F5C451]/16 bg-[#131D31]/75 p-2.5 sm:p-4"
+              className="w-[74vw] max-w-[260px] lg:w-auto lg:max-w-none shrink-0 snap-start rounded-2xl border border-[#F5C451]/20 bg-[#131D31]/82 p-3.5 sm:p-4"
             >
-              <div className="flex items-center gap-1.5 sm:gap-2 text-[10.5px] sm:text-xs font-bold text-[#F5C451]">
-                <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
-                <span className="truncate">{label}</span>
+              <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#F5C451]">
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{label}</span>
               </div>
-              <p className="mt-1 sm:mt-1.5 text-[10px] sm:text-[11.5px] leading-snug sm:leading-relaxed text-slate-300 line-clamp-3 sm:line-clamp-none">{text}</p>
+              <p className="mt-1.5 text-[11px] sm:text-[11.5px] leading-relaxed text-slate-300">{text}</p>
             </div>
           ))}
         </div>
 
         {/* Playful Anger-Release Arena Spotlight inside Note */}
         <div className="mt-4 sm:mt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-500/12 via-[#131D31]/90 to-[#0E1626]/95 p-3.5 sm:p-5 shadow-lg">
-          <div className="flex items-start gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-400/50 bg-rose-500/20 text-rose-300 shadow-[0_0_20px_-4px_rgba(244,63,94,0.65)]">
-              <Swords className="h-5 w-5" />
+          <div className="flex items-start gap-3 sm:gap-3.5">
+            <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-rose-400/50 bg-rose-500/20 text-rose-300 shadow-[0_0_20px_-4px_rgba(244,63,94,0.65)]">
+              <Swords className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
             </span>
             <div>
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-rose-300">
+              <div className="font-mono text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-rose-300">
                 FEATURE 09 • SAFE ANGER & FRUSTRATION RELEASE
               </div>
               <h3 className="mt-0.5 font-display text-base sm:text-lg font-extrabold text-white">
                 Fight with Enemy <span className="text-rose-300">(Manhoos)</span>
               </h3>
-              <p className="mt-1 text-xs sm:text-[13px] leading-relaxed text-slate-200 max-w-2xl">
+              <p className="mt-1 text-[11.5px] sm:text-[13px] leading-relaxed text-slate-200 max-w-2xl">
                 Kisi baat par gussa aa raha hai ya kisi ki wajah se tumhara din kharab ho gaya? Real life mein tension rakhne ke bajay, us pareshani ko <strong className="text-rose-200">“Hamari Musibat”</strong> ka custom naam dekar is playful 2.5D arena mein safely stress release karo — phir halka aur shaant feel karke reflection par wapas aao.
               </p>
             </div>
@@ -360,7 +368,7 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
           <button
             type="button"
             onClick={onOpenArena}
-            className="shrink-0 inline-flex items-center gap-2 rounded-full bg-rose-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-500/30 hover:bg-rose-400 active:scale-95 transition-all cursor-pointer"
+            className="w-full md:w-auto justify-center shrink-0 inline-flex items-center gap-2 rounded-full bg-rose-500 px-5 py-3 md:py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-500/30 hover:bg-rose-400 active:scale-[0.98] transition-all cursor-pointer"
           >
             <Swords className="h-3.5 w-3.5" />
             Open Fight with Enemy (Manhoos)
@@ -369,8 +377,8 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
         </div>
 
         {/* Honest Boundary + Low-Pressure CTA */}
-        <div className="mt-7 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-5">
-          <div className="flex items-center gap-2 text-[11px] text-slate-400 text-center sm:text-left">
+        <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row items-center justify-between gap-3.5 sm:gap-4 border-t border-white/10 pt-4 sm:pt-5">
+          <div className="flex items-center gap-2 text-[10.5px] sm:text-[11px] text-slate-400 text-center sm:text-left">
             <ShieldAlert className="h-4 w-4 shrink-0 text-rose-400" />
             <span>
               Reflection companion, <strong className="text-slate-200">not a doctor or psychiatrist</strong>. Urgent help (India):{' '}
@@ -381,7 +389,7 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
           <button
             type="button"
             onClick={onOpenChat}
-            className="shrink-0 inline-flex items-center gap-2 rounded-full bg-[#F5C451] px-6 py-3 text-xs font-bold text-[#070C17] hover:bg-[#FDE047] transition-all hover:-translate-y-0.5 cursor-pointer shadow-lg shadow-[#F5C451]/25"
+            className="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-2 rounded-full bg-[#F5C451] px-6 py-3 text-xs font-bold text-[#070C17] hover:bg-[#FDE047] transition-all hover:-translate-y-0.5 cursor-pointer shadow-lg shadow-[#F5C451]/25"
           >
             Try a 2-minute reflection
             <ArrowRight className="h-3.5 w-3.5" />

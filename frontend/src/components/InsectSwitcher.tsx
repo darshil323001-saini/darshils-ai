@@ -53,7 +53,7 @@ export function InsectSwitcher({
   const SubSettingsPanel = settingsOpen && (
     <div
       data-lenis-prevent
-      className={`mb-2 w-64 rounded-2xl border p-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${
+      className={`mb-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border p-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${
         isPlants
           ? 'border-emerald-400/30 bg-[#0A1714]/95'
           : 'border-[#F5C451]/25 bg-[#0E1626]/95'
@@ -215,10 +215,10 @@ export function InsectSwitcher({
       {SubSettingsPanel}
 
       <div
-        className={`no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border p-1 shadow-xl shadow-black/50 backdrop-blur-md transition-colors duration-300 ${
+        className={`no-scrollbar flex max-w-full items-center gap-0.5 sm:gap-1 overflow-x-auto snap-x scroll-smooth rounded-full border p-1 shadow-xl shadow-black/55 backdrop-blur-xl transition-colors duration-300 ${
           isPlants
-            ? 'border-emerald-400/35 bg-[#0A1714]/92'
-            : 'border-[#F5C451]/25 bg-[#0E1626]/92'
+            ? 'border-emerald-400/35 bg-[#0A1714]/94'
+            : 'border-[#F5C451]/28 bg-[#0E1626]/94'
         }`}
       >
         {INSECT_OPTIONS.map((opt) => {
@@ -232,7 +232,7 @@ export function InsectSwitcher({
                 onChange(opt.id);
               }}
               aria-pressed={active}
-              className={`relative inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap rounded-full px-1.5 sm:px-3 md:px-3.5 py-1 sm:py-1.5 text-[9.5px] sm:text-[11px] md:text-xs font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer ${
+              className={`relative snap-start inline-flex min-h-[30px] items-center gap-1 whitespace-nowrap rounded-full px-2.5 sm:px-3 md:px-3.5 py-1 sm:py-1.5 text-[10.5px] sm:text-[11px] md:text-xs font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer shrink-0 ${
                 active
                   ? plantOpt
                     ? 'bg-emerald-400 text-[#052018] shadow-sm shadow-emerald-400/40'

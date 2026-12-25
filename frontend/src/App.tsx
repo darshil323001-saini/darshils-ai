@@ -704,7 +704,11 @@ export function App() {
           entered ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
-        <HeroSection onNavigate={handleNavigate} />
+        <HeroSection
+          onNavigate={handleNavigate}
+          onOpenVoice={launchVoiceWithMoodCheck}
+          onOpenArena={handleOpenArena}
+        />
         <InsectNoteBanner onOpenChat={() => handleOpenFullChat('chat')} onOpenArena={handleOpenArena} />
         <FeatureShowcase
           activeSanctuary={activeSanctuary}

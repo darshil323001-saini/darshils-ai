@@ -288,15 +288,15 @@ export function VoiceModal({ open, aiSettings, onOpenMoodCheckIn, onClose }: Voi
 
       clearSilenceTimer();
       if (isFinal) {
-        // Snappy near-instant commit once speech finalizes
+        // Balanced commit once speech finalizes (avoids clipping mid-thought on mobile mics)
         silenceTimerRef.current = window.setTimeout(() => {
           if (!submittedRef.current) void processUserSpeech(pendingTextRef.current);
-        }, 100);
+        }, 320);
       } else {
-        // Rapid interim silence commit (~0.48s)
+        // Natural breathing-pause interim silence commit (~1.0s)
         silenceTimerRef.current = window.setTimeout(() => {
           if (!submittedRef.current) void processUserSpeech(pendingTextRef.current);
-        }, 480);
+        }, 1000);
       }
     };
 

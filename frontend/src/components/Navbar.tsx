@@ -67,8 +67,8 @@ export function Navbar({
           visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'
         } ${
           scrolled
-            ? 'bg-[#070C17]/88 backdrop-blur-md border-b border-white/10 py-3'
-            : 'bg-transparent py-4'
+            ? 'bg-[#070C17]/90 backdrop-blur-md border-b border-white/10 py-2.5 sm:py-3'
+            : 'bg-transparent py-3 sm:py-4'
         }`}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-8 pt-[env(safe-area-inset-top)]">
@@ -91,9 +91,14 @@ export function Navbar({
                 />
               </svg>
             </span>
-            <span className="font-display text-base font-extrabold tracking-[0.14em] text-white">
+            <span className="font-display text-sm sm:text-base font-extrabold tracking-[0.14em] text-white">
               AUREVIA
             </span>
+            <span
+              className={`h-1.5 w-1.5 rounded-full md:hidden ${dotClass}`}
+              title={statusText}
+              aria-label={`AI status: ${statusText}`}
+            />
           </button>
 
           <nav className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-300" aria-label="Main Navigation">
@@ -166,6 +171,21 @@ export function Navbar({
 
             <button
               type="button"
+              onClick={onToggleBgm}
+              aria-pressed={bgmEnabled}
+              title={bgmEnabled ? 'Mute ambient music' : 'Play ambient music'}
+              aria-label={bgmEnabled ? 'Mute ambient music' : 'Play ambient music'}
+              className={`inline-flex sm:hidden h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors cursor-pointer ${
+                bgmEnabled
+                  ? 'border-[#F5C451]/45 bg-[#F5C451]/15 text-[#F5C451]'
+                  : 'border-white/12 bg-[#0E1626]/90 text-slate-300'
+              }`}
+            >
+              {bgmEnabled ? <Music2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            </button>
+
+            <button
+              type="button"
               onClick={onOpenVoice}
               title="Unfiltered Voice Mode"
               aria-label="Open Unfiltered Voice Mode"
@@ -205,7 +225,7 @@ export function Navbar({
           />
           <aside
             data-lenis-prevent
-            className="relative z-10 flex h-full w-full max-w-sm flex-col justify-between bg-[#0E1626] p-8 shadow-2xl border-l border-white/10 overflow-y-auto overscroll-contain"
+            className="relative z-10 flex h-full w-full max-w-[320px] sm:max-w-sm flex-col justify-between bg-[#0E1626] px-5 sm:px-8 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl border-l border-white/10 overflow-y-auto overscroll-contain"
           >
             <div>
               <div className="flex items-center justify-between pb-5 border-b border-white/10">
