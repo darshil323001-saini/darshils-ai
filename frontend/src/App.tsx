@@ -18,6 +18,8 @@ import { MobileInsectDecor } from './components/MobileInsectDecor';
 import { VoiceModal } from './components/VoiceModal';
 import { ApiSettingsModal } from './components/ApiSettingsModal';
 import { AnalyticsModal } from './components/AnalyticsModal';
+import { SilentBoundary } from './components/ErrorBoundary';
+import { safeGetItem, safeRemoveItem, safeSetItem } from './utils/safeStorage';
 import { startUsageTracker, trackUsageMode } from './utils/usageTracker';
 import { FullPageChat } from './components/FullPageChat';
 import { StickmanArena } from './components/StickmanArena';
@@ -57,7 +59,7 @@ const SECTION_PAIRS: [ShapeId, ShapeId][] = [
 
 function safeLoad<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = safeGetItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -125,16 +127,16 @@ export function App() {
   const [aiStatus, setAiStatus] = useState<AiStatusInfo>({ state: 'waking', label: 'Checking…' });
 
   // Ambient music (enabled by default, starts cleanly on first user gesture!)
-  const [bgmEnabled, setBgmEnabled] = useState(() => localStorage.getItem('aurevia-bgm-enabled') !== 'false');
+  const [bgmEnabled, setBgmEnabled] = useState(() => safeGetItem('aurevia-bgm-enabled') !== 'false');
   const [bgmVolume, setBgmVolume] = useState(() => {
-    const n = Number(localStorage.getItem('aurevia-bgm-volume'));
+    const n = Number(safeGetItem('aurevia-bgm-volume'));
     return Number.isFinite(n) && n > 0 && n <= 100 ? n : 62;
   });
 
-  // Real localStorage data (same keys as original AUREVIA!)
-  const [saveChats, setSaveChats] = useState(() => localStorage.getItem('aurevia-save-chats') !== 'false');
+  // Real localStorage data (same keys as original AUREVIA — safe on restricted WebViews!)
+  const [saveChats, setSaveChats] = useState(() => safeGetItem('aurevia-save-chats') !== 'false');
   const [conversations, setConversations] = useState<Conversation[]>(() => {
-    const enabled = localStorage.getItem('aurevia-save-chats') !== 'false';
+    const enabled = safeGetItem('aurevia-save-chats') !== 'false';
     const saved = enabled ? safeLoad<Conversation[]>('aurevia-convs', []) : [];
     return saved.length ? saved : [{ id: `conv-${Date.now()}`, title: 'New Reflection', messages: [] }];
   });
@@ -196,14 +198,22 @@ export function App() {
 
   // Ambient music lifecycle (auto-ducks during Gemini Neural Hindi speech, Frequency Lake, or Voice Mode)
   useEffect(() => {
-    const engine = new AmbientMusicEngine(() =>
-      Boolean(isNaturalSpeechActive() || freqPlayingRef.current || voiceOpenRef.current),
-    );
-    bgmRef.current = engine;
-    return () => {
-      engine.teardown();
-      bgmRef.current = null;
-    };
+    try {
+      const engine = new AmbientMusicEngine(() =>
+        Boolean(isNaturalSpeechActive() || freqPlayingRef.current || voiceOpenRef.current),
+      );
+      bgmRef.current = engine;
+      return () => {
+        try {
+          engine.teardown();
+        } catch {
+          // ignore
+        }
+        bgmRef.current = null;
+      };
+    } catch {
+      return undefined;
+    }
   }, []);
 
   // Unlock & start ambient music gracefully on first user click if bypassed preloader (e.g. direct #/chat load)
@@ -219,7 +229,7 @@ export function App() {
   const handleToggleBgm = useCallback(() => {
     setBgmEnabled((prev) => {
       const next = !prev;
-      localStorage.setItem('aurevia-bgm-enabled', next ? 'true' : 'false');
+      safeSetItem('aurevia-bgm-enabled', next ? 'true' : 'false');
       if (next) {
         bgmRef.current?.start(bgmVolume);
         showToast('Relaxing ambient music on');
@@ -233,10 +243,10 @@ export function App() {
 
   const handleBgmVolumeChange = useCallback((val: number) => {
     setBgmVolume(val);
-    localStorage.setItem('aurevia-bgm-volume', String(val));
+    safeSetItem('aurevia-bgm-volume', String(val));
     if (val > 0 && !bgmEnabled) {
       setBgmEnabled(true);
-      localStorage.setItem('aurevia-bgm-enabled', 'true');
+      safeSetItem('aurevia-bgm-enabled', 'true');
       bgmRef.current?.start(val);
     } else {
       bgmRef.current?.setVolume(val);
@@ -258,26 +268,31 @@ export function App() {
 
   // Initialize Lenis smooth momentum scrolling synced with GSAP ticker + ScrollTrigger
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.15,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      smoothWheel: true,
-    });
+    let lenis: Lenis | null = null;
+    try {
+      lenis = new Lenis({
+        duration: 1.15,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        orientation: 'vertical',
+        smoothWheel: true,
+      });
+    } catch {
+      return undefined;
+    }
     lenisRef.current = lenis;
     if (!entered) lenis.stop();
 
     const onLenisScroll = () => ScrollTrigger.update();
     lenis.on('scroll', onLenisScroll);
 
-    const tickerFn = (time: number) => lenis.raf(time * 1000);
+    const tickerFn = (time: number) => lenis?.raf(time * 1000);
     gsap.ticker.add(tickerFn);
     gsap.ticker.lagSmoothing(0);
 
     return () => {
-      lenis.off('scroll', onLenisScroll);
+      lenis?.off('scroll', onLenisScroll);
       gsap.ticker.remove(tickerFn);
-      lenis.destroy();
+      lenis?.destroy();
       lenisRef.current = null;
     };
   }, []);
@@ -340,7 +355,7 @@ export function App() {
 
   const handleUpdateMoods = useCallback((next: MoodEntry[]) => {
     setMoods(next);
-    localStorage.setItem('aurevia-moods', JSON.stringify(next));
+    safeSetItem('aurevia-moods', JSON.stringify(next));
   }, []);
 
   const openMoodPopup = useCallback(
@@ -622,7 +637,7 @@ export function App() {
     (next: Conversation[]) => {
       setConversations(next);
       if (saveChats) {
-        localStorage.setItem('aurevia-convs', JSON.stringify(next.slice(0, 25)));
+        safeSetItem('aurevia-convs', JSON.stringify(next.slice(0, 25)));
       }
     },
     [saveChats],
@@ -631,9 +646,9 @@ export function App() {
   const handleToggleSaveChats = useCallback(
     (enabled: boolean) => {
       setSaveChats(enabled);
-      localStorage.setItem('aurevia-save-chats', enabled ? 'true' : 'false');
-      if (!enabled) localStorage.removeItem('aurevia-convs');
-      else localStorage.setItem('aurevia-convs', JSON.stringify(conversations.slice(0, 25)));
+      safeSetItem('aurevia-save-chats', enabled ? 'true' : 'false');
+      if (!enabled) safeRemoveItem('aurevia-convs');
+      else safeSetItem('aurevia-convs', JSON.stringify(conversations.slice(0, 25)));
     },
     [conversations],
   );
@@ -655,7 +670,7 @@ export function App() {
 
   const handleUpdateHabits = useCallback((next: HabitItem[]) => {
     setHabits(next);
-    localStorage.setItem('aurevia-habits', JSON.stringify(next));
+    safeSetItem('aurevia-habits', JSON.stringify(next));
   }, []);
 
   const handleExportData = useCallback(() => {
@@ -674,7 +689,7 @@ export function App() {
 
   const handleDeleteAllData = useCallback(() => {
     if (!window.confirm('Delete all local AUREVIA data?')) return;
-    ['aurevia-convs', 'aurevia-moods', 'aurevia-habits'].forEach((k) => localStorage.removeItem(k));
+    ['aurevia-convs', 'aurevia-moods', 'aurevia-habits'].forEach((k) => safeRemoveItem(k));
     const fresh: Conversation = { id: `conv-${Date.now()}`, title: 'New Reflection', messages: [] };
     setConversations([fresh]);
     setActiveConvId(fresh.id);
@@ -689,21 +704,29 @@ export function App() {
 
   return (
     <div className="relative min-h-screen w-full bg-[#070C17] text-[#F1F5F9]">
-      {/* Full-screen fixed GPU WebGL insect/botanical swarm overlay (paused visually inside Fight Arena) */}
-      {!arenaOpen && <SwarmCanvas onEngineReady={handleEngineReady} />}
+      {/* Full-screen fixed GPU WebGL insect/botanical swarm overlay (isolated so failures never blank UI) */}
+      {!arenaOpen && (
+        <SilentBoundary name="swarm-canvas">
+          <SwarmCanvas onEngineReady={handleEngineReady} />
+        </SilentBoundary>
+      )}
 
       {/* Layered dark-theme botanical canvas overlay (active smoothly when mode === 'plants', works over /chat too) */}
       {!arenaOpen && (
-        <PlantsOverlayCanvas
-          active={insectType === 'plants'}
-          settings={swarmSettings}
-          overChat={chatPageOpen}
-        />
+        <SilentBoundary name="plants-overlay">
+          <PlantsOverlayCanvas
+            active={insectType === 'plants'}
+            settings={swarmSettings}
+            overChat={chatPageOpen}
+          />
+        </SilentBoundary>
       )}
 
       {/* Always-on lightweight mobile/tablet insect flight trails, edge companions & touch tap ripples */}
       {!arenaOpen && !chatPageOpen && (
-        <MobileInsectDecor mode={insectType} visible={entered} />
+        <SilentBoundary name="mobile-decor">
+          <MobileInsectDecor mode={insectType} visible={entered} />
+        </SilentBoundary>
       )}
 
       {/* 100vh AUREVIA Preloader Splash Overlay */}
@@ -913,7 +936,11 @@ export function App() {
       )}
 
       {/* Mode-aware Cursor Lure (Honeycomb for insects, 3D Water Drop for Plants; normal cursor inside Fight Arena) */}
-      {!arenaOpen && <HoneycombCursor mode={insectType} />}
+      {!arenaOpen && (
+        <SilentBoundary name="cursor-lure">
+          <HoneycombCursor mode={insectType} />
+        </SilentBoundary>
+      )}
 
       {/* Toast Notification */}
       {toast && (

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { SwarmEngine } from '../engine/SwarmEngine';
+import { isWebGLAvailable } from '../utils/safeStorage';
 import type { SwarmEngineHandle } from '../types';
 
 interface SwarmCanvasProps {
@@ -8,7 +9,8 @@ interface SwarmCanvasProps {
 
 /**
  * Full-screen fixed WebGL overlay (1:1 DOM viewport pixel mapping).
- * Uses pointer-events: none so all underlying UI remains fully interactive.
+ * Gracefully degrades to no-op on devices where WebGL is disabled/unsupported
+ * so the rest of AUREVIA remains 100% usable.
  */
 export function SwarmCanvas({ onEngineReady }: SwarmCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -16,13 +18,32 @@ export function SwarmCanvas({ onEngineReady }: SwarmCanvasProps) {
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    if (!isWebGLAvailable()) {
+      onEngineReady(null);
+      return;
+    }
 
-    const engine = new SwarmEngine(el);
-    onEngineReady(engine);
+    let engine: SwarmEngine | null = null;
+    try {
+      engine = new SwarmEngine(el);
+      onEngineReady(engine);
+    } catch (err) {
+      try {
+        console.warn('SwarmCanvas WebGL disabled safely:', err instanceof Error ? err.message : err);
+      } catch {
+        // ignore
+      }
+      onEngineReady(null);
+      return;
+    }
 
     return () => {
       onEngineReady(null);
-      engine.dispose();
+      try {
+        engine?.dispose();
+      } catch {
+        // ignore dispose errors on context-lost devices
+      }
     };
   }, [onEngineReady]);
 

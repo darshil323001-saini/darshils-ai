@@ -28,7 +28,7 @@ export function HoneycombCursor({ mode = 'ants' }: HoneycombCursorProps) {
     const root = rootRef.current;
     const inner = innerRef.current;
     if (!root || !inner) return;
-    if (window.matchMedia('(pointer: coarse)').matches) return;
+    if (window.matchMedia?.('(pointer: coarse)')?.matches) return;
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 

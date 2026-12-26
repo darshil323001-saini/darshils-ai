@@ -318,6 +318,7 @@ export class SwarmEngine implements SwarmEngineHandle {
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost, false);
     this.container.appendChild(this.renderer.domElement);
 
     this.texture = createInsectAtlasTexture();
@@ -361,7 +362,7 @@ export class SwarmEngine implements SwarmEngineHandle {
     this.scatterParticlesInitially();
     this.bindEvents();
 
-    if (document.fonts && document.fonts.ready) {
+    if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         if (this.disposed) return;
         const box = this.anchors.get('preloader');
@@ -371,6 +372,8 @@ export class SwarmEngine implements SwarmEngineHandle {
             sampleShape('preloader', COLONY_COUNT + COURIER_COUNT, box.w, box.h),
           );
         }
+      }).catch(() => {
+        // ignore font loading rejection
       });
     }
 
@@ -1364,10 +1367,19 @@ export class SwarmEngine implements SwarmEngineHandle {
     this.metaAttr.needsUpdate = true;
   }
 
+  private handleContextLost = (e: Event) => {
+    e.preventDefault();
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  };
+
   public dispose() {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     if (this.resizeTimer !== null) window.clearTimeout(this.resizeTimer);
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerdown', this.handlePointerDown);
     window.removeEventListener('touchmove', this.handleTouchMove);

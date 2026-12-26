@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, Pause, RotateCcw, Smile, Volume2, X, MessageSquareHeart } from 'lucide-react';
 import { isCrisisMessage } from '../data/aureviaContent';
 import { askAureviaAI, type AiSettings } from '../utils/aiClient';
+import { safeGetItem, safeSetItem } from '../utils/safeStorage';
 import {
   VOICE_OPTIONS,
   loadSavedVoice,
@@ -82,7 +83,7 @@ export function VoiceModal({ open, aiSettings, onOpenMoodCheckIn, onClose }: Voi
   const selectedVoiceRef = useRef<AureviaVoiceName>(selectedVoice);
   selectedVoiceRef.current = selectedVoice;
 
-  const [instantSpeed, setInstantSpeed] = useState(() => localStorage.getItem('aurevia-voice-instant') === 'true');
+  const [instantSpeed, setInstantSpeed] = useState(() => safeGetItem('aurevia-voice-instant') === 'true');
   const instantSpeedRef = useRef(instantSpeed);
   instantSpeedRef.current = instantSpeed;
 
@@ -485,7 +486,7 @@ export function VoiceModal({ open, aiSettings, onOpenMoodCheckIn, onClose }: Voi
                   onClick={() => {
                     setInstantSpeed(false);
                     instantSpeedRef.current = false;
-                    localStorage.setItem('aurevia-voice-instant', 'false');
+                    safeSetItem('aurevia-voice-instant', 'false');
                   }}
                   className={`rounded-full px-2.5 py-0.5 font-semibold cursor-pointer ${
                     !instantSpeed ? 'bg-[#38BDF8] text-[#070C17]' : 'text-slate-400 hover:text-white'
@@ -498,7 +499,7 @@ export function VoiceModal({ open, aiSettings, onOpenMoodCheckIn, onClose }: Voi
                   onClick={() => {
                     setInstantSpeed(true);
                     instantSpeedRef.current = true;
-                    localStorage.setItem('aurevia-voice-instant', 'true');
+                    safeSetItem('aurevia-voice-instant', 'true');
                   }}
                   className={`rounded-full px-2.5 py-0.5 font-semibold cursor-pointer ${
                     instantSpeed ? 'bg-[#F5C451] text-[#070C17]' : 'text-slate-400 hover:text-white'

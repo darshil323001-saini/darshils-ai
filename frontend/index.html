@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background-color:#070C17;color:#F1F5F9;margin:0;padding:0;">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#070C17" />
     <title>AUREVIA — An Interactive World of Mind</title>
     <meta
       name="description"
@@ -19,8 +20,69 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#070C17] text-[#F1F5F9] antialiased selection:bg-[#F5C451]/25 selection:text-[#FFFBEB]">
-    <div id="root"></div>
+  <body class="bg-[#070C17] text-[#F1F5F9] antialiased selection:bg-[#F5C451]/25 selection:text-[#FFFBEB]" style="background-color:#070C17;color:#F1F5F9;margin:0;">
+    <div id="root">
+      <div role="status" aria-live="polite" style="min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:radial-gradient(ellipse 78% 58% at 50% 42%,#111E36 0%,#070C17 74%);">
+        <div style="width:14px;height:14px;border-radius:999px;background:#F5C451;box-shadow:0 0 22px rgba(245,196,81,0.75);margin-bottom:14px;"></div>
+        <div style="font-size:15px;font-weight:800;letter-spacing:0.22em;color:#FFFFFF;">AUREVIA</div>
+        <div style="margin-top:6px;font-size:12px;color:#94A3B8;">Preparing your calm space…</div>
+      </div>
+    </div>
+
+    <!-- Pure ES5 pre-React error & blank-screen watchdog (catches parse/asset/WebView crashes) -->
+    <script>
+      (function () {
+        var shown = false;
+        function showFallback(reason) {
+          if (shown || window.__AUREVIA_MOUNTED__) return;
+          shown = true;
+          var root = document.getElementById('root');
+          if (!root) return;
+          var safeReason = String(reason || '').replace(/[<>]/g, '').slice(0, 200);
+          root.innerHTML =
+            '<div style="min-height:100vh;width:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;background:#070C17;color:#F1F5F9;">' +
+              '<div style="max-width:440px;width:100%;background:#0E1626;border:1px solid rgba(245,196,81,0.35);border-radius:20px;padding:26px 22px;box-sizing:border-box;">' +
+                '<div style="font-size:11px;font-weight:700;letter-spacing:0.2em;color:#F5C451;margin-bottom:10px;">AUREVIA • SAFE RECOVERY</div>' +
+                '<h1 style="margin:0 0 10px 0;font-size:21px;font-weight:800;color:#FFFFFF;">Unable to load on this browser view</h1>' +
+                '<p style="margin:0 0 18px 0;font-size:13px;line-height:1.55;color:#CBD5E1;">Please tap reload, or open this link directly in the latest <strong>Chrome</strong> or <strong>Safari</strong> browser.</p>' +
+                '<button type="button" onclick="window.location.reload()" style="background:#F5C451;color:#070C17;border:none;border-radius:999px;padding:11px 24px;font-size:13px;font-weight:700;cursor:pointer;">Reload Page</button>' +
+                '<div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);font-size:11px;color:#94A3B8;line-height:1.5;">' +
+                  'Urgent help (India): <strong style="color:#FFFFFF;">112</strong> • Tele-MANAS <strong style="color:#FFFFFF;">14416</strong>' +
+                  (safeReason ? '<div style="margin-top:8px;font-family:monospace;font-size:10px;color:#FCA5A5;word-break:break-word;">' + safeReason + '</div>' : '') +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        }
+        window.addEventListener('error', function (e) {
+          if (e && e.target && e.target !== window) {
+            var tag = String(e.target.tagName || '').toUpperCase();
+            if (tag === 'SCRIPT') {
+              showFallback('Failed to load script: ' + (e.target.src || 'app bundle'));
+            }
+            return;
+          }
+          var msg = (e && e.message) ? e.message : 'Script runtime error';
+          showFallback(msg);
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason;
+          showFallback(r && r.message ? r.message : String(r || 'Unexpected startup error'));
+        });
+        window.setTimeout(function () {
+          if (!window.__AUREVIA_MOUNTED__) {
+            showFallback('Startup timed out. Your browser or network may have blocked a script.');
+          }
+        }, 9000);
+      })();
+    </script>
+
+    <noscript>
+      <div style="min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#070C17;color:#F1F5F9;">
+        <h1 style="color:#F5C451;font-size:20px;margin:0 0 8px 0;">JavaScript Required</h1>
+        <p style="color:#CBD5E1;font-size:13px;max-width:360px;">Please enable JavaScript to open AUREVIA, or visit in Chrome / Safari.</p>
+      </div>
+    </noscript>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

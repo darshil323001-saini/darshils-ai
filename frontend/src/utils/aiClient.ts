@@ -1,4 +1,5 @@
 import { API_BASE } from '../data/aureviaContent';
+import { fetchWithTimeout, safeGetItem, safeRemoveItem, safeSetItem } from './safeStorage';
 import type { ChatLanguage, ChatMessage } from '../types';
 
 export type BackendMode = 'local' | 'hosted';
@@ -24,9 +25,9 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
 
 export function loadAiSettings(): AiSettings {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem(STORAGE_KEY);
     // Clean up any legacy browser-stored API key keys from older versions
-    localStorage.removeItem('aurevia-ai-settings');
+    safeRemoveItem('aurevia-ai-settings');
     if (!raw) return DEFAULT_AI_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AiSettings>;
     const customBackendUrl =
@@ -47,7 +48,7 @@ export function loadAiSettings(): AiSettings {
 }
 
 export function saveAiSettings(settings: AiSettings): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  safeSetItem(STORAGE_KEY, JSON.stringify(settings));
 }
 
 export function getActiveBackendUrl(settings: AiSettings): string {
@@ -64,9 +65,7 @@ export interface AiStatusInfo {
 export async function checkAiHealth(settings: AiSettings): Promise<AiStatusInfo> {
   const baseUrl = getActiveBackendUrl(settings);
   try {
-    const res = await fetch(`${baseUrl}/api/ai/status`, {
-      signal: AbortSignal.timeout(12000),
-    });
+    const res = await fetchWithTimeout(`${baseUrl}/api/ai/status`, {}, 12000);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (data.online) {
@@ -100,9 +99,7 @@ export interface TestConnectionResult {
 export async function testBackendConnection(settings: AiSettings): Promise<TestConnectionResult> {
   const baseUrl = getActiveBackendUrl(settings);
   try {
-    const res = await fetch(`${baseUrl}/api/ai/test`, {
-      signal: AbortSignal.timeout(22000),
-    });
+    const res = await fetchWithTimeout(`${baseUrl}/api/ai/test`, {}, 22000);
     const data = await res.json().catch(() => ({}));
     return {
       ok: Boolean(data.ok),

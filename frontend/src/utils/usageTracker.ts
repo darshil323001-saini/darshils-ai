@@ -1,4 +1,5 @@
 import { getActiveBackendUrl, type AiSettings } from './aiClient';
+import { fetchWithTimeout, safeGetItem, safeSetItem } from './safeStorage';
 
 export type UsageModeLabel =
   | 'Home'
@@ -80,27 +81,19 @@ function makeId(prefix: string): string {
 }
 
 function getOrCreateVisitorId(): string {
-  try {
-    const existing = localStorage.getItem(VISITOR_KEY);
-    if (existing && existing.length >= 6) return existing;
-    const next = makeId('v');
-    localStorage.setItem(VISITOR_KEY, next);
-    return next;
-  } catch {
-    return makeId('v');
-  }
+  const existing = safeGetItem(VISITOR_KEY, 'local');
+  if (existing && existing.length >= 6) return existing;
+  const next = makeId('v');
+  safeSetItem(VISITOR_KEY, next, 'local');
+  return next;
 }
 
 function getOrCreateSessionId(): string {
-  try {
-    const existing = sessionStorage.getItem(SESSION_KEY);
-    if (existing && existing.length >= 6) return existing;
-    const next = makeId('s');
-    sessionStorage.setItem(SESSION_KEY, next);
-    return next;
-  } catch {
-    return makeId('s');
-  }
+  const existing = safeGetItem(SESSION_KEY, 'session');
+  if (existing && existing.length >= 6) return existing;
+  const next = makeId('s');
+  safeSetItem(SESSION_KEY, next, 'session');
+  return next;
 }
 
 function getScreenLabel(): string {
@@ -201,11 +194,14 @@ export async function fetchAdminAnalytics(
   adminSecret: string,
 ): Promise<AnalyticsSummary> {
   const baseUrl = getActiveBackendUrl(settings);
-  const res = await fetch(`${baseUrl}/api/admin/analytics`, {
-    method: 'GET',
-    headers: { 'X-Admin-Secret': adminSecret },
-    signal: AbortSignal.timeout(12000),
-  });
+  const res = await fetchWithTimeout(
+    `${baseUrl}/api/admin/analytics`,
+    {
+      method: 'GET',
+      headers: { 'X-Admin-Secret': adminSecret },
+    },
+    12000,
+  );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
@@ -218,11 +214,14 @@ export async function resetAdminAnalytics(
   adminSecret: string,
 ): Promise<void> {
   const baseUrl = getActiveBackendUrl(settings);
-  const res = await fetch(`${baseUrl}/api/admin/analytics`, {
-    method: 'DELETE',
-    headers: { 'X-Admin-Secret': adminSecret },
-    signal: AbortSignal.timeout(12000),
-  });
+  const res = await fetchWithTimeout(
+    `${baseUrl}/api/admin/analytics`,
+    {
+      method: 'DELETE',
+      headers: { 'X-Admin-Secret': adminSecret },
+    },
+    12000,
+  );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Could not reset stats (${res.status})`);

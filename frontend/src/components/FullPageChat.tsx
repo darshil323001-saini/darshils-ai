@@ -188,8 +188,8 @@ export function FullPageChat({
     };
     resize();
     window.addEventListener('resize', resize);
-    const ro = new ResizeObserver(resize);
-    ro.observe(stage);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(stage);
 
     const bugs: StreamBug[] = [];
     const spawnBug = () => {
@@ -359,7 +359,7 @@ export function FullPageChat({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
-      ro.disconnect();
+      ro?.disconnect();
     };
   }, [open]);
 

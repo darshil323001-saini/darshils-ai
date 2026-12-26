@@ -1,4 +1,5 @@
 import { getActiveBackendUrl, type AiSettings } from './aiClient';
+import { safeGetItem, safeSetItem } from './safeStorage';
 
 export type AureviaVoiceName = 'Sulafat' | 'Orus' | 'Kore';
 
@@ -11,13 +12,13 @@ export const VOICE_OPTIONS: Array<{ id: AureviaVoiceName; label: string; desc: s
 const VOICE_STORAGE_KEY = 'aurevia-tts-voice';
 
 export function loadSavedVoice(): AureviaVoiceName {
-  const raw = localStorage.getItem(VOICE_STORAGE_KEY);
+  const raw = safeGetItem(VOICE_STORAGE_KEY);
   if (raw === 'Orus' || raw === 'Kore' || raw === 'Sulafat') return raw;
   return 'Sulafat';
 }
 
 export function savePreferredVoice(voice: AureviaVoiceName): void {
-  localStorage.setItem(VOICE_STORAGE_KEY, voice);
+  safeSetItem(VOICE_STORAGE_KEY, voice);
 }
 
 const HINGLISH_RE =
@@ -36,7 +37,10 @@ export function cleanSpeechText(raw: string): string {
 }
 
 function splitIntoChunks(text: string, maxLen = 190): string[] {
-  const rawParts = text.split(/(?<=[।.!?;\n])\s+/).filter(Boolean);
+  // ES5-safe sentence splitter (NO regex lookbehind — fixes parse-time SyntaxError on iOS < 16.4!)
+  const rawParts = (text.match(/[^।.!?;\n]+[।.!?;\n]*/g) || [text])
+    .map((part) => part.trim())
+    .filter(Boolean);
   const chunks: string[] = [];
   let buf = '';
   for (const part of rawParts) {

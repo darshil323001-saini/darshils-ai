@@ -143,8 +143,8 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
     buildBugs();
     canvas.addEventListener('pointermove', onMove, { passive: true });
     canvas.addEventListener('pointerleave', onLeave);
-    const ro = new ResizeObserver(() => buildBugs());
-    ro.observe(wrap);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => buildBugs()) : null;
+    ro?.observe(wrap);
 
     let last = performance.now();
     const render = (now: number) => {
@@ -218,7 +218,7 @@ export function InsectNoteBanner({ onOpenChat, onOpenArena }: InsectNoteBannerPr
       cancelAnimationFrame(rafId);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerleave', onLeave);
-      ro.disconnect();
+      ro?.disconnect();
     };
   }, []);
 
