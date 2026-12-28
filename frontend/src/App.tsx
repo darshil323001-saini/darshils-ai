@@ -704,10 +704,14 @@ export function App() {
 
   return (
     <div className="relative min-h-screen w-full bg-[#070C17] text-[#F1F5F9]">
-      {/* Full-screen fixed GPU WebGL insect/botanical swarm overlay (isolated so failures never blank UI) */}
+      {/* Full-screen fixed GPU WebGL insect/botanical swarm overlay (auto-falls back to 2D Canvas if WebGL unavailable) */}
       {!arenaOpen && (
         <SilentBoundary name="swarm-canvas">
-          <SwarmCanvas onEngineReady={handleEngineReady} />
+          <SwarmCanvas
+            entered={entered}
+            insectType={insectType}
+            onEngineReady={handleEngineReady}
+          />
         </SilentBoundary>
       )}
 

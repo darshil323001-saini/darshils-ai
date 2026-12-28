@@ -95,16 +95,30 @@ export async function fetchWithTimeout(
   }
 }
 
-/** Checks if WebGL can be initialized safely without crashing the app tree */
+/** Checks if WebGL + instanced rendering can run safely without leaking a context */
 export function isWebGLAvailable(): boolean {
   try {
     if (typeof document === 'undefined') return false;
     const canvas = document.createElement('canvas');
-    const gl =
-      canvas.getContext('webgl2', { alpha: true, failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext('webgl', { alpha: true, failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext('experimental-webgl');
-    return Boolean(gl);
+    const gl2 = canvas.getContext('webgl2', { alpha: true, failIfMajorPerformanceCaveat: false });
+    if (gl2) {
+      try {
+        (gl2 as WebGL2RenderingContext).getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        // ignore
+      }
+      return true;
+    }
+    const gl1 = (canvas.getContext('webgl', { alpha: true, failIfMajorPerformanceCaveat: false }) ||
+      canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+    if (!gl1) return false;
+    const hasInstancing = Boolean(gl1.getExtension('ANGLE_instanced_arrays'));
+    try {
+      gl1.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // ignore
+    }
+    return hasInstancing;
   } catch {
     return false;
   }

@@ -168,7 +168,10 @@ const FRAGMENT_SHADER = /* glsl */ `
     // Scale final alpha/luminance smoothly with Sub Settings Glow/Opacity slider
     float glowAlpha = clamp(0.45 + uGlow * 0.55, 0.3, 1.15);
     col *= clamp(0.78 + uGlow * 0.24, 0.65, 1.24);
-    gl_FragColor = vec4(col, clamp(alpha * glowAlpha, 0.0, 1.0));
+    float outAlpha = clamp(alpha * glowAlpha, 0.0, 1.0);
+    // Standard premultiplied output matches renderer/material premultipliedAlpha: true
+    // and prevents invisible/transparent canvas bugs on Android Mali/PowerVR/WebView GPUs.
+    gl_FragColor = vec4(col * outAlpha, outAlpha);
   }
 `;
 
@@ -295,9 +298,11 @@ export class SwarmEngine implements SwarmEngineHandle {
 
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimer: number | null = null;
+  private onContextLost?: () => void;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, onContextLost?: () => void) {
     this.container = container;
+    this.onContextLost = onContextLost;
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -306,12 +311,29 @@ export class SwarmEngine implements SwarmEngineHandle {
     this.camera = new THREE.OrthographicCamera(0, this.width, 0, this.height, -100, 100);
     this.camera.position.z = 50;
 
-    this.renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance',
-      premultipliedAlpha: false,
-    });
+    // Create renderer with universal premultiplied alpha + safe fallback retry without AA
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: 'default',
+        premultipliedAlpha: true,
+      });
+    } catch {
+      this.renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: false,
+        powerPreference: 'default',
+        premultipliedAlpha: true,
+      });
+    }
+
+    const gl = this.renderer.getContext();
+    if (!gl || (!this.renderer.capabilities.isWebGL2 && !gl.getExtension('ANGLE_instanced_arrays'))) {
+      this.renderer.dispose();
+      throw new Error('Instanced WebGL rendering is not supported on this GPU.');
+    }
+
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(this.width, this.height);
     this.renderer.setClearColor(0x000000, 0);
@@ -322,6 +344,7 @@ export class SwarmEngine implements SwarmEngineHandle {
     this.container.appendChild(this.renderer.domElement);
 
     this.texture = createInsectAtlasTexture();
+    this.texture.premultiplyAlpha = false;
 
     const geometry = new THREE.PlaneGeometry(1, 1);
     const colorArray = new Float32Array(TOTAL_COUNT * 3);
@@ -346,6 +369,7 @@ export class SwarmEngine implements SwarmEngineHandle {
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
       transparent: true,
+      premultipliedAlpha: true,
       depthTest: false,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -1373,6 +1397,7 @@ export class SwarmEngine implements SwarmEngineHandle {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.onContextLost?.();
   };
 
   public dispose() {

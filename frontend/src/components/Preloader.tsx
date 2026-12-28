@@ -419,6 +419,12 @@ export function Preloader({ visible, onEnter }: PreloaderProps) {
         exiting ? 'opacity-0 pointer-events-none scale-[1.04]' : 'opacity-100'
       }`}
       style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 15,
         background:
           'radial-gradient(ellipse 78% 58% at 50% 42%, #111E36 0%, #070C17 72%)',
       }}
